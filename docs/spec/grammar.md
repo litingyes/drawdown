@@ -1,30 +1,30 @@
-# Drawdown DSL · V1 语法规范
+# Drawdown DSL · V1 grammar specification
 
-- 版本：0.1
-- 状态：Accepted（与 `packages/language` 实现一致）
-- 语法版本号：`grammarVersion = "0.1"`
+- Version: 0.1
+- Status: Accepted (consistent with the `packages/language` implementation)
+- Grammar version: `grammarVersion = "0.1"`
 
-本文件是 V1 的规范级语法描述。设计动机见 [RFC 0003](../rfc/0003-dsl.md)。
+This document is the normative grammar description for V1. See [RFC 0003](../rfc/0003-dsl.md) for the design rationale.
 
-## 1. 词法
+## 1. Lexical structure
 
-### 1.1 字符与空白
+### 1.1 Characters and whitespace
 
-- 源文件为 UTF-8。
-- 空白：空格、制表符、垂直制表、换页、BOM。
-- 换行：`\n`、`\r\n`、`\r`。
-- 空白与换行是 trivia，不产生 token；它们决定语句边界与格式化。
+- Source files are UTF-8.
+- Whitespace: space, tab, vertical tab, form feed, BOM.
+- Line breaks: `\n`, `\r\n`, `\r`.
+- Whitespace and line breaks are trivia and produce no tokens; they determine statement boundaries and formatting.
 
-### 1.2 注释
+### 1.2 Comments
 
 ```
-行注释：// 到行尾
-块注释：/* ... */（可跨行；未闭合报 E_SYNTAX）
+Line comment: // to end of line
+Block comment: /* ... */ (may span lines; unclosed reports E_SYNTAX)
 ```
 
-注释是 trivia，附着到下一个 token；格式化器保留语句级注释。
+Comments are trivia and attach to the next token; the formatter preserves statement-level comments.
 
-### 1.3 标识符
+### 1.3 Identifiers
 
 ```
 identifier = (letter | "_") , { letter | digit | "_" | inner-hyphen } ;
@@ -33,11 +33,11 @@ letter = "A".."Z" | "a".."z" ;
 digit  = "0".."9" ;
 ```
 
-- 大小写敏感。
-- 允许内部连字符：`externally-visible`。
-- 不允许以 `-` 开头或结尾。
+- Case-sensitive.
+- Inner hyphens are allowed: `externally-visible`.
+- Leading or trailing `-` is not allowed.
 
-### 1.4 字符串
+### 1.4 Strings
 
 ```
 string = '"' , { character | escape } , '"' ;
@@ -45,9 +45,9 @@ escape = "\\" , ('"' | "\\" | "/" | "n" | "t" | "r" | "b" | "f" | unicode) ;
 unicode = "u" , 4 * hex-digit ;
 ```
 
-- 字符串不能包含裸换行；遇到换行视为未闭合（`E_UNTERMINATED_STRING`）。
+- Strings cannot contain bare line breaks; a line break is treated as unterminated (`E_UNTERMINATED_STRING`).
 
-### 1.5 数字
+### 1.5 Numbers
 
 ```
 number = [ "-" ] , digit , { digit } ,
@@ -55,24 +55,24 @@ number = [ "-" ] , digit , { digit } ,
          [ ("e" | "E") , [ "+" | "-" ] , digit , { digit } ] ;
 ```
 
-### 1.6 标点
+### 1.6 Punctuation
 
 ```
 { } [ ] ( ) : ; , . = @
 ->  <-  <->  --
 ```
 
-其他字符产生 `E_SYNTAX`，并作为 punct token 保留以便恢复。
+Other characters produce `E_SYNTAX` and are preserved as punct tokens for recovery.
 
-### 1.7 保留字
+### 1.7 Reserved words
 
 ```
 graph group view theme import with true false null
 ```
 
-保留字不能作为顶层 alias；作为属性值 `true` / `false` / `null` 有字面量含义。V1 的 parser 仍允许保留字出现在类型、Trait 与属性名位置，这类写法应避免；后续版本会收紧。
+Reserved words cannot be top-level aliases; as property values, `true` / `false` / `null` have literal meaning. The V1 parser still allows reserved words in type, Trait and property name positions; such usage should be avoided and will be tightened in a later version.
 
-## 2. 语法
+## 2. Grammar
 
 ```ebnf
 Document        = GraphDeclaration , EOF ;
@@ -96,7 +96,7 @@ NodeDeclaration = Alias , ":"
                   , [ TraitClause ]
                   , { MetaClause }
                   , [ PropertyBlock ]
-                | Alias ;                     (* 裸节点声明 *)
+                | Alias ;                     (* bare node declaration *)
 
 GroupDeclaration
                 = Alias , ":" , "group", [ String ]
@@ -137,104 +137,104 @@ Value           = String
 
 Array           = "[" , [ Value , { "," , Value } , [ "," ] ] , "]" ;
 Object          = "{" , [ Property , { "," , Property } , [ "," ] ] , "}" ;
-BareWord        = Identifier ;   (* 作为字符串值 *)
+BareWord        = Identifier ;   (* as a string value *)
 ```
 
-### 2.1 语句分隔
+### 2.1 Statement separation
 
-- 语句之间使用换行或 `;`。
-- `}` 与 EOF 可以结束最后一条语句，不需要额外分隔符。
-- 属性块内部使用换行、`;` 或 `,` 分隔属性。
-- 数组与对象值内部使用 `,` 分隔。
+- Statements are separated by line breaks or `;`.
+- `}` and EOF can end the last statement; no extra separator is required.
+- Inside a property block, properties are separated by line breaks, `;` or `,`.
+- Inside array and object values, items are separated by `,`.
 
-### 2.2 可选结构
+### 2.2 Optional constructs
 
-- `graph` 名称可省略：`graph { … }`。
-- 节点类型可省略：`customer: "Customer"`。
-- Label 可省略：`customer: person`。
-- Trait、metadata、属性块均可省略。
-- `view` / `theme` / `import` 可出现在 graph 块内的任意位置。
+- The `graph` name may be omitted: `graph { … }`.
+- The node type may be omitted: `customer: "Customer"`.
+- The Label may be omitted: `customer: person`.
+- Trait, metadata and property blocks may all be omitted.
+- `view` / `theme` / `import` may appear anywhere inside the graph block.
 
-## 3. 语义
+## 3. Semantics
 
-### 3.1 隐式节点
+### 3.1 Implicit nodes
 
-边端点引用未声明的单名 alias 时，编译器在当前作用域创建隐式节点：
+When an edge endpoint references an undeclared single-name alias, the compiler creates an implicit node in the current scope:
 
-- 类型：`graph:node`
-- 名称：alias
-- 无属性、无 Trait
+- Type: `graph:node`
+- Label: alias
+- No properties, no Trait
 
-后置声明补充同一节点；声明先于或后于使用必须得到相同语义模型。
+A later declaration augments the same node; declaring before or after use must yield the same semantic model.
 
-未声明的点分引用（`a.b`）不创建节点：Draft 模式保留未解析引用并警告，Strict 模式报错。
+An undeclared dotted reference (`a.b`) creates no node: Draft Mode keeps the unresolved reference and warns, while Strict Mode reports an error.
 
-### 3.2 作用域
+### 3.2 Scope
 
-- graph 块是根作用域。
-- 每个 group 建立一个子作用域，group 本身是父作用域中的元素。
-- alias 在所属作用域内唯一；重复报 `E_DUPLICATE_SYMBOL`，保留第一次声明。
-- 单名引用：当前作用域 → 父作用域链。
-- 点分引用：根作用域优先，其次当前作用域。
+- The graph block is the root scope.
+- Each group establishes a child scope; the group itself is an element of the parent scope.
+- An alias is unique within its scope; a duplicate reports `E_DUPLICATE_SYMBOL` and the first declaration is kept.
+- Single-name reference: current scope → parent scope chain.
+- Dotted reference: root scope first, then the current scope.
 
-### 3.3 关系方向
+### 3.3 Relationship direction
 
-| 运算符    | 关系类型                   | ends               |
+| Operator  | Relationship type          | ends               |
 | --------- | -------------------------- | ------------------ |
 | `A -> B`  | `graph:directed-edge`      | source=A, target=B |
 | `A <- B`  | `graph:directed-edge`      | source=B, target=A |
 | `A <-> B` | `graph:bidirectional-edge` | source=A, target=B |
 | `A -- B`  | `graph:undirected-edge`    | end=A, end=B       |
 
-- 运算符只表达语义方向，不表达线型；虚线、粗细属于 Theme。
-- 命名关系：`read = api -> db: "read"`。
-- 链式表达式按文本顺序连接，方向逐链接解析；链式表达式不允许标签（`E_CHAIN_LABEL`）。
-- 命名关系不允许参与链式表达式。
+- Operators express only semantic direction, not line style; dashes and thickness belong to the Theme.
+- Named relationship: `read = api -> db: "read"`.
+- Chain expressions connect in textual order, and direction is resolved link by link; chain expressions do not allow labels (`E_CHAIN_LABEL`).
+- Named relationships cannot appear in chain expressions.
 
-### 3.4 类型与 Trait
+### 3.4 Type and Trait
 
-- 无前缀类型归一化为 `graph:<name>`。
-- 点号写法 `cloud.aws.lambda` 归一化为 `cloud:aws.lambda`。
-- Trait 同样归一化。
-- 未知类型 / Trait：Draft 警告（`W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`），Strict 错误。
-- 类型与 Trait 的实际能力由 Schema Registry 决定，语法层不写死。
+- Unprefixed types normalize to `graph:<name>`.
+- Dotted notation `cloud.aws.lambda` normalizes to `cloud:aws.lambda`.
+- Trait is normalized the same way.
+- Unknown type / Trait: warning in Draft (`W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`), error in Strict.
+- The actual capabilities of a type and Trait are determined by the Schema Registry; the grammar layer does not hard-code them.
 
-### 3.5 属性与元数据
+### 3.5 Properties and metadata
 
-- 属性值是 JSON-like 数据；V1 允许裸词作为字符串（`direction: right`）。
-- `id` 是保留属性：必须是字符串，提取为对象身份，不进入普通属性。
-- `@name(value)` 生成 Annotation：
+- Property values are JSON-like data; V1 allows bare words as strings (`direction: right`).
+- `id` is a reserved property: it must be a string, is extracted as object identity, and does not enter ordinary properties.
+- `@name(value)` produces an Annotation:
   - `type: core:annotation`
   - `motivation: name`
-  - `body.value`: 字符串；若 value 不是字符串，使用规范化 JSON。
+  - `body.value`: string; if value is not a string, canonical JSON is used.
 
 ### 3.6 View / Theme / Import
 
-- `view "Name" { direction: right }`：V1 只应用 `direction`（right / left / up / down）。
-  - 未知选项：`W_UNSUPPORTED_VIEW_OPTION`。
-  - 非法方向值：`W_UNSUPPORTED_VIEW_OPTION`。
-- `theme "Name" { … }`：解析并保留，V1 不应用（`W_THEME_NOT_APPLIED`）。
-- `import "…"`：解析并保留，V1 不解析依赖（`W_IMPORT_UNSUPPORTED`）。
+- `view "Name" { direction: right }`: V1 applies only `direction` (right / left / up / down).
+  - Unknown options: `W_UNSUPPORTED_VIEW_OPTION`.
+  - Invalid direction values: `W_UNSUPPORTED_VIEW_OPTION`.
+- `theme "Name" { … }`: parsed and preserved, not applied in V1 (`W_THEME_NOT_APPLIED`).
+- `import "…"`: parsed and preserved; V1 does not resolve dependencies (`W_IMPORT_UNSUPPORTED`).
 
-### 3.7 身份
+### 3.7 Identity
 
-见 [IR 规范 ID-001](ir.md)（第 2 节「身份与引用」）。简言之：
+See [IR specification ID-001](ir.md) (section 2, “Identity and references”). In short:
 
-1. 显式 `id:` 优先；
-2. 否则使用作用域限定 alias；
-3. 匿名关系使用结构 ID。
+1. An explicit `id:` takes precedence;
+2. otherwise, the scope-qualified alias is used;
+3. anonymous relationships use a structural ID.
 
-## 4. 错误恢复
+## 4. Error recovery
 
-解析器遇到错误时：
+When the parser encounters an error:
 
-1. 记录诊断（带 span），不中断整个文件。
-2. 在语句级同步：跳到下一行、`;` 或当前块的 `}`。
-3. 属性块内部错误：丢弃当前行剩余部分，继续解析后续属性。
-4. 未闭合块：在块起始位置报 `E_UNCLOSED_BLOCK`，保留已解析内容。
-5. 链式标签：消费标签并继续，报 `E_CHAIN_LABEL`。
+1. Record a diagnostic (with span) without aborting the whole file.
+2. Synchronize at statement level: skip to the next line, `;`, or the `}` of the current block.
+3. Errors inside a property block: discard the rest of the current line and continue parsing subsequent properties.
+4. Unclosed block: report `E_UNCLOSED_BLOCK` at the block start position and keep the parsed content.
+5. Chain label: consume the label and continue, reporting `E_CHAIN_LABEL`.
 
-必须支持的不完整输入：
+Incomplete inputs that must be supported:
 
 ```draw
 graph {
@@ -254,32 +254,32 @@ graph {
 }
 ```
 
-## 5. 格式化
+## 5. Formatting
 
-`drawdown fmt` 的规范输出：
+Canonical output of `drawdown fmt`:
 
-- 2 空格缩进。
-- 每个语句一行；属性块多行。
-- 字符串使用双引号；裸词值统一加引号。
-- 类型、Label、Trait、metadata 顺序固定：`alias: type "Label" with a, b @meta { … }`。
-- 空块写作 `{}`。
-- 注释保留在语句前，逐行缩进。
-- 格式化必须幂等：`format(format(x)) === format(x)`。
+- 2-space indentation.
+- One statement per line; property blocks span multiple lines.
+- Strings use double quotes; bare-word values are uniformly quoted.
+- The order of type, Label, Trait and metadata is fixed: `alias: type "Label" with a, b @meta { … }`.
+- Empty blocks are written `{}`.
+- Comments are kept before statements, indented per line.
+- Formatting must be idempotent: `format(format(x)) === format(x)`.
 
-## 6. V1 与设计稿的差距
+## 6. Gaps between V1 and the design draft
 
-| 设计稿                         | V1                   |
-| ------------------------------ | -------------------- |
-| 显式 `model { }` 块            | 隐式 model           |
-| 多模型 / 跨文件 import         | 仅解析 import        |
-| View 过滤、View-level grouping | 全部展示 + direction |
-| Theme DSL 生效                 | 仅解析               |
-| 参数化 Trait                   | 无参数 Trait         |
-| 通用表达式 / 宏                | 不支持               |
-| 无损 CST / 文本 Patch          | span-preserving AST  |
+| Design draft                        | V1                          |
+| ----------------------------------- | --------------------------- |
+| Explicit `model { }` block          | Implicit model              |
+| Multiple models / cross-file import | Only parses import          |
+| View filtering, View-level grouping | Show everything + direction |
+| Theme DSL takes effect              | Parsed only                 |
+| Parameterized Trait                 | Trait without parameters    |
+| General expressions / macros        | Not supported               |
+| Lossless CST / text patch           | span-preserving AST         |
 
-## 7. 兼容性
+## 7. Compatibility
 
-- 语法版本 `0.1`；在 1.0 前允许破坏性变更，但需要在 `docs/decisions.md` 记录。
-- 新增语法必须不改变已有合法文档的语义。
-- 领域扩展通过类型注册接入，不新增关键字。
+- Grammar version `0.1`; breaking changes are allowed before 1.0, but must be recorded in `docs/decisions.md`.
+- New grammar must not change the semantics of existing valid documents.
+- Domain extensions integrate through type registration, without adding keywords.

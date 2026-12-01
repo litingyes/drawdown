@@ -1,26 +1,26 @@
-# RFC 0007 · 扩展系统、AI-native 协议与交互运行时
+# RFC 0007 · Extension system, AI-native protocol and interaction runtime
 
-- 状态：Proposed
-- 阶段：**第七阶段**（设计对话未写；仓库初始化时补全）
-- 对应决策：E-001 … E-014
-- 实现：类型/操作/能力清单的部分接口已在仓库中，完整扩展系统与 MCP 为 Deferred
+- Status: Proposed
+- Stage: seventh stage (not written in the design conversation; filled in during repository initialization)
+- Corresponding decisions: E-001 … E-014
+- Implementation: Some of the interfaces for types, operations and the capability manifest are already in the repository; the full extension system and MCP are Deferred
 
-## 0. 为什么需要这一阶段
+## 0. Why this phase
 
-前六个阶段解决了语言、语义、编译、布局与视觉。剩下两件事决定 Drawdown 是「一个更优雅的 Mermaid」还是「一套视觉基础设施」：
+The first six phases covered language, semantics, compilation, layout and visuals. Two things remain that decide whether Drawdown is “a more elegant Mermaid” or “a visual infrastructure”:
 
-1. **第三方如何扩展**：类型、形状、主题、渲染器、布局引擎、导入导出。
-2. **AI 如何安全地修改图形**：不是重写整段文本，而是对稳定对象做局部操作。
+1. **How third parties extend it**: types, shapes, themes, renderers, layout engines, import/export.
+2. **How AI modifies graphics safely**: not by rewriting the whole text, but by local operations on stable objects.
 
-对话在第六阶段末尾把这两件事列为「下一阶段」，但没有展开。本 RFC 补上设计，并给出 V1 的边界。
+At the end of Phase 6 the conversation listed both items as “the next phase” without elaborating. This RFC fills in the design and states the V1 boundary.
 
 ---
 
-## 1. 扩展系统
+## 1. Extension system
 
-### 1.1 扩展单元
+### 1.1 Extension unit
 
-一个扩展 = 一个 npm 包 + `package.json` 中的 `drawdown` 清单字段。**扩展不修改 Core 语法。**
+One extension = one npm package + a `drawdown` manifest field in `package.json`. **Extensions do not modify Core syntax.**
 
 ```json
 {
@@ -42,53 +42,53 @@
 }
 ```
 
-### 1.2 扩展种类
+### 1.2 Extension kinds
 
-| 种类                | 提供物                   | 是否含代码 | V1              |
-| ------------------- | ------------------------ | ---------- | --------------- |
-| vocabulary          | 类型、Trait、属性 Schema | 否（JSON） | 内置 core/graph |
-| theme               | Token 与语义映射         | 否         | 仅内置          |
-| shape               | 几何原语                 | 否         | 内置            |
-| component           | 视觉组件 + 插槽          | 否         | Deferred        |
-| renderer            | 渲染后端                 | 是         | 仅 SVG          |
-| layout              | 布局引擎                 | 是         | 仅内置 layered  |
-| importer / exporter | 格式转换                 | 是         | Deferred        |
+| Kind                | Provides                       | Contains code | V1                    |
+| ------------------- | ------------------------------ | ------------- | --------------------- |
+| vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph   |
+| theme               | Tokens and semantic mapping    | No            | Built-in only         |
+| shape               | Geometric primitives           | No            | Built-in              |
+| component           | Visual components + slots      | No            | Deferred              |
+| renderer            | Rendering backend              | Yes           | SVG only              |
+| layout              | Layout engine                  | Yes           | Built-in layered only |
+| importer / exporter | Format conversion              | Yes           | Deferred              |
 
-### 1.3 注册、命名与能力
+### 1.3 Registration, naming and capabilities
 
-- 类型引用统一为 `prefix:name`；内置 `core:` 与 `graph:`。
-- 扩展注册 Vocabulary 后，其类型即可在文本中使用：`api: aws.lambda "Fn"`。
-- 重复前缀、重复类型 ID 是注册错误，不是编译警告。
-- 类型可声明能力：`container`、`connectable`、`labelable`、`annotation-target`、`port`。
-- 编译器只依赖 **CapabilityRegistry** 接口，不 import 扩展实现。
+- Type references are uniformly `prefix:name`; the built-ins are `core:` and `graph:`.
+- Once an extension registers a Vocabulary, its types can be used in text: `api: aws.lambda "Fn"`.
+- A duplicate prefix or duplicate type ID is a registration error, not a compile warning.
+- A type can declare capabilities: `container`, `connectable`, `labelable`, `annotation-target`, `port`.
+- The compiler depends only on the **CapabilityRegistry** interface and never imports extension implementations.
 
-### 1.4 版本与兼容
+### 1.4 Versioning and compatibility
 
-- 扩展声明 `apiVersion`（宿主接口版本）与 `engines.drawdown`（语义范围）。
-- 不兼容扩展被跳过，产生 `W_EXTENSION_INCOMPATIBLE` 诊断，而不是让整个文档失败。
-- 缺失扩展时，未知类型按 Draft/Strict 规则降级：Draft 警告并保留类型字符串，Strict 错误。
-- 扩展 API 自身遵循 semver；Core 在 1.0 前允许破坏性变更，但必须提供迁移说明。
+- An extension declares `apiVersion` (the host interface version) and `engines.drawdown` (the semantic range).
+- Incompatible extensions are skipped and produce a `W_EXTENSION_INCOMPATIBLE` diagnostic instead of failing the whole document.
+- When an extension is missing, unknown types degrade per the Draft/Strict rules: Draft warns and keeps the type string, Strict errors.
+- The extension API itself follows semver; before 1.0, Core may make breaking changes but must provide migration notes.
 
-### 1.5 失败隔离
+### 1.5 Failure isolation
 
-- 声明式扩展（JSON）解析失败只影响该扩展。
-- 代码扩展（renderer / layout / importer）在宿主进程中运行；异常必须被捕获并降级到内置实现。
-- 编译器核心保持纯函数：同样的源码 + 同样的注册表 → 同样的 IR。
+- A parse failure in a declarative extension (JSON) affects only that extension.
+- Code extensions (renderer / layout / importer) run in the host process; exceptions must be caught and degrade to the built-in implementation.
+- The compiler core stays a pure function: same source + same registry → same IR.
 
 ---
 
-## 2. AI-native 协议
+## 2. AI-native protocol
 
-### 2.1 四条原则
+### 2.1 The four principles
 
-1. **AI 操作语义，不操作坐标。**
-2. **AI 局部修改，不重写整篇文本。**
-3. **每次修改都携带 revision，冲突显式返回。**
-4. **能力可发现：AI 不需要被塞入整份语言文档。**
+1. **AI operates on semantics, not coordinates.**
+2. **AI makes local changes rather than rewriting the whole text.**
+3. **Every change carries a revision, and conflicts are returned explicitly.**
+4. **Capabilities are discoverable: AI does not need the whole language documentation shoved into its context.**
 
-### 2.2 能力发现
+### 2.2 Capability discovery
 
-`drawdown schema --json` 输出机器可读清单：
+`drawdown schema --json` emits a machine-readable manifest:
 
 ```json
 {
@@ -113,11 +113,11 @@
 }
 ```
 
-Agent 的典型上下文只需要：清单 + 当前文档 IR + 诊断，而不是 Mermaid 式全量语法说明书。
+A typical Agent context needs only: the manifest + the current document IR + diagnostics, not a full Mermaid-style syntax manual.
 
-### 2.3 语义操作协议
+### 2.3 Semantic operation protocol
 
-唯一变更入口（V1 已实现内存版本）：
+The only entry point for changes (the in-memory version is Implemented in V1):
 
 ```ts
 type Operation =
@@ -136,64 +136,64 @@ applyOperations(document, operations, { baseRevision })
       document, revision, diagnostics }
 ```
 
-设计要点：
+Design points:
 
-- 操作修改 IR，不修改文本。
-- `baseRevision` 是文档内容哈希；不匹配返回 `conflict`，不半写。
-- 删除容器默认拒绝，除非 `force`；强制删除会把子元素上移一级。
-- 事务是操作列表，失败时用返回的诊断报告，不产生隐式部分提交。
-- 所有操作可序列化，适合 MCP tool call 与 HTTP API。
+- Operations modify the IR, not the text.
+- `baseRevision` is a hash of the document content; a mismatch returns `conflict` and never half-writes.
+- Removing a container is rejected by default unless `force` is given; a forced removal moves its child elements up one level.
+- A transaction is a list of operations; on failure it reports through the returned diagnostics and produces no implicit partial commit.
+- All operations are serializable, which suits MCP tool calls and HTTP APIs.
 
-### 2.4 Revision 与结构化 Diff
+### 2.4 Revision and structured diff
 
-- Revision = 规范化 JSON 的 SHA-256。
-- 规范化：对象 key 排序，数组保序，忽略 undefined。
-- 语义 Diff 是权威结果；文本 Diff 是投影。
-- 冲突返回结构化信息：期望 revision、当前 revision、失败的操作序号。
+- Revision = the SHA-256 of the canonicalized JSON.
+- Canonicalization: object keys sorted, arrays keep their order, undefined ignored.
+- The semantic diff is authoritative; the text diff is a projection.
+- A conflict returns structured information: the expected revision, the current revision and the index of the failing operation.
 
-### 2.5 文本投影（V1.1）
+### 2.5 Text projection (V1.1)
 
-语义操作成功后，如何更新 `.draw` 文本：
+After a semantic operation succeeds, how to update the `.draw` text:
 
-1. 用 CST 定位目标对象语句的 span。
-2. 只替换该语句；新增语句插入到作用域锚点。
-3. 保留未修改区域的原始字节与注释。
-4. 需要跨会话稳定的对象，把 `id: "…"` 持久化进文本。
+1. Use the CST to locate the span of the statement for the target object.
+2. Replace only that statement; insert new statements at the scope anchor.
+3. Preserve the original bytes and comments of unmodified regions.
+4. For objects that must stay stable across sessions, persist `id: "…"` into the text.
 
-V1 尚未实现文本投影，CLI 的 `ir` 输出是只读的；这是「AI 直接改文本」与「AI 改模型再落文本」之间最后一段路。
+Text projection is Not started in V1, and the CLI `ir` output is read-only; this is the last stretch between “AI edits the text directly” and “AI edits the model and then writes it back to text”.
 
-### 2.6 MCP 表面（设计）
+### 2.6 MCP surface (design)
 
-| 类型     | 名称                       | 作用                          |
-| -------- | -------------------------- | ----------------------------- |
-| tool     | `drawdown_compile`         | 源码 → 状态 + IR + 诊断       |
-| tool     | `drawdown_validate`        | 只校验，不渲染                |
-| tool     | `drawdown_schema`          | 能力清单                      |
-| tool     | `drawdown_query`           | 按类型/关系/属性查询元素      |
-| tool     | `drawdown_apply`           | 应用语义操作，返回新 revision |
-| resource | `drawdown://document/<id>` | 当前 IR                       |
-| resource | `drawdown://schema`        | 能力清单                      |
+| Type     | Name                       | Purpose                                            |
+| -------- | -------------------------- | -------------------------------------------------- |
+| tool     | `drawdown_compile`         | source → state + IR + diagnostics                  |
+| tool     | `drawdown_validate`        | validate only, no rendering                        |
+| tool     | `drawdown_schema`          | capability manifest                                |
+| tool     | `drawdown_query`           | query elements by type/relationship/property       |
+| tool     | `drawdown_apply`           | apply semantic operations, return the new revision |
+| resource | `drawdown://document/<id>` | current IR                                         |
+| resource | `drawdown://schema`        | capability manifest                                |
 
-原则：工具返回结构化数据，错误用诊断码，不用自然语言糊住。
+Principle: tools return structured data, and errors use diagnostic codes rather than being papered over with natural language.
 
 ---
 
-## 3. 交互运行时（Interactive Canvas）
+## 3. Interaction runtime (Interactive Canvas)
 
-### 3.1 事件 → 意图 → 操作
+### 3.1 Event → intent → operation
 
 ```
-pointer drag  →  SetLayoutOverride  →  ViewState（不改语义）
-node creation →  addElement        →  Semantic Document
-edge drawing  →  addRelationship   →  Semantic Document
-selection     →  StyleState        →  Scene Overlay
+pointer drag  →  SetLayoutOverride  →  ViewState (does not change semantics)
+node creation →  addElement         →  Semantic Document
+edge drawing  →  addRelationship    →  Semantic Document
+selection     →  StyleState         →  Scene Overlay
 ```
 
-拖拽节点只产生布局覆盖，不产生 `updateElement`。这是「换布局不改语义」在交互层的延续。
+Dragging a node produces only a layout override, never an `updateElement`. This is the interaction-layer continuation of “changing the layout does not change semantics”.
 
 ### 3.2 ViewState
 
-布局覆盖需要被持久化，但**不能进入 DSL 或 Semantic IR**：
+Layout overrides must be persisted, but **must not enter the DSL or the Semantic IR**:
 
 ```ts
 interface ViewState {
@@ -203,79 +203,79 @@ interface ViewState {
 }
 ```
 
-- ViewState 与文档分开存储、分开版本化。
-- Document Revision 变化时，过期的覆盖可以被丢弃或提示。
-- 导出静态图时不包含 ViewState；交互编辑器包含。
+- ViewState is stored and versioned separately from the document.
+- When the Document Revision changes, stale overrides may be dropped or flagged.
+- Static image export excludes ViewState; the interactive editor includes it.
 
 ### 3.3 Undo / Redo
 
-- 操作事务日志是唯一历史来源。
-- 文本编辑与画布编辑进入同一个日志。
-- Undo 是逆操作 + revision 回退，不是「重新解析整篇文本」。
+- The operation transaction log is the only source of history.
+- Text edits and canvas edits enter the same log.
+- Undo is inverse operation + revision rollback, not “re-parse the whole text”.
 
-### 3.4 协作（V1 不做 CRDT）
+### 3.4 Collaboration (no CRDT in V1)
 
-- 以 revision 做乐观并发控制。
-- 冲突显式返回，由 UI 或 Agent 决定合并策略。
-- 属性级 last-writer-wins 是 V1 的可接受策略；CRDT 留到需要实时多人协作时。
-- 多 Agent 并行修改不同对象可以通过 baseRevision + 重试解决。
-
----
-
-## 4. 信任与安全
-
-- 声明式扩展是数据：解析失败不影响文档编译。
-- 代码扩展在宿主进程或 Worker 中运行，必须显式允许。
-- SVG 输出净化：默认不输出 `<script>`、`foreignObject`、事件处理器与外部引用。
-- 导入器（Mermaid / D2）是代码扩展，必须沙箱或显式信任。
-- Agent 操作只通过语义操作接口，不允许任意文件系统或网络访问。
+- Optimistic concurrency control based on revision.
+- Conflicts are returned explicitly; the UI or the Agent decides the merge strategy.
+- Property-level last-writer-wins is an acceptable V1 strategy; CRDT is left for when real-time multi-user collaboration is needed.
+- Multiple Agents modifying different objects in parallel can be handled with baseRevision + retry.
 
 ---
 
-## 5. 决策记录
+## 4. Trust and safety
 
-| ID    | 决策                                                                                       | 状态                       |
-| ----- | ------------------------------------------------------------------------------------------ | -------------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed                   |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed                   |
-| E-003 | 类型命名空间 `prefix:name`，内置 `core` / `graph`，冲突为注册错误                          | Accepted（内置部分已实现） |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数、不动态 import 扩展                               | Accepted                   |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted（已实现）         |
-| E-006 | 清单版本 `apiVersion` + `engines`；不兼容扩展跳过并诊断                                    | Proposed                   |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted（内存操作已实现） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化返回、不半写                                   | Accepted（已实现）         |
-| E-009 | AI 发现通过 `drawdown schema --json` 与 MCP 工具                                           | Accepted（CLI 清单已实现） |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed                   |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed                   |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 输出净化                                   | Proposed                   |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed                   |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted                   |
+- Declarative extensions are data: a parse failure does not affect document compilation.
+- Code extensions run in the host process or a Worker and must be explicitly allowed.
+- SVG output sanitization: by default no `<script>`, `foreignObject`, event handlers or external references are emitted.
+- Importers (Mermaid / D2) are code extensions and must be sandboxed or explicitly trusted.
+- Agents act only through the semantic operation interface; arbitrary file system or network access is not allowed.
 
-## 6. 开放问题
+---
 
-1. 扩展是否允许在文本中显式声明依赖（`import "@drawdown/aws"`）？V1 只解析 import，不解析依赖。
-2. 能力清单是否需要包含「示例片段」以降低 Agent 的 prompt 成本？
-3. 语义操作协议是否应该支持批量校验模式（dry-run）？
-4. ViewState 与文档 revision 的失效策略：丢弃、迁移还是提示？
-5. 代码扩展的沙箱粒度：进程、Worker 还是 WASM？
-6. 多 Agent 并发时，revision 重试是否需要服务端协调？
+## 5. Decision record
 
-## 7. 分阶段落地
+| ID    | Decision                                                                                                                            | Status                                      |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Proposed                                    |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Proposed                                    |
+| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)       |
+| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                    |
+| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                      |
+| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Proposed                                    |
+| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (in-memory operations Implemented) |
+| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                      |
+| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)         |
+| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                    |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                    |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Proposed                                    |
+| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                    |
+| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                    |
 
-| 阶段         | 内容                                                            |
-| ------------ | --------------------------------------------------------------- |
-| V1（已完成） | 内置类型/能力、语义操作、Revision、`schema --json`、`ir --json` |
-| V1.1         | CST 文本 Patch、操作 dry-run、扩展清单加载（声明式）            |
-| V2           | Shape/Theme 扩展、ELK 适配器、MCP server、LSP                   |
-| V3           | 交互运行时、ViewState、撤销重做、协作                           |
+## 6. Open questions
 
-## 8. V1 实现状态
+1. Should extensions be allowed to declare dependencies explicitly in the text (`import "@drawdown/aws"`)? V1 only parses imports; it does not resolve dependencies.
+2. Should the capability manifest include “example snippets” to lower the Agent's prompt cost?
+3. Should the semantic operation protocol support a batch validation mode (dry-run)?
+4. Invalidation strategy for ViewState against the document revision: drop, migrate or flag?
+5. Sandbox granularity for code extensions: process, Worker or WASM?
+6. With multiple concurrent Agents, does revision retry need server-side coordination?
 
-| 项目                       | 状态                               |
-| -------------------------- | ---------------------------------- |
-| 语义操作 + Revision + 冲突 | 已实现（`packages/operations`）    |
-| 能力清单                   | 已实现（`drawdown schema --json`） |
-| 扩展清单与加载             | Deferred                           |
-| 文本投影 / CST Patch       | Deferred                           |
-| MCP / LSP                  | Deferred                           |
-| ViewState / 交互运行时     | Deferred                           |
+## 7. Phased rollout
+
+| Phase         | Content                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| V1 (complete) | Built-in types/capabilities, semantic operations, Revision, `schema --json`, `ir --json` |
+| V1.1          | CST text patch, operation dry-run, extension manifest loading (declarative)              |
+| V2            | Shape/Theme extensions, ELK adapter, MCP server, LSP                                     |
+| V3            | Interaction runtime, ViewState, undo/redo, collaboration                                 |
+
+## 8. V1 implementation status
+
+| Item                                       | Status                                 |
+| ------------------------------------------ | -------------------------------------- |
+| Semantic operations + Revision + conflicts | Implemented (`packages/operations`)    |
+| Capability manifest                        | Implemented (`drawdown schema --json`) |
+| Extension manifest and loading             | Deferred                               |
+| Text projection / CST patch                | Deferred                               |
+| MCP / LSP                                  | Deferred                               |
+| ViewState / interaction runtime            | Deferred                               |

@@ -2,63 +2,63 @@
 
 **Express ideas. Draw structures.**
 
-Drawdown 是一套面向人类与 AI 的语义化图形描述语言。用文本描述结构，用模型表达语义，用引擎完成布局与视觉。
+Drawdown is a semantic diagram description language for humans and AI. Describe structures in text, express semantics in a model, and let the engine handle layout and visuals.
 
-> 不是另一个 Mermaid。文本只是入口，Typed IR 才是核心资产；图形是语义模型的一次投影。
+> Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**状态：v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已可运行；扩展系统与交互运行时仍在设计中。
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; the extension system and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
-## 为什么
+## Why
 
-Mermaid 的问题不是语法太长，而是结构混杂：
+Mermaid's problem is not that its syntax is too long; it is that its structure is mixed:
 
-- 每种图一套小语言，彼此不兼容；
-- 语义、布局、样式、渲染指令混在一层；
-- 扩展方式是不断增加关键字与符号；
-- AI 只能整段重写文本，没有稳定对象身份。
+- Every diagram type has its own small language, and they are incompatible with each other;
+- Semantics, layout, style and render directives live on the same layer;
+- Extending it means endlessly adding keywords and symbols;
+- AI can only rewrite a whole block of text, with no stable object identity.
 
-Drawdown 的回应是分层：
+Drawdown answers with layers:
 
 ```
-Model      有什么、彼此什么关系
+Model      what exists and how it relates
   ↓
-View       选什么、怎么组织
+View       what to select and how to organize it
   ↓
-Layout     放在哪、多大、怎么连
+Layout     where it goes, how big it is, how it connects
   ↓
-Theme      语义如何变成视觉
+Theme      how semantics become visuals
   ↓
 Renderer   SVG / Canvas / HTML
 ```
 
-换主题不改结构，换布局不改关系，AI 改语义而不是坐标。
+Change the theme without changing the structure; change the layout without changing the relationships; AI edits semantics, not coordinates.
 
-## 快速开始
+## Quick start
 
-要求 Node.js `^24.11` 或 `>=26`（原生运行 TypeScript）与 pnpm。
+Requires Node.js `^24.11` or `>=26` (TypeScript runs natively) and pnpm.
 
 ```bash
 pnpm install
 
-# 编译为 SVG
+# compile to SVG
 pnpm exec drawdown build examples/order-system.draw --out examples/out/order-system.svg
 
-# 只校验
+# validate only
 pnpm exec drawdown check examples/architecture.draw
 
-# 格式化
+# format
 pnpm exec drawdown fmt examples/order-system.draw --write
 
-# 查看 Typed IR
+# inspect the Typed IR
 pnpm exec drawdown ir examples/order-system.draw
 
-# 机器可读的能力清单（给 AI / Agent 用）
+# machine-readable capability manifest (for AI / agents)
 pnpm exec drawdown schema
 ```
 
-一段合法的 `.draw` 文档：
+A valid `.draw` document:
 
 ```draw
 graph "Order System" {
@@ -82,100 +82,103 @@ graph "Order System" {
 }
 ```
 
-没有坐标、颜色、形状。布局与主题由引擎决定。
+No coordinates, colors or shapes. The engine decides layout and theme.
 
-## 现在能做什么
+## What works today
 
-- `.draw` → 解析 → Typed IR → 布局 → SVG
-- 节点、组、关系、隐式节点、作用域路径、命名关系
-- 四种关系运算符、Trait、类型、属性、`@metadata` 注解
-- Draft / Strict 两种校验模式，错误恢复
-- View 方向（right / left / up / down）
-- 内置主题与形状、Scene Graph、可访问性属性
-- 语义操作 + Revision 冲突检测（内存层）
-- CLI：`build` / `check` / `fmt` / `ir` / `schema`
+- `.draw` → parse → Typed IR → layout → SVG
+- nodes, groups, relationships, implicit nodes, scoped paths, named relationships
+- four relationship operators, traits, types, properties, `@metadata` annotations
+- Draft / Strict validation modes, error recovery
+- View direction (right / left / up / down)
+- built-in themes and shapes, Scene Graph, accessibility attributes
+- semantic operations + Revision conflict detection (in-memory)
+- CLI: `build` / `check` / `fmt` / `ir` / `schema`
 
-## 现在还不能做什么
+## What does not work yet
 
-- 无损 CST 与「只改一个对象」的文本 Patch（V1.1）
-- 增量编译、LSP、MCP server
-- 自定义主题 DSL、组件系统、Canvas / HTML 渲染
-- Compound 布局、布局约束、ELK 适配器
-- View 过滤、view-level grouping、跨文件 import
-- Sequence / ER / Timeline 等领域模型
+- lossless CST and "change one object" text patches (V1.1)
+- incremental compilation, LSP, MCP server
+- custom theme DSL, component system, Canvas / HTML rendering
+- compound layout, layout constraints, ELK adapter
+- View filtering, view-level grouping, cross-file import
+- Sequence / ER / Timeline and other domain models
 
-完整清单见 [路线图](docs/roadmap.md)，如实标注见每份 RFC 的「V1 实现状态」。
+See the [roadmap](docs/roadmap.md) for the complete list and the "V1 implementation status" section of each RFC for an honest account of what landed.
 
-## 仓库结构
+## Repository layout
 
 ```
 packages/
-  core/       Typed IR、诊断、值、源码位置
-  language/   lexer、parser、AST、formatter
-  schema/     词表、类型/能力注册表、manifest
-  compiler/   符号表、解析、Draft、校验、流水线
-  view/       模型 → 视图投影
-  layout/     Layout Graph、确定性 layered 引擎、几何
-  renderer/   主题、Scene Graph、SVG 后端
-  operations/ 语义操作、Revision、冲突
+  core/       Typed IR, diagnostics, values, source locations
+  language/   lexer, parser, AST, formatter
+  schema/     vocabulary, type/capability registry, manifest
+  compiler/   symbol table, resolution, Draft, validation, pipeline
+  view/       model → view projection
+  layout/     layout graph, deterministic layered engine, geometry
+  renderer/   theme, Scene Graph, SVG backend
+  operations/ semantic operations, Revision, conflicts
   cli/        build / check / fmt / ir / schema
-docs/         设计语料与 VitePress 文档站点（入口 docs/guide/index.md）
-examples/     .draw 示例、benchmark、golden SVG
-test/         语法、编译器、布局、渲染、操作、CLI 测试
+docs/         design corpus and the VitePress site (English entry: docs/guide/index.md)
+examples/     .draw samples, benchmark, golden SVG
+test/         syntax, compiler, layout, renderer, operations, CLI tests
 ```
 
-## 设计文档
+## Design documents
 
-- [文档导读](docs/guide/index.md)
-- [RFC 0001 · 基础与架构](docs/rfc/0001-foundations.md)
-- [RFC 0002 · 核心语义模型](docs/rfc/0002-core-model.md)
-- [RFC 0003 · DSL 语法](docs/rfc/0003-dsl.md)
-- [RFC 0004 · 编译器](docs/rfc/0004-compiler.md)
-- [RFC 0005 · View 与布局](docs/rfc/0005-view-layout.md)
-- [RFC 0006 · 主题与渲染](docs/rfc/0006-theme-renderer.md)
-- [RFC 0007 · 扩展、AI 协议与交互](docs/rfc/0007-extensions-ai.md)
-- [V1 语法规范](docs/spec/grammar.md)
-- [V1 IR 规范](docs/spec/ir.md)
-- [决策日志](docs/decisions.md)
-- [术语表](docs/glossary.md)
+The documentation site is bilingual. English is the default locale and lives at the site root, with sources in `docs/`; Chinese lives under `/zh/`, with sources in `docs/zh/`. Every page exists in both languages.
 
-## 开发
+- [Documentation guide](docs/guide/index.md)
+- [RFC 0001 · Foundations and Architecture](docs/rfc/0001-foundations.md)
+- [RFC 0002 · Core Semantic Model](docs/rfc/0002-core-model.md)
+- [RFC 0003 · DSL Syntax](docs/rfc/0003-dsl.md)
+- [RFC 0004 · Compiler Architecture](docs/rfc/0004-compiler.md)
+- [RFC 0005 · View and Layout](docs/rfc/0005-view-layout.md)
+- [RFC 0006 · Theme and Rendering](docs/rfc/0006-theme-renderer.md)
+- [RFC 0007 · Extensions, AI Protocol and Interaction](docs/rfc/0007-extensions-ai.md)
+- [V1 Grammar Specification](docs/spec/grammar.md)
+- [V1 IR Specification](docs/spec/ir.md)
+- [Decision Log](docs/decisions.md)
+- [Glossary](docs/glossary.md)
+- [Chinese documentation](docs/zh/guide/index.md)
 
-工具链由 Vite+ 统一管理，配置集中在 [`vite.config.ts`](vite.config.ts)：
+## Development
+
+The toolchain is managed by Vite+, with configuration in [`vite.config.ts`](vite.config.ts):
 
 ```bash
-pnpm check       # vp check（格式化 + Lint + 类型检查）后跑测试
+pnpm check       # vp check (format + lint + type check) then tests
 pnpm test        # node --test test
-pnpm typecheck   # tsc --noEmit，作为 tsrs 的对照
+pnpm typecheck   # tsc --noEmit, as a cross-check for tsrs
 ```
 
-自动修复格式与可修复的 Lint 问题：
+Automatically fix formatting and fixable lint issues:
 
 ```bash
 pnpm exec vp check --fix
 ```
 
-Git 提交会通过 `.vite-hooks/pre-commit` 自动执行 `vp staged`，只检查暂存文件。查看状态或临时跳过：
+Git commits run `vp staged` through `.vite-hooks/pre-commit`, checking only staged files. Inspect status or skip it temporarily:
 
 ```bash
 pnpm exec vp hooks status
 VP_GIT_HOOKS=0 git commit
 ```
 
-文档站点使用 VitePress 编写与维护：
+The documentation site is written and maintained with VitePress:
 
 ```bash
-pnpm dev         # 本地预览（http://localhost:5173）
-pnpm build       # 构建静态站点到 docs/.vitepress/dist
-pnpm preview     # 预览构建产物
+pnpm dev         # local preview (http://localhost:5173)
+pnpm build       # build the static site into docs/.vitepress/dist
+pnpm preview     # preview the build output
 ```
 
-代码包不使用构建步骤：Node 直接运行 `.ts`，TypeScript 只用于类型检查；文档站点单独用 VitePress 构建。
+`pnpm build` renders both locales and fails on dead links. Packages have no build step: Node runs `.ts` directly and TypeScript is only used for type checking; the docs site is built separately with VitePress.
 
-## 名字
+## The name
 
-Drawdown（`draw` + `down`）：把想法写下来，把结构画出来。
+Drawdown (`draw` + `down`): write the idea down, draw the structure out.
 
-## 许可证
+## License
 
 [MIT](LICENSE)

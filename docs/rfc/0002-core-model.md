@@ -1,52 +1,52 @@
-# RFC 0002 · 核心语义模型
+# RFC 0002 · Core semantic model
 
-- 状态：Accepted（V1 实现）
-- 阶段：设计对话第二阶段
-- 对应决策：D-004、D-005、S-002、S-009、S-010
-- 实现：`packages/core/src/ir.ts`、`packages/compiler/src/*`
+- Status: Accepted (V1 implemented)
+- Stage: second stage of the design conversation
+- Corresponding decisions: D-004, D-005, S-002, S-009, S-010
+- Implementation: `packages/core/src/ir.ts`, `packages/compiler/src/*`
 
-## 1. Core 的边界
+## 1. Boundaries of Core
 
-Core 不定义「所有图形都有什么形状」，而定义**所有模型都能共享的身份、结构、关系与引用能力**。
+Core does not define “what shape every diagram has”; it defines **the identity, structure, relationship, and reference capabilities that all models can share**.
 
-它更接近一个轻量 meta-model，而不是通用 Graph Schema：
+It is closer to a lightweight meta-model than to a general-purpose Graph Schema:
 
-- 不包含 `x` / `y` / `width` / `height`
-- 不包含 SVG Shape / Fill / Stroke / Font
-- 不包含布局方向、间距、算法参数
-- 不包含具体领域图表类型
+- No `x` / `y` / `width` / `height`
+- No SVG Shape / Fill / Stroke / Font
+- No layout direction, spacing, or algorithm parameters
+- No concrete domain diagram types
 
-## 2. 已有模型的取舍
+## 2. Trade-offs among existing models
 
-| 设计                        | 采纳 | 用途                           |
-| --------------------------- | ---- | ------------------------------ |
-| Property Graph（TinkerPop） | 高   | Graph 领域：有向、二元、带属性 |
-| RDF                         | 中   | 类型化关系、资源引用思想       |
-| UML meta-model              | 高   | 关系是一等对象、所有权、注释   |
-| ELK                         | 高   | 布局适配层，不进入 Core        |
+| Design                     | Adopted | Purpose                                                      |
+| -------------------------- | ------- | ------------------------------------------------------------ |
+| Property Graph (TinkerPop) | High    | Graph domain: directed, binary, with properties              |
+| RDF                        | Medium  | Typed relationships, the idea of resource references         |
+| UML meta-model             | High    | Relationships as first-class objects, ownership, annotations |
+| ELK                        | High    | Layout adapter layer, does not enter Core                    |
 
-关键借鉴：UML 把 Relationship 本身视为 Element。一个关系可以有身份、类型、属性、多个参与者、注释与生命周期。
+Key lesson: UML treats a Relationship itself as an Element. A relationship can have identity, type, properties, multiple participants, annotations, and a lifecycle.
 
-## 3. 六个核心概念
+## 3. Six core concepts
 
 ### Element
 
-可识别的模型元素。使用 `Element` 而非 `Entity`，因为它还要表示服务、状态、参与者、注释、关系、逻辑容器。
+An identifiable model element. We use `Element` rather than `Entity` because it must also represent services, states, participants, annotations, relationships, and logical containers.
 
-| 字段          | 类型                    | 作用                      |
-| ------------- | ----------------------- | ------------------------- |
-| `id`          | `Id`                    | 稳定身份（不透明字符串）  |
-| `type`        | `TypeRef`               | 语义类型（`prefix:name`） |
-| `name`        | `string?`               | 可读名称                  |
-| `description` | `string?`               | 详细说明                  |
-| `traits`      | `TypeRef[]`             | 附加语义能力              |
-| `properties`  | `Record<string, Value>` | 类型化数据                |
+| Field         | Type                    | Purpose                          |
+| ------------- | ----------------------- | -------------------------------- |
+| `id`          | `Id`                    | Stable identity (opaque string)  |
+| `type`        | `TypeRef`               | Semantic type (`prefix:name`)    |
+| `name`        | `string?`               | Readable label                   |
+| `description` | `string?`               | Detailed description             |
+| `traits`      | `TypeRef[]`             | Additional semantic capabilities |
+| `properties`  | `Record<string, Value>` | Typed data                       |
 
-刻意没有坐标、尺寸、颜色、形状——它们不属于 Element 的语义。
+Deliberately no coordinates, size, color, or shape — they are not part of an Element's semantics.
 
 ### Relationship
 
-关系是一等对象，与 Element 一样拥有独立 ID：
+A relationship is a first-class object with an independent ID, just like an Element:
 
 ```ts
 interface Relationship {
@@ -59,15 +59,15 @@ interface Relationship {
 }
 ```
 
-采用 **Relationship Ends** 模型，而不是硬编码 `source` / `target`：
+Drawdown adopts the **Relationship Ends** model rather than hard-coding `source` / `target`:
 
-- `source` / `target` 只是 Graph 领域对两个端点的解释；
-- 其他领域可以是 n 元关系（项目成员、协作关系）；
-- 方向性由关系类型表达：`graph:directed-edge` / `graph:undirected-edge` / `graph:bidirectional-edge`，而不是藏在箭头符号里。
+- `source` / `target` are only the Graph domain's interpretation of the two ends;
+- other domains may have n-ary relationships (project membership, collaboration);
+- directionality is expressed by the relationship type: `graph:directed-edge` / `graph:undirected-edge` / `graph:bidirectional-edge`, not hidden in an arrow symbol.
 
 ### Reference
 
-引用指向已有元素，而不是复制内容：
+A reference points at an existing element instead of copying content:
 
 ```ts
 interface ElementRef {
@@ -76,21 +76,21 @@ interface ElementRef {
 }
 ```
 
-V1 只实现文档内引用；跨文档引用保留结构（`document?`），Deferred。
+V1 implements only in-document references; cross-document references keep the structure (`document?`) and are Deferred.
 
 ### Property
 
-属性是类型化数据，不是任意 JSON 垃圾桶：
+A property is typed data, not an arbitrary JSON dumping ground:
 
-- 合法性由 Element Type / Trait 的 Schema 决定；
-- 复用 JSON Schema 做结构校验，跨元素引用与端点约束由 Semantic Validator 负责；
-- 属性不能与布局、主题属性混淆。
+- validity is decided by the Schema of the Element Type / Trait;
+- JSON Schema is reused for structural validation; cross-element references and end constraints are the Semantic Validator's job;
+- properties must not be confused with layout or theme properties.
 
-V1 尚未接入 JSON Schema 校验，属性按 `Value` 接受并保留。
+V1 does not yet hook up JSON Schema validation; properties are accepted as `Value` and preserved.
 
 ### Annotation
 
-注释可关联到一个或多个元素：
+An annotation can be linked to one or more elements:
 
 ```ts
 interface Annotation {
@@ -102,57 +102,57 @@ interface Annotation {
 }
 ```
 
-需要画出来的 Note 是 Graph Model 中的普通节点，不是 Annotation。二者不能互相污染。
+A Note that must be drawn is an ordinary node in the Graph Model, not an Annotation. The two must not contaminate each other.
 
 ### Containment
 
-包含是结构关系，不是普通 Relationship：
+Containment is a structural relationship, not an ordinary Relationship:
 
-- 子元素最多一个语义父节点；
-- 不允许包含环；
-- 包含不等于视觉分组。
+- a child element has at most one semantic parent;
+- containment cycles are not allowed;
+- containment is not the same as Visual Grouping.
 
-V1 用 `Element.parent?: ElementRef` 存储，子索引由编译器/投影按需生成，避免父子两份数据不一致。
+V1 stores it as `Element.parent?: ElementRef`; child indexes are generated on demand by the compiler/projection, avoiding two copies of parent-child data that could disagree.
 
-## 4. 身份三段式
+## 4. Three-part identity
 
-| 概念  | 示例                      | 稳定性             | 用途     |
-| ----- | ------------------------- | ------------------ | -------- |
-| ID    | `backend.api` / `01JABC…` | 稳定               | IR 身份  |
-| Alias | `api`                     | 源码符号，可重命名 | 文本引用 |
-| Name  | `Order API`               | 可自由修改         | 展示     |
+| Concept | Example                   | Stability                 | Purpose        |
+| ------- | ------------------------- | ------------------------- | -------------- |
+| ID      | `backend.api` / `01JABC…` | Stable                    | IR identity    |
+| Alias   | `api`                     | Source symbol, renameable | Text reference |
+| Label   | `Order API`               | Freely editable           | Display        |
 
-规则：
+Rules:
 
-1. 显式 ID 永远优先（`id: "…"` 属性）。
-2. 没有显式 ID 时，V1 使用作用域限定 alias 作为 ID（见 `spec/ir.md` ID-001）。
-3. 重命名 Name 不影响 ID；重命名 Alias 会改变 V1 的 ID，需要显式 `id:` 持久化。
-4. 永远不用展示名称作为身份。
+1. An explicit ID always wins (the `id: "…"` property).
+2. Without an explicit ID, V1 uses the scope-qualified alias as the ID (see `spec/ir.md` ID-001).
+3. Renaming the Label does not affect the ID; renaming the Alias changes the ID in V1 and needs an explicit `id:` to persist it.
+4. Never use the display label as identity.
 
-V1 的临时策略与目标设计的差距已记录在 IR 规范中。
+The gap between V1's temporary strategy and the target design is recorded in the IR spec.
 
 ## 5. Type / Trait / Property
 
-| 概念     | 回答                 | 语法示例                              |
-| -------- | -------------------- | ------------------------------------- |
-| Type     | 对象是什么           | `api: service "Order API"`            |
-| Trait    | 具备哪些附加语义能力 | `with critical, externally-visible`   |
-| Property | 具体数据             | `{ runtime: "nodejs", memory: 1024 }` |
+| Concept  | Answers                                  | Syntax example                        |
+| -------- | ---------------------------------------- | ------------------------------------- |
+| Type     | What the object is                       | `api: service "Order API"`            |
+| Trait    | Which extra semantic capabilities it has | `with critical, externally-visible`   |
+| Property | Concrete data                            | `{ runtime: "nodejs", memory: 1024 }` |
 
-- 单一主类型 + 多个 Trait（不做多重继承）。
-- Trait 暂时无参数；参数化 Trait Deferred，避免过早引入表达式系统。
-- Type 由命名空间管理：`core:`、`graph:`、第三方 `mycompany:`。
+- A single primary type plus multiple Traits (no multiple inheritance).
+- Traits currently take no parameters; parameterized Traits are Deferred, to avoid introducing an expression system too early.
+- Types are managed by namespace: `core:`, `graph:`, and third-party `mycompany:`.
 
-## 6. Strict Mode 与 Draft Mode
+## 6. Strict Mode and Draft Mode
 
-语义校验严格，但允许编辑中的不完整状态：
+Semantic validation is strict, but incomplete states during editing are allowed:
 
-| 模式   | 行为                                   |
-| ------ | -------------------------------------- |
-| Draft  | 保留未解析引用占位，输出诊断，继续编译 |
-| Strict | 未解析引用、未知类型等升级为错误       |
+| Mode   | Behavior                                                                             |
+| ------ | ------------------------------------------------------------------------------------ |
+| Draft  | Keeps placeholders for unresolved references, emits diagnostics, and keeps compiling |
+| Strict | Unresolved references, unknown types, and the like are promoted to errors            |
 
-`CompilationState` 三态：
+`CompilationState` has three states:
 
 ```ts
 type CompilationState =
@@ -161,39 +161,39 @@ type CompilationState =
   | { status: "invalid"; draft: DraftDocument; diagnostics };
 ```
 
-## 7. 校验规则
+## 7. Validation rules
 
-| 规则                       | 级别    |
-| -------------------------- | ------- |
-| ID 在文档内唯一            | Error   |
-| 同作用域 alias 唯一        | Error   |
-| 引用可解析（Strict）       | Error   |
-| 包含无环                   | Error   |
-| 关系恰好两个端点           | Error   |
-| 关系端点必须是 Element     | Error   |
-| 父元素必须是容器           | Warning |
-| 关系端点应可连接           | Warning |
-| 未知类型 / Trait（Draft）  | Warning |
-| 未知类型 / Trait（Strict） | Error   |
+| Rule                                    | Level   |
+| --------------------------------------- | ------- |
+| ID is unique within the document        | Error   |
+| Alias is unique within the same scope   | Error   |
+| References resolve (Strict)             | Error   |
+| Containment is acyclic                  | Error   |
+| A relationship has exactly two ends     | Error   |
+| Relationship ends must be Elements      | Error   |
+| Parent element must be a container      | Warning |
+| Relationship ends should be connectable | Warning |
+| Unknown type / Trait (Draft)            | Warning |
+| Unknown type / Trait (Strict)           | Error   |
 
-多个节点不连通不是错误；连通性由领域规则决定。
+Several disconnected nodes are not an error; connectivity is decided by domain rules.
 
-## 8. 三个开放问题的结论
+## 8. Conclusions on three open questions
 
-| 问题                           | 结论                                        |
-| ------------------------------ | ------------------------------------------- |
-| Relationship 是否应有独立 ID？ | 是。AI 需要独立修改、注释、Diff             |
-| Element 是否允许多个 Type？    | 否。单主类型 + Traits                       |
-| Core 是否原生支持 Port？       | 否。Port 属于 Graph 领域可选扩展，V1 不实现 |
+| Question                                      | Conclusion                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------- |
+| Should a Relationship have an independent ID? | Yes. AI needs to modify, annotate, and diff it independently          |
+| May an Element have multiple Types?           | No. A single primary type + Traits                                    |
+| Does Core natively support Port?              | No. Port is an optional Graph domain extension, not implemented in V1 |
 
-## 9. V1 实现状态
+## 9. V1 implementation status
 
-| 项目                                   | 状态                                             |
-| -------------------------------------- | ------------------------------------------------ |
-| Element / Relationship / ends / parent | 已实现                                           |
-| ID 规则                                | 已实现（V1 简化策略）                            |
-| Traits / Properties                    | 已实现（无 JSON Schema 校验）                    |
-| Annotations                            | 已实现（`@name("…")` 元数据 → Annotation）       |
-| Draft / Strict                         | 已实现                                           |
-| 校验规则                               | 已实现（ID、alias、引用、包含、端点、类型/技能） |
-| Port / n 元关系                        | Deferred                                         |
+| Item                                   | Status                                                             |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| Element / Relationship / ends / parent | Implemented                                                        |
+| ID rules                               | Implemented (V1 simplified strategy)                               |
+| Traits / Properties                    | Implemented (no JSON Schema validation)                            |
+| Annotations                            | Implemented (`@name("…")` metadata → Annotation)                   |
+| Draft / Strict                         | Implemented                                                        |
+| Validation rules                       | Implemented (ID, alias, references, containment, ends, type/Trait) |
+| Port / n-ary relationships             | Deferred                                                           |

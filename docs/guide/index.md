@@ -1,47 +1,49 @@
-# 文档导读
+# Documentation guide
 
-Drawdown 是一套面向人类与 AI 的语义化图形描述语言。这里是它的设计语料：为什么这样设计、边界在哪里、哪些已经落地、哪些还没有。
+Drawdown is a semantic diagram language for humans and AI. This is its design corpus: why it is designed this way, where the boundaries are, what has landed, and what has not.
 
-文档来自 2026-11-30 的设计对话（六个阶段），并在仓库初始化时整理为 RFC，补充了对话尚未写下的**第七阶段**（扩展系统、AI-native 协议、交互运行时）。原始对话不进入仓库，这里的文档是唯一事实来源。
+The documents come from a design conversation on 2026-11-30 (six phases), and were organized into RFCs when the repository was initialized, adding a **seventh phase** the conversation had not yet written down (extension system, AI-native protocol, interactive runtime). The original conversation is not part of the repository; the documents here are the single source of truth.
 
-> 想先上手？从[快速开始](/guide/getting-started)开始；想了解项目全貌，可以回到[首页](/)。
+> Want to get hands-on first? Start with [Get started](/guide/getting-started); for the project as a whole, go back to the [home page](/).
 
-## 阅读顺序
+## Reading order
 
-| 顺序 | 文档                                                     | 回答的问题                                           |
-| ---- | -------------------------------------------------------- | ---------------------------------------------------- |
-| 1    | [0001 基础与架构](../rfc/0001-foundations.md)            | 这是什么？为什么不是另一个 Mermaid？五层架构是什么？ |
-| 2    | [0002 核心语义模型](../rfc/0002-core-model.md)           | 模型里有哪些对象？身份、关系、包含如何定义？         |
-| 3    | [0003 DSL 语法](../rfc/0003-dsl.md)                      | 文本怎么写？为什么这样写？                           |
-| 4    | [0004 编译器](../rfc/0004-compiler.md)                   | 文本如何变成 Typed IR？错误如何恢复？                |
-| 5    | [0005 View 与布局](../rfc/0005-view-layout.md)           | 一个模型如何变成多张图？坐标从哪来？                 |
-| 6    | [0006 主题与渲染](../rfc/0006-theme-renderer.md)         | 语义如何映射为视觉？渲染后端如何解耦？               |
-| 7    | [0007 扩展、AI 协议与交互](../rfc/0007-extensions-ai.md) | 第三方如何扩展？AI 如何安全地局部修改？              |
-| —    | [V1 语法规范](../spec/grammar.md)                        | 规范级语法、语义与错误恢复                           |
-| —    | [V1 IR 规范](../spec/ir.md)                              | 规范级数据结构、ID 规则与不变量                      |
-| —    | [决策日志](../decisions.md)                              | 所有已定/暂缓决策及其实现状态                        |
-| —    | [术语表](../glossary.md)                                 | 中英术语对照                                         |
-| —    | [路线图](../roadmap.md)                                  | 已交付、下一步、长期待办                             |
+| Order | Document                                                                     | Question it answers                                                                |
+| ----- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1     | [0001 Foundations and architecture](../rfc/0001-foundations.md)              | What is this? Why not another Mermaid? What is the five-layer architecture?        |
+| 2     | [0002 Core semantic model](../rfc/0002-core-model.md)                        | What objects exist in the Model? How are ID, Relationship and Containment defined? |
+| 3     | [0003 DSL syntax](../rfc/0003-dsl.md)                                        | How is the text written? Why that way?                                             |
+| 4     | [0004 Compiler](../rfc/0004-compiler.md)                                     | How does text become a Typed IR? How does error recovery work?                     |
+| 5     | [0005 View and layout](../rfc/0005-view-layout.md)                           | How does one Model become several diagrams? Where do coordinates come from?        |
+| 6     | [0006 Theme and rendering](../rfc/0006-theme-renderer.md)                    | How is semantics mapped to visuals? How are renderer backends decoupled?           |
+| 7     | [0007 Extensions, AI protocol and interaction](../rfc/0007-extensions-ai.md) | How do third parties extend it? How does AI modify things locally and safely?      |
+| —     | [V1 grammar spec](../spec/grammar.md)                                        | Specification-level grammar, semantics and error recovery                          |
+| —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                       |
+| —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                      |
+| —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                       |
+| —     | [Roadmap](../roadmap.md)                                                     | Delivered, next up, long-term backlog                                              |
 
-## 文档状态标记
+## Documentation status markers
 
-- **Accepted**：方向已定，V1 按此实现。
-- **Proposed**：方向合理，但尚未被实现或评测验证。
-- **Deferred**：明确推迟，记录原因。
-- **Superseded**：被后续决策取代，保留历史。
+- **Accepted**: the direction is settled; V1 implements it this way.
+- **Proposed**: the direction is sound, but has not yet been validated by implementation or evaluation.
+- **Deferred**: explicitly postponed, with the reason recorded.
+- **Superseded**: replaced by a later decision, kept for history.
 
-每份 RFC 末尾都有「V1 实现状态」，如实标注落地程度与差距。
+Every RFC ends with a “V1 implementation status” section that honestly notes how much has landed and what the gaps are.
 
-## 设计一句话
+## Design in one sentence
 
-> 不让用户描述「如何画图」，而让用户描述「图形包含什么、元素之间是什么关系、希望如何组织」；布局交给引擎，视觉交给主题，AI 操作语义而不是坐标。
+> Do not make users describe “how to draw the diagram”; make them describe “what the diagram contains, how the elements relate to each other, and how they want it organized”; Layout is left to the engine, visuals to the Theme, and AI operates on semantics rather than coordinates.
 
-## 文档维护
+## Maintaining the docs
 
-本站使用 VitePress 编写与维护，文档源码位于仓库 `docs/`。
+This site is written and maintained with VitePress; the document sources live under `docs/` in the repository.
 
-- 本地预览：`pnpm dev`；构建校验：`pnpm build`（会检查死链）；预览产物：`pnpm preview`。
-- 新增页面：在 `docs/` 下创建 Markdown，H1 即页面标题；同时在 `docs/.vitepress/config.mts` 的 `sidebar` 中登记。
-- 导航与侧边栏顺序以 `docs/.vitepress/config.mts` 为准；Markdown 之间的链接推荐使用相对路径并保留 `.md` 后缀。
-- 代码块：`.draw` 示例使用 `draw` 代码块标记，当前按纯文本渲染；TypeScript、JSON 等使用对应语言标记。
-- 标题锚点由 VitePress 生成（数字开头的标题会加 `_` 前缀）；跨页引用优先链接到页面本身，避免锚点在 GitHub 与站点间不一致。
+- Languages: English is the default locale, sourced from `docs/` and served at the site root; Chinese is sourced from `docs/zh/` and served under `/zh/`. Every page must exist in both languages at the same path.
+- Local preview: `pnpm dev`; build check: `pnpm build` (checks for dead links); preview the output: `pnpm preview`.
+- Adding a page: create the Markdown file at the same path under both `docs/` and `docs/zh/`; the H1 is the page title. Then register the page in the page manifest in `docs/.vitepress/config.mts`; navigation and sidebar for both locales are generated from it.
+- Links: between Markdown files, prefer relative paths and keep the `.md` suffix; inside Chinese pages, root-absolute links must be prefixed with `/zh/`.
+- Code blocks: `.draw` examples use the `draw` fence tag and currently render as plain text; TypeScript, JSON and the like use their own language tag.
+- Heading anchors are generated by VitePress (headings starting with a digit get a `_` prefix); cross-page references should link to the page itself, so anchors stay consistent between GitHub and the site.
+- Both languages are first-class: a content change must update both in the same change, so the Chinese and English versions do not drift.

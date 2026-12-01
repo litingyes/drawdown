@@ -1,36 +1,36 @@
-# RFC 0005 · View 与布局
+# RFC 0005 · View and layout
 
-- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred）
-- 阶段：设计对话第五阶段
-- 对应决策：L-001 … L-015
-- 实现：`packages/view/src/*`、`packages/layout/src/*`
+- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred)
+- Stage: fifth stage of the design conversation
+- Corresponding decisions: L-001 … L-015
+- Implementation: `packages/view/src/*`, `packages/layout/src/*`
 
-## 1. View 是投影，不是一张图
+## 1. A View is a projection, not a diagram
 
-View 回答：从模型中选择什么、如何组织。
+A View answers: what to select from the Model, and how to organize it.
 
-- View 不定义 SVG，不定义坐标。
-- 同一个模型可以产生多张 View。
-- View-level Grouping 是视图组织，不进入 Model。
+- A View defines no SVG and no coordinates.
+- The same Model can produce multiple Views.
+- View-level Grouping is View organization and does not enter the Model.
 
-V1 的投影是「全部展示」：没有过滤、没有视图分组，方向来自 `view.direction`。
+V1's projection is “show everything”: no filtering, no view grouping; direction comes from `view.direction`.
 
-## 2. Layout Graph 独立
+## 2. Layout Graph is independent
 
-语义图与布局图是两个对象：
+The semantic graph and the layout graph are two objects:
 
-| Semantic Graph         | Layout Graph                          |
-| ---------------------- | ------------------------------------- |
-| Element / Relationship | LayoutNode / LayoutEdge / LayoutGroup |
-| 稳定 ID                | 引用语义 ID                           |
-| 无坐标                 | 有坐标、尺寸、路径                    |
-| 由模型决定             | 由布局引擎决定                        |
+| Semantic Graph          | Layout Graph                          |
+| ----------------------- | ------------------------------------- |
+| Element / Relationship  | LayoutNode / LayoutEdge / LayoutGroup |
+| Stable IDs              | References semantic IDs               |
+| No coordinates          | Has coordinates, sizes, paths         |
+| Determined by the Model | Determined by the layout engine       |
 
-布局图可以重新生成、可以被缓存、可以被替换引擎重算，而不改变语义。
+The layout graph can be regenerated, cached, and recomputed by a replacement engine without changing the semantics.
 
 ## 3. Layout Intent
 
-用户表达布局意图，而不是坐标：
+Users express layout intent, not coordinates:
 
 ```
 direction: right
@@ -41,30 +41,30 @@ after: B -> C
 pin: A.left
 ```
 
-V1 只实现 `direction`。其余字段保留在 DSL 规范中，但不生效。
+V1 implements only `direction`. The remaining fields stay in the DSL spec but have no effect.
 
-## 4. 三级布局控制
+## 4. Three levels of layout control
 
-| 级别 | 控制方式          | 用途                   |
-| ---- | ----------------- | ---------------------- |
-| L1   | Auto              | 完全自动布局           |
-| L2   | Soft constraints  | 方向、对齐、顺序、间距 |
-| L3   | Explicit geometry | 固定坐标、端口、路径   |
+| Level | Control           | Purpose                              |
+| ----- | ----------------- | ------------------------------------ |
+| L1    | Auto              | Fully automatic layout               |
+| L2    | Soft constraints  | Direction, alignment, order, spacing |
+| L3    | Explicit geometry | Fixed coordinates, ports, paths      |
 
-原则：先自动，约束其次，几何最后。AI 不应生成 `x: 300, y: 120`。
+Principle: automatic first, constraints next, geometry last. AI should not generate `x: 300, y: 120`.
 
-## 5. 布局算法
+## 5. Layout algorithms
 
-不要只有一种算法：
+Do not ship only one algorithm:
 
-| 算法                      | 适合             | 状态            |
-| ------------------------- | ---------------- | --------------- |
-| Layered（Sugiyama / ELK） | 流程、依赖、架构 | V1 内置简化实现 |
-| Stress / Force            | 关系网络         | Deferred        |
-| Tree / Radial             | 层级、中心辐射   | Deferred        |
-| Graphviz                  | 其他布局         | Deferred        |
+| Algorithm                | Suits                             | Status                                 |
+| ------------------------ | --------------------------------- | -------------------------------------- |
+| Layered (Sugiyama / ELK) | Flows, dependencies, architecture | V1 built-in, simplified implementation |
+| Stress / Force           | Relationship networks             | Deferred                               |
+| Tree / Radial            | Hierarchies, hub-and-spoke        | Deferred                               |
+| Graphviz                 | Other layouts                     | Deferred                               |
 
-布局引擎通过 `LayoutEngine` 适配器接入：
+Layout engines plug in through a `LayoutEngine` adapter:
 
 ```ts
 interface LayoutEngine {
@@ -73,75 +73,75 @@ interface LayoutEngine {
 }
 ```
 
-冻结 `Layout Graph` 与 `Layout Intent` 两个接口，再实现 ELK Adapter，这样换引擎不需要推翻语言与语义模型。
+Freeze the two interfaces `Layout Graph` and `Layout Intent` first, then implement the ELK Adapter, so that swapping engines does not require overturning the language and semantic model.
 
-## 6. 嵌套与复合布局
+## 6. Nesting and compound layout
 
-目标：子节点在容器内布局，容器可跨层连接。
+Goal: child nodes are laid out inside containers, and containers can connect across layers.
 
-- Compound Layout：容器先布局内部，再作为整体参与外层。
-- Semantic Port 与 Layout Port 分离：业务接口与连接点不是同一件事。
-- V1 简化：**扁平化布局 + 派生容器包围盒**。先布局所有节点，再把同一容器的成员包围盒扩展为容器框。
+- Compound Layout: a container lays out its interior first, then participates in the outer layer as a whole.
+- Semantic Port and Layout Port are separate: a business interface and a connection point are not the same thing.
+- V1 simplification: **flattened layout + derived container bounding boxes**. Lay out all nodes first, then expand the bounding box of a container's members into the container frame.
 
-这个简化的后果是：当一个容器的成员分散在多个层时，容器框会跨层并可能与其他容器重叠。V1 通过示例约束（同组节点尽量处于同一层带）避免重叠；Compound Layout 是明确的下一步。
+The consequence of this simplification: when a container's members are spread across several layers, the container frame spans layers and may overlap other containers. V1 avoids overlap through example constraints (nodes in the same group stay in the same layer band where possible); Compound Layout is the explicit next step.
 
-## 7. 稳定性与 ViewState
+## 7. Stability and ViewState
 
-持续编辑时，布局不应每次大幅跳动。
+During continuous editing, the layout should not jump drastically on every change.
 
-设计：
+Design:
 
-- 保存 Previous Layout，作为下一次布局的软参考。
-- 交互拖拽产生 Layout Override，而不是语义修改。
-- 布局覆盖属于**独立的 ViewState**，不进 DSL、不进 Semantic IR。
-- Revision + Cache + Stale Result Rejection。
+- Keep the Previous Layout as a soft reference for the next layout.
+- Interactive dragging produces Layout Overrides, not semantic changes.
+- Layout overrides belong to an **independent ViewState** and enter neither the DSL nor the Semantic IR.
+- Revision + Cache + Stale Result Rejection.
 
-V1 未实现布局稳定性与 ViewState；每次渲染都是全量重算，但相同输入结果字节一致。
+V1 does not implement layout stability or ViewState; every render is a full recompute, but identical input produces byte-identical output.
 
-## 8. 坐标与几何
+## 8. Coordinates and geometry
 
-- 单位：逻辑 CSS 像素。
-- 坐标系：局部坐标 + 世界坐标；V1 直接输出世界坐标。
-- `Geometry` 与 Semantic IR 分离。
-- 布局结果只包含：节点矩形、组矩形、边折线、标签点。
-- 布局执行环境计划为 Web Worker（L-014）；V1 在 CLI 进程内同步执行。
+- Units: logical CSS pixels.
+- Coordinate systems: local coordinates + world coordinates; V1 outputs world coordinates directly.
+- `Geometry` is separate from the Semantic IR.
+- The layout result contains only: node rectangles, group rectangles, edge polylines, label points.
+- The layout execution environment is planned as a Web Worker (L-014); V1 runs synchronously in the CLI process.
 
-## 9. 质量评测
+## 9. Quality evaluation
 
-指标：
+Metrics:
 
-- 边交叉数、长度
-- 节点重叠
-- 容器包含正确性
-- 标签可读性
-- 布局稳定性（编辑前后的位移）
-- 冷启动耗时与增量耗时
+- edge crossings and lengths
+- node overlaps
+- container containment correctness
+- label readability
+- layout stability (movement before and after edits)
+- cold-start time and incremental time
 
-V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉质量仍需人工检查。
+V1 can verify automatically: determinism, container containment, direction, text width; visual quality still needs human review.
 
-## 10. V1 布局实现
+## 10. V1 layout implementation
 
-内置 `layered` 引擎：
+The built-in `layered` engine:
 
-1. 由容器能力计算节点/组投影。
-2. 最长路径分层（DFS + 回边保护）。
-3. 重心排序（4 趟）稳定同层顺序。
-4. 按方向分配坐标（down / up / left / right）。
-5. 容器包围盒：由成员节点与子容器矩形并集 + padding + 标题高度。
-6. 边路由：跨层正交折线，同层直线，自环走侧边回路。
-7. 归一化：容器可能伸出画布，整体平移保证坐标非负。
-8. 去重相邻点，保证输出确定性。
+1. Compute the node/group projection from container capabilities.
+2. Longest-path layering (DFS + back-edge guard).
+3. Barycenter ordering (4 passes) to stabilize within-layer order.
+4. Assign coordinates by direction (down / up / left / right).
+5. Container bounding boxes: union of member node and child container rectangles + padding + title height.
+6. Edge routing: orthogonal polylines across layers, straight lines within a layer, self-loops routed via a side loop.
+7. Normalization: containers may extend past the canvas, so shift everything to keep coordinates non-negative.
+8. Deduplicate adjacent points to guarantee deterministic output.
 
-参数：`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`。
+Parameters: `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`.
 
-文本测量：无字体引擎，按字符启发式（CJK 全宽，拉丁 0.58 × 字号）；节点最小宽 120、高 48。
+Text measurement: no font engine; a per-character heuristic (CJK full width, Latin 0.58 × font size); minimum node width 120, height 48.
 
-## 11. 已知限制
+## 11. Known limitations
 
-- 无 Compound Layout：跨层容器会重叠。
-- 无布局约束（对齐、顺序、pin）。
-- 无 ELK Adapter、无增量布局、无布局稳定性。
-- 文本测量是近似值，不同字体渲染可能有差异。
-- 边路由不避让节点，可能与节点交叉。
+- No Compound Layout: containers spanning layers will overlap.
+- No layout constraints (alignment, order, pin).
+- No ELK Adapter, no incremental layout, no layout stability.
+- Text measurement is approximate; different font rendering may vary.
+- Edge routing does not avoid nodes and may cross them.
 
-这些限制都记录在路线图中，并保持接口不变以便替换实现。
+These limitations are all recorded in the roadmap, and the interfaces stay unchanged so the implementation can be swapped.

@@ -1,152 +1,152 @@
-# RFC 0001 · 基础与架构
+# RFC 0001 · Foundations and architecture
 
-- 状态：Accepted
-- 阶段：设计对话第一阶段（定位、分层、领域模型边界）
-- 对应决策：D-001 … D-006
+- Status: Accepted
+- Stage: first stage of the design conversation (positioning, layering, domain model boundaries)
+- Corresponding decisions: D-001 … D-006
 
-## 1. 这是什么
+## 1. What this is
 
-Drawdown 是一套**语义化视觉语言**，不是又一个 Flowchart DSL。
+Drawdown is a **semantic visual language**, not yet another Flowchart DSL.
 
-它要解决的问题是：
+The problem it solves:
 
-> 用人类可读的文本描述结构化信息，并把信息转换为可理解、可编辑、可组合、可交互的视觉表达。
+> Describe structured information in human-readable text, and turn that information into visual expression that is understandable, editable, composable, and interactive.
 
-它同时服务三类用户：
+It serves three kinds of users at once:
 
-| 用户     | 核心诉求                            |
-| -------- | ----------------------------------- |
-| 人类作者 | 用尽可能少的文本表达清晰的图形      |
-| AI Agent | 稳定生成、理解、验证、局部修改图形  |
-| 开发者   | 通过 API、插件、Schema 扩展整个系统 |
+| User         | Core need                                                            |
+| ------------ | -------------------------------------------------------------------- |
+| Human author | Express clear diagrams with as little text as possible               |
+| AI Agent     | Reliably generate, understand, validate, and locally modify diagrams |
+| Developer    | Extend the whole system through APIs, plugins, and Schema            |
 
-因此只优化表面语法是不够的：数据模型、编译器与扩展协议同样是设计对象。
+So optimizing the surface syntax alone is not enough: the data model, the compiler, and the extension protocol are design objects too.
 
-## 2. 为什么不是另一个 Mermaid
+## 2. Why not another Mermaid
 
-Mermaid 的根本问题不在于语法长短，而在于结构：
+Mermaid's fundamental problem is not the length of its syntax but its structure:
 
-1. **一门语言内部有多个互不兼容的小语言**：flowchart、sequence、class、ER、gantt 各有语法。
-2. **语义、布局、样式、渲染指令混在同一层**：改颜色可能影响结构，调布局需要改文本。
-3. **扩展方式是增加关键字与符号**：箭头样式、形状、标签位置不断累积成语法噪声。
-4. **AI 只能整段重写文本**：没有稳定对象身份，也就没有可靠的局部修改。
+1. **One language contains several mutually incompatible sub-languages**: flowchart, sequence, class, ER, and gantt each have their own syntax.
+2. **Semantics, layout, styling, and render instructions are mixed into the same layer**: changing a color can affect structure, and adjusting layout requires editing text.
+3. **Extension means adding keywords and symbols**: arrow styles, shapes, and label positions keep accumulating into syntactic noise.
+4. **AI can only rewrite whole blocks of text**: without stable object identity, there is no reliable local modification.
 
-Drawdown 的回应不是「更短的箭头」，而是重新分层。
+Drawdown's answer is not “shorter arrows” but a re-layering.
 
-## 3. 五层架构
+## 3. Five-layer architecture
 
 ```
-Model      描述事实：有什么、彼此是什么关系
+Model      Describe facts: what exists, how things relate
   ↓
-View       描述呈现：选哪些、怎么组织
+View       Describe presentation: what to select, how to organize
   ↓
-Layout     描述几何：放在哪、多大、怎么连
+Layout     Describe geometry: where, how big, how connected
   ↓
-Theme      描述视觉：语义类型如何变成形状、颜色、字体
+Theme      Describe visuals: how semantic types become shapes, colors, fonts
   ↓
-Renderer   描述输出：SVG / Canvas / HTML / PNG
+Renderer   Describe output: SVG / Canvas / HTML / PNG
 ```
 
-| 层       | 负责                                 | 明确不负责         |
-| -------- | ------------------------------------ | ------------------ |
-| Model    | 节点、关系、事件、字段、数据         | 不知道节点最终在哪 |
-| View     | 从模型中选择什么、如何投影、如何分组 | 不定义 SVG 细节    |
-| Layout   | 位置、尺寸、路径、约束求解           | 不决定业务语义     |
-| Theme    | 语义类型到视觉语言的映射             | 不改变数据关系     |
-| Renderer | 具体输出格式与后端能力               | 不重新解释业务模型 |
+| Layer    | Responsible for                                                   | Explicitly not responsible for          |
+| -------- | ----------------------------------------------------------------- | --------------------------------------- |
+| Model    | Nodes, relationships, events, fields, data                        | Does not know where nodes end up        |
+| View     | What to select from the model, how to project it, how to group it | Does not define SVG details             |
+| Layout   | Position, size, paths, constraint solving                         | Does not decide business semantics      |
+| Theme    | Mapping semantic types to visual language                         | Does not change data relationships      |
+| Renderer | Concrete output formats and backend capabilities                  | Does not reinterpret the business model |
 
-关键推论：
+Key corollaries:
 
-- 同一个模型可以生成多张图（架构图、依赖图、部署图），不需要重复定义对象。
-- 换主题不改变结构；换布局不改变关系。
-- AI 可以直接操作语义模型，而不必理解 SVG。
+- One model can produce several diagrams (architecture, dependency, deployment) without redefining objects.
+- Changing the theme does not change structure; changing the layout does not change relationships.
+- AI can operate on the semantic model directly without having to understand SVG.
 
-这不是要求用户每次都写五层。简单图形只写 Model，其余使用默认值；复杂能力逐层展开。
+This is not a demand that users write five layers every time. For a simple diagram, write only the Model and leave the rest to defaults; complex capabilities unfold layer by layer.
 
-## 4. Document Core + 领域模型
+## 4. Document Core + domain models
 
-把所有图形强行建模为 `Node + Edge` 是常见陷阱：
+Forcing every diagram into `Node + Edge` is a common trap:
 
-| 图形          | 真正的核心语义         |
-| ------------- | ---------------------- |
-| Flowchart     | 节点、关系、分支       |
-| Architecture  | 系统、组件、依赖       |
-| Sequence      | 参与者、消息、时间顺序 |
-| State machine | 状态、事件、迁移       |
-| ER            | 实体、字段、约束、关联 |
-| Timeline      | 时间点、区间、事件     |
-| Chart         | 数据、维度、视觉编码   |
+| Diagram       | The real core semantics                     |
+| ------------- | ------------------------------------------- |
+| Flowchart     | Nodes, relationships, branches              |
+| Architecture  | Systems, components, dependencies           |
+| Sequence      | Participants, messages, temporal order      |
+| State machine | States, events, transitions                 |
+| ER            | Entities, fields, constraints, associations |
+| Timeline      | Points in time, intervals, events           |
+| Chart         | Data, dimensions, visual encoding           |
 
-Drawdown 采用：
+Drawdown adopts:
 
 ```
 Document Core
-  文件、身份、元数据、引用、导入、扩展机制
+  Files, identity, metadata, references, imports, extension mechanism
       │
-      ├── Graph Model     节点 / 关系 / 容器   ← V1 唯一实现的领域
-      ├── Sequence Model  参与者 / 消息
-      ├── State Model     状态 / 迁移
-      ├── Schema Model    实体 / 字段
-      ├── Timeline Model  时间点 / 区间
-      └── Data Model      数据集 / 编码
+      ├── Graph Model     nodes / relationships / containers   ← the only domain V1 implements
+      ├── Sequence Model  participants / messages
+      ├── State Model     states / transitions
+      ├── Schema Model    entities / fields
+      ├── Timeline Model  points in time / intervals
+      └── Data Model      datasets / encodings
       │
 Shared Infrastructure
   Parser · Typed IR · View · Layout · Theme · Renderer
 ```
 
-领域模型共享身份系统、元数据、编译器与插件机制，但保留各自的语义与校验规则。
+Domain models share the identity system, metadata, compiler, and plugin mechanism, but keep their own semantics and validation rules.
 
-## 5. 设计原则
+## 5. Design principles
 
-| 维度        | 原则                                  |
-| ----------- | ------------------------------------- |
-| Syntax      | 简洁、可读、可从关系推导              |
-| Semantic    | 语义模型优先于图形形状                |
-| Composition | 基础语法统一，领域语义可扩展          |
-| Layout      | 自动布局优先，约束表达其次            |
-| Styling     | 与数据模型彻底分离                    |
-| Compiler    | AST → Typed IR → Layout → Renderer    |
-| AI          | 稳定 ID、局部 Patch、Schema、增量编译 |
-| Ecosystem   | 插件、导入、导出、多渲染后端          |
+| Dimension   | Principle                                               |
+| ----------- | ------------------------------------------------------- |
+| Syntax      | Concise, readable, derivable from relationships         |
+| Semantic    | Semantic model before graphic shape                     |
+| Composition | Unified base syntax, extensible domain semantics        |
+| Layout      | Automatic layout first, constraint expression second    |
+| Styling     | Thoroughly separated from the data model                |
+| Compiler    | AST → Typed IR → Layout → Renderer                      |
+| AI          | Stable ID, local Patch, Schema, incremental compilation |
+| Ecosystem   | Plugins, imports, exports, multiple render backends     |
 
-其中最重要的判断：
+The most important judgment among them:
 
-> 文本只是人类可编辑的源格式；Typed IR 才是系统的核心资产；图形是语义模型的一次投影。
+> Text is only the human-editable source format; Typed IR is the core asset of the system; a diagram is one projection of the semantic model.
 
-## 6. 命名
+## 6. Naming
 
-| 模块       | 名称                              |
-| ---------- | --------------------------------- |
-| 项目       | Drawdown                          |
-| 描述语言   | Drawdown DSL                      |
-| 编译器     | Drawdown Compiler                 |
-| 核心模型   | Drawdown Core                     |
-| 布局引擎   | Drawdown Layout                   |
-| 视觉引擎   | Drawdown Renderer                 |
-| 文件扩展名 | `.draw`（候选，发布前核验）       |
-| npm scope  | `@drawdown/*`（私有，发布前核验） |
+| Module               | Name                                           |
+| -------------------- | ---------------------------------------------- |
+| Project              | Drawdown                                       |
+| Description language | Drawdown DSL                                   |
+| Compiler             | Drawdown Compiler                              |
+| Core model           | Drawdown Core                                  |
+| Layout engine        | Drawdown Layout                                |
+| Visual engine        | Drawdown Renderer                              |
+| File extension       | `.draw` (candidate, verify before release)     |
+| npm scope            | `@drawdown/*` (private, verify before release) |
 
-品牌语：**Express ideas. Draw structures.**
+Brand line: **Express ideas. Draw structures.**
 
-## 7. 非目标（V1）
+## 7. Non-goals (V1)
 
-- 不做 Mermaid 的全图表类型替代品。
-- 不自己发明布局算法；先用确定性内置引擎，随后接入 ELK。
-- 不追求「字符数最少」；追求表达稳定、可局部修改。
-- 不把图表编辑器作为第一步；先冻结语言与 IR。
+- Do not build a replacement for every Mermaid diagram type.
+- Do not invent layout algorithms; start with a deterministic built-in engine, then bring in ELK.
+- Do not chase “fewest characters”; chase stable expression and the ability to modify locally.
+- Do not make a diagram editor the first step; freeze the language and the IR first.
 
-## 8. V1 实现状态
+## 8. V1 implementation status
 
-| 项目                 | 状态                                      |
-| -------------------- | ----------------------------------------- |
-| 五层分层             | 已落地（5 个包 + view/layout 分离）       |
-| Document Core        | 部分：身份、引用、注解；导入/多模型仅解析 |
-| Graph 领域模型       | 已落地                                    |
-| 其他领域模型         | Deferred                                  |
-| 文本 → IR → SVG 纵切 | 已落地并有测试                            |
+| Item                           | Status                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| Five-layer layering            | Implemented (5 packages + view/layout separation)                              |
+| Document Core                  | Partial: identity, references, annotations; imports/multi-model are parse-only |
+| Graph domain model             | Implemented                                                                    |
+| Other domain models            | Deferred                                                                       |
+| Text → IR → SVG vertical slice | Implemented, with tests                                                        |
 
-## 9. 未决问题
+## 9. Open questions
 
-- Document Core 是否需要显式的多模型语法（`model "x" { }`）。
-- 领域扩展的注册与发现如何在文本层暴露（见 RFC 0007）。
-- 跨文件导入的语义与版本策略。
+- Whether Document Core needs an explicit multi-model syntax (`model "x" { }`).
+- How registration and discovery of domain extensions are exposed at the text layer (see RFC 0007).
+- The semantics and versioning strategy for cross-file imports.

@@ -1,21 +1,21 @@
-# 快速开始
+# Getting started
 
-Drawdown 用文本描述结构，由引擎完成布局与视觉。这一页会在几分钟内带你跑通 `.draw` → SVG。
+Drawdown describes structure with text, and the engine handles layout and visuals. This page gets you from `.draw` to SVG in a few minutes.
 
-## 环境要求
+## Requirements
 
-- Node.js ≥ 24（仓库直接运行 TypeScript，不需要构建步骤）
+- Node.js ≥ 24 (the repository runs TypeScript directly, so there is no build step)
 - pnpm
 
-## 安装
+## Install
 
 ```bash
 pnpm install
 ```
 
-## 第一个图
+## Your first diagram
 
-一段合法的 `.draw` 文档：
+A valid `.draw` document:
 
 ```draw
 graph "Order System" {
@@ -39,34 +39,34 @@ graph "Order System" {
 }
 ```
 
-编译为 SVG：
+Build it to SVG:
 
 ```bash
 pnpm exec drawdown build examples/order-system.draw --out examples/out/order-system.svg
 ```
 
-仓库里已经包含渲染结果：查看 [order-system.svg](https://github.com/litingyes/drawdown/blob/release/examples/expected/order-system.svg) 与 [order-system.draw](https://github.com/litingyes/drawdown/blob/release/examples/order-system.draw)。更多示例见 [examples/](https://github.com/litingyes/drawdown/tree/release/examples)。
+The repository already includes the rendered result: see [order-system.svg](https://github.com/litingyes/drawdown/blob/release/examples/expected/order-system.svg) and [order-system.draw](https://github.com/litingyes/drawdown/blob/release/examples/order-system.draw). More examples under [examples/](https://github.com/litingyes/drawdown/tree/release/examples).
 
-## CLI 命令
+## CLI commands
 
-| 命令                                           | 作用                                       |
-| ---------------------------------------------- | ------------------------------------------ |
-| `pnpm exec drawdown build <file> --out <path>` | 编译为 SVG                                 |
-| `pnpm exec drawdown check <file>`              | 只校验，不输出                             |
-| `pnpm exec drawdown fmt <file> --write`        | 格式化源码                                 |
-| `pnpm exec drawdown ir <file>`                 | 输出 Typed IR                              |
-| `pnpm exec drawdown schema`                    | 输出机器可读的能力清单（给 AI / Agent 用） |
+| Command                                        | What it does                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------- |
+| `pnpm exec drawdown build <file> --out <path>` | Build to SVG                                                      |
+| `pnpm exec drawdown check <file>`              | Validate only, no output                                          |
+| `pnpm exec drawdown fmt <file> --write`        | Format the source                                                 |
+| `pnpm exec drawdown ir <file>`                 | Output the Typed IR                                               |
+| `pnpm exec drawdown schema`                    | Output the machine-readable Capability Manifest (for AI / agents) |
 
-## 开发
+## Development
 
 ```bash
-pnpm check       # vp check（格式化 + Lint + 类型检查）后跑测试
+pnpm check       # vp check (format + lint + typecheck), then run tests
 pnpm test        # node --test test
-pnpm typecheck   # tsc --noEmit，作为 tsrs 的对照
+pnpm typecheck   # tsc --noEmit, as a cross-check for tsrs
 ```
 
-## 下一步
+## Next steps
 
-- [文档导读](/guide/)：设计语料的全貌与阅读顺序
-- [V1 语法规范](/spec/grammar)
-- [路线图](/roadmap)
+- [Documentation guide](/guide/): the full design corpus and its reading order
+- [V1 grammar spec](/spec/grammar)
+- [Roadmap](/roadmap)

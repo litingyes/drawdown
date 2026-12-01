@@ -1,13 +1,246 @@
-import { defineConfig } from "vitepress";
+import { defineConfig, type DefaultTheme } from "vitepress";
 import taskLists from "markdown-it-task-lists";
 
 const REPO = "https://github.com/litingyes/drawdown";
 
+type Locale = "en" | "zh";
+
+interface DocLink {
+  readonly link: string;
+  readonly en: string;
+  readonly zh: string;
+}
+
+interface DocSection {
+  readonly match: string;
+  readonly landing: string;
+  readonly en: string;
+  readonly zh: string;
+  readonly items: readonly DocLink[];
+}
+
+const SECTIONS: readonly DocSection[] = [
+  {
+    match: "/guide/",
+    landing: "/guide/getting-started",
+    en: "Guide",
+    zh: "指南",
+    items: [
+      { link: "/guide/getting-started", en: "Getting started", zh: "快速开始" },
+      { link: "/guide/", en: "Documentation guide", zh: "文档导读" },
+    ],
+  },
+  {
+    match: "/rfc/",
+    landing: "/rfc/0001-foundations",
+    en: "Design (RFC)",
+    zh: "设计文档（RFC）",
+    items: [
+      {
+        link: "/rfc/0001-foundations",
+        en: "0001 · Foundations and architecture",
+        zh: "0001 · 基础与架构",
+      },
+      {
+        link: "/rfc/0002-core-model",
+        en: "0002 · Core semantic model",
+        zh: "0002 · 核心语义模型",
+      },
+      {
+        link: "/rfc/0003-dsl",
+        en: "0003 · DSL syntax",
+        zh: "0003 · DSL 语法",
+      },
+      {
+        link: "/rfc/0004-compiler",
+        en: "0004 · Compiler architecture",
+        zh: "0004 · 编译器架构",
+      },
+      {
+        link: "/rfc/0005-view-layout",
+        en: "0005 · View and layout",
+        zh: "0005 · View 与布局",
+      },
+      {
+        link: "/rfc/0006-theme-renderer",
+        en: "0006 · Theme and rendering",
+        zh: "0006 · 主题与渲染",
+      },
+      {
+        link: "/rfc/0007-extensions-ai",
+        en: "0007 · Extensions, AI protocol and interaction",
+        zh: "0007 · 扩展、AI 协议与交互",
+      },
+    ],
+  },
+  {
+    match: "/spec/",
+    landing: "/spec/grammar",
+    en: "Specification",
+    zh: "规范",
+    items: [
+      {
+        link: "/spec/grammar",
+        en: "V1 grammar specification",
+        zh: "V1 语法规范",
+      },
+      { link: "/spec/ir", en: "V1 IR specification", zh: "V1 IR 规范" },
+    ],
+  },
+];
+
+const REFERENCE: readonly DocLink[] = [
+  { link: "/decisions", en: "Decision log", zh: "决策日志" },
+  { link: "/glossary", en: "Glossary", zh: "术语表" },
+  { link: "/roadmap", en: "Roadmap", zh: "路线图" },
+];
+
+const LABELS = {
+  en: {
+    reference: "Reference",
+    outline: "On this page",
+    docFooter: { prev: "Previous page", next: "Next page" },
+    lastUpdated: "Last updated",
+    editLink: "Edit this page on GitHub",
+    footer: {
+      message: "Released under the MIT License",
+      copyright: "© 2026 Drawdown · v0.1 experimental",
+    },
+    notFound: {
+      title: "Page not found",
+      quote: "This page may have been moved or deleted.",
+      linkLabel: "Back to home",
+      linkText: "Home",
+    },
+    darkModeSwitchLabel: "Appearance",
+    lightModeSwitchTitle: "Switch to light theme",
+    darkModeSwitchTitle: "Switch to dark theme",
+    sidebarMenuLabel: "Menu",
+    returnToTopLabel: "Return to top",
+    langMenuLabel: "Change language",
+    skipToContentLabel: "Skip to content",
+  },
+  zh: {
+    reference: "参考",
+    outline: "本页目录",
+    docFooter: { prev: "上一篇", next: "下一篇" },
+    lastUpdated: "最后更新",
+    editLink: "在 GitHub 上编辑此页",
+    footer: {
+      message: "基于 MIT 许可证发布",
+      copyright: "© 2026 Drawdown · v0.1 实验性",
+    },
+    notFound: {
+      title: "页面不存在",
+      quote: "这个页面可能已被移动或删除。",
+      linkLabel: "回到首页",
+      linkText: "首页",
+    },
+    darkModeSwitchLabel: "外观",
+    lightModeSwitchTitle: "切换到浅色模式",
+    darkModeSwitchTitle: "切换到深色模式",
+    sidebarMenuLabel: "菜单",
+    returnToTopLabel: "回到顶部",
+    langMenuLabel: "切换语言",
+    skipToContentLabel: "跳到主要内容",
+  },
+} as const;
+
+function localized(locale: Locale, link: string) {
+  return locale === "zh" ? `/zh${link}` : link;
+}
+
+function navFor(locale: Locale) {
+  return [
+    ...SECTIONS.map((section) => ({
+      text: section[locale],
+      link: localized(locale, section.landing),
+      activeMatch: localized(locale, section.match),
+    })),
+    {
+      text: LABELS[locale].reference,
+      items: REFERENCE.map((item) => ({
+        text: item[locale],
+        link: localized(locale, item.link),
+      })),
+    },
+  ] satisfies DefaultTheme.NavItem[];
+}
+
+function sidebarFor(locale: Locale) {
+  const sidebar: Record<string, DefaultTheme.SidebarItem[]> = {};
+
+  for (const section of SECTIONS) {
+    sidebar[localized(locale, section.match)] = [
+      {
+        text: section[locale],
+        items: section.items.map((item) => ({
+          text: item[locale],
+          link: localized(locale, item.link),
+        })),
+      },
+    ];
+  }
+
+  sidebar[localized(locale, "/")] = [
+    {
+      text: LABELS[locale].reference,
+      items: REFERENCE.map((item) => ({
+        text: item[locale],
+        link: localized(locale, item.link),
+      })),
+    },
+  ];
+
+  return sidebar;
+}
+
+function labelsFor(locale: Locale) {
+  const labels = LABELS[locale];
+
+  return {
+    outline: { level: [2, 3] as [number, number], label: labels.outline },
+    docFooter: labels.docFooter,
+    lastUpdated: { text: labels.lastUpdated },
+    editLink: {
+      pattern: `${REPO}/edit/release/docs/:path`,
+      text: labels.editLink,
+    },
+    footer: labels.footer,
+    notFound: labels.notFound,
+    darkModeSwitchLabel: labels.darkModeSwitchLabel,
+    lightModeSwitchTitle: labels.lightModeSwitchTitle,
+    darkModeSwitchTitle: labels.darkModeSwitchTitle,
+    sidebarMenuLabel: labels.sidebarMenuLabel,
+    returnToTopLabel: labels.returnToTopLabel,
+    langMenuLabel: labels.langMenuLabel,
+    skipToContentLabel: labels.skipToContentLabel,
+  };
+}
+
 export default defineConfig({
-  lang: "zh-CN",
+  lang: "en-US",
   title: "Drawdown",
-  description: "面向人类与 AI 的语义化图形描述语言。",
+  description: "A semantic diagram language for humans and AI.",
   lastUpdated: true,
+
+  locales: {
+    root: {
+      label: "English",
+      lang: "en-US",
+    },
+    zh: {
+      label: "简体中文",
+      lang: "zh-CN",
+      link: "/zh/",
+      description: "面向人类与 AI 的语义化图形描述语言。",
+      themeConfig: {
+        nav: navFor("zh"),
+        sidebar: sidebarFor("zh"),
+        ...labelsFor("zh"),
+      },
+    },
+  },
 
   markdown: {
     config(md) {
@@ -24,89 +257,17 @@ export default defineConfig({
   },
 
   themeConfig: {
-    nav: [
-      { text: "指南", link: "/guide/getting-started", activeMatch: "/guide/" },
-      { text: "设计文档", link: "/rfc/0001-foundations", activeMatch: "/rfc/" },
-      { text: "规范", link: "/spec/grammar", activeMatch: "/spec/" },
-      {
-        text: "参考",
-        items: [
-          { text: "决策日志", link: "/decisions" },
-          { text: "术语表", link: "/glossary" },
-          { text: "路线图", link: "/roadmap" },
-        ],
-      },
-    ],
-
-    sidebar: {
-      "/guide/": [
-        {
-          text: "指南",
-          items: [
-            { text: "快速开始", link: "/guide/getting-started" },
-            { text: "文档导读", link: "/guide/" },
-          ],
-        },
-      ],
-      "/rfc/": [
-        {
-          text: "设计文档（RFC）",
-          items: [
-            { text: "0001 · 基础与架构", link: "/rfc/0001-foundations" },
-            { text: "0002 · 核心语义模型", link: "/rfc/0002-core-model" },
-            { text: "0003 · DSL 语法", link: "/rfc/0003-dsl" },
-            { text: "0004 · 编译器架构", link: "/rfc/0004-compiler" },
-            { text: "0005 · View 与布局", link: "/rfc/0005-view-layout" },
-            { text: "0006 · 主题与渲染", link: "/rfc/0006-theme-renderer" },
-            {
-              text: "0007 · 扩展、AI 协议与交互",
-              link: "/rfc/0007-extensions-ai",
-            },
-          ],
-        },
-      ],
-      "/spec/": [
-        {
-          text: "规范",
-          items: [
-            { text: "V1 语法规范", link: "/spec/grammar" },
-            { text: "V1 IR 规范", link: "/spec/ir" },
-          ],
-        },
-      ],
-      "/": [
-        {
-          text: "参考",
-          items: [
-            { text: "决策日志", link: "/decisions" },
-            { text: "术语表", link: "/glossary" },
-            { text: "路线图", link: "/roadmap" },
-          ],
-        },
-      ],
-    },
-
+    nav: navFor("en"),
+    sidebar: sidebarFor("en"),
     socialLinks: [{ icon: "github", link: REPO }],
 
-    outline: { level: [2, 3], label: "本页目录" },
-    docFooter: { prev: "上一篇", next: "下一篇" },
-    lastUpdated: { text: "最后更新" },
-
-    editLink: {
-      pattern: `${REPO}/edit/release/docs/:path`,
-      text: "在 GitHub 上编辑此页",
-    },
-
-    footer: {
-      message: "基于 MIT 许可证发布",
-      copyright: "© 2026 Drawdown · v0.1 实验性",
-    },
+    ...labelsFor("en"),
 
     search: {
       provider: "local",
       options: {
         locales: {
-          root: {
+          zh: {
             translations: {
               button: {
                 buttonText: "搜索",
@@ -132,18 +293,5 @@ export default defineConfig({
         },
       },
     },
-
-    notFound: {
-      title: "页面不存在",
-      quote: "这个页面可能已被移动或删除。",
-      linkLabel: "回到首页",
-      linkText: "首页",
-    },
-
-    darkModeSwitchLabel: "外观",
-    lightModeSwitchTitle: "切换到浅色模式",
-    darkModeSwitchTitle: "切换到深色模式",
-    sidebarMenuLabel: "菜单",
-    returnToTopLabel: "回到顶部",
   },
 });

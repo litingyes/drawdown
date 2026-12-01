@@ -3,38 +3,38 @@ layout: home
 
 hero:
   name: Drawdown
-  text: 表达想法，画出结构
-  tagline: 面向人类与 AI 的语义化图形描述语言。文本只是入口，Typed IR 才是核心资产。
+  text: Express ideas. Draw structures.
+  tagline: A semantic diagram language for humans and AI. Text is only the entry point; the Typed IR is the core asset.
   actions:
     - theme: brand
-      text: 快速开始
+      text: Get started
       link: /guide/getting-started
     - theme: alt
-      text: 设计文档
+      text: Design documents
       link: /rfc/0001-foundations
 
 features:
   - icon: 🧱
-    title: 五层架构
-    details: 模型、视图、布局、主题、渲染彼此解耦。换主题不改结构，换布局不改关系。
+    title: Five-layer architecture
+    details: Model, View, Layout, Theme and Renderer are decoupled from one another. Changing the Theme does not change structure; changing the Layout does not change Relationships.
   - icon: 🧠
-    title: 语义优先
-    details: 描述有什么、彼此什么关系，而不是坐标、颜色与形状。布局与视觉交给引擎。
+    title: Semantics first
+    details: Describe what exists and how it relates, not coordinates, colors and shapes. Layout and visuals are left to the engine.
   - icon: 🎯
-    title: 确定性
-    details: 同样的源码与注册表产出同样的 IR 与布局，便于 golden 测试与可复现的自动化。
+    title: Determinism
+    details: The same source and registry produce the same IR and Layout, which makes golden tests and reproducible automation possible.
   - icon: 🤖
     title: AI-native
-    details: 稳定的对象身份与语义操作协议，让 AI 局部修改结构，而不是整段重写文本。
+    details: Stable object identities and a Semantic Operation protocol let AI modify structure locally instead of rewriting whole blocks of text.
 ---
 
-## 当前状态
+## Current status
 
-**v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行；扩展系统与交互运行时仍在设计中，详见[路线图](/roadmap)。
+**v0.1 · Experimental.** The language, IR, compiler and the SVG vertical slice already run; the extension system and interactive runtime are still in design. See the [roadmap](/roadmap) for details.
 
-## 从这里开始
+## Start here
 
-- 想先跑起来：[快速开始](/guide/getting-started)
-- 想理解设计：[RFC 0001 · 基础与架构](/rfc/0001-foundations)
-- 想查语法与数据结构：[V1 语法规范](/spec/grammar)、[V1 IR 规范](/spec/ir)
-- 想了解文档全貌：[文档导读](/guide/)
+- Want to run something first: [Get started](/guide/getting-started)
+- Want to understand the design: [RFC 0001 · Foundations and architecture](/rfc/0001-foundations)
+- Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1 IR spec](/spec/ir)
+- Want the full picture of the docs: [Documentation guide](/guide/)

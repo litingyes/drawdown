@@ -1,137 +1,138 @@
-# 决策日志
+# Decision log
 
-记录 Drawdown 的全部设计决策。`状态` 表示设计结论，`实现` 表示 V1 仓库中的落地程度。
+Records every design decision for Drawdown. `Status` is the design conclusion; `Implementation` is how far it has landed in the V1 repository.
 
-- **Accepted**：方向已定，V1 按此实现。
-- **Proposed**：方向合理，尚未实现或验证。
-- **Deferred**：明确推迟。
-- **Superseded**：被后续决策取代。
+- **Accepted**: the direction is settled, and V1 implements it accordingly.
+- **Proposed**: the direction is sound, not yet implemented or validated.
+- **Deferred**: explicitly postponed.
+- **Superseded**: replaced by a later decision.
 
-## D · 架构（第一阶段）
+## D · Architecture (Phase 1)
 
-| ID    | 决策                                                   | 状态     | 实现                |
-| ----- | ------------------------------------------------------ | -------- | ------------------- |
-| D-001 | 采用 Model / View / Layout / Theme / Renderer 五层架构 | Accepted | Done（包边界）      |
-| D-002 | 统一 Document Core + 多种领域模型                      | Accepted | Partial（仅 Graph） |
-| D-003 | Graph Model 是第一个实现的领域模型                     | Accepted | Done                |
-| D-004 | 文本 DSL 是人类编辑入口，Typed IR 是语义执行核心       | Accepted | Done                |
-| D-005 | 对象身份与显示名称分离，支持稳定 ID                    | Accepted | Partial（ID-001）   |
-| D-006 | 布局默认自动化，逐步开放约束与手动调整                 | Accepted | Partial（仅自动）   |
+| ID    | Decision                                                                                   | Status   | Implementation            |
+| ----- | ------------------------------------------------------------------------------------------ | -------- | ------------------------- |
+| D-001 | Adopt the five-layer Model / View / Layout / Theme / Renderer architecture                 | Accepted | Done (package boundaries) |
+| D-002 | Unified Document Core + multiple domain models                                             | Accepted | Partial (Graph only)      |
+| D-003 | Graph Model is the first domain model implemented                                          | Accepted | Done                      |
+| D-004 | The text DSL is the human editing entry point, Typed IR is the semantic execution core     | Accepted | Done                      |
+| D-005 | Object identity is separate from display name, with support for stable IDs                 | Accepted | Partial (ID-001)          |
+| D-006 | Layout is automatic by default, with constraints and manual adjustment opened up gradually | Accepted | Partial (auto only)       |
 
-## S · DSL 语法（第三阶段）
+## S · DSL syntax (Phase 3)
 
-| ID    | 决策                                                       | 状态                         | 实现                                   |
-| ----- | ---------------------------------------------------------- | ---------------------------- | -------------------------------------- |
-| S-001 | Hybrid Syntax：Expression / Declaration / Composition 共存 | Accepted                     | Done                                   |
-| S-002 | Alias 与 Label 分离                                        | Accepted                     | Done                                   |
-| S-003 | 支持隐式节点创建                                           | Accepted                     | Done                                   |
-| S-004 | 支持节点类型声明                                           | Accepted                     | Done                                   |
-| S-005 | `->` / `<-` / `<->` / `--` 四种关系运算符                  | Accepted                     | Done                                   |
-| S-006 | 支持命名 Relationship                                      | Accepted                     | Done                                   |
-| S-007 | 支持链式简写                                               | Accepted                     | Done                                   |
-| S-008 | 嵌套声明表达 Semantic Containment                          | Accepted                     | Done                                   |
-| S-009 | Trait 独立于 Type 与 Property                              | Accepted                     | Done                                   |
-| S-010 | JSON-like Property Values                                  | Accepted                     | Partial（无 JSON Schema 校验）         |
-| S-011 | View / Theme 独立于 Model                                  | Accepted                     | Partial（View 方向生效，Theme 仅解析） |
-| S-012 | 通用表达式与宏                                             | Deferred                     | 未引入                                 |
-| S-013 | 显式持久化 ID 的写法                                       | Accepted（V1 用 `id:` 属性） | Done                                   |
-| S-014 | 多模型、跨文件 import 语法                                 | Deferred                     | 仅解析 import                          |
-| S-015 | View-level Grouping                                        | Deferred                     | 未实现                                 |
+| ID    | Decision                                                      | Status                                | Implementation                                              |
+| ----- | ------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| S-001 | Hybrid Syntax: Expression / Declaration / Composition coexist | Accepted                              | Done                                                        |
+| S-002 | Alias and Label are separate                                  | Accepted                              | Done                                                        |
+| S-003 | Implicit node creation is supported                           | Accepted                              | Done                                                        |
+| S-004 | Node type declarations are supported                          | Accepted                              | Done                                                        |
+| S-005 | Four relationship operators: `->` / `<-` / `<->` / `--`       | Accepted                              | Done                                                        |
+| S-006 | Named Relationship is supported                               | Accepted                              | Done                                                        |
+| S-007 | Chained shorthand is supported                                | Accepted                              | Done                                                        |
+| S-008 | Nested declarations express Semantic Containment              | Accepted                              | Done                                                        |
+| S-009 | Trait is independent of Type and Property                     | Accepted                              | Done                                                        |
+| S-010 | JSON-like Property Values                                     | Accepted                              | Partial (no JSON Schema validation)                         |
+| S-011 | View / Theme are independent of Model                         | Accepted                              | Partial (View direction takes effect, Theme is parsed only) |
+| S-012 | General-purpose expressions and macros                        | Deferred                              | Not introduced                                              |
+| S-013 | Syntax for explicitly persisting an ID                        | Accepted (V1 uses the `id:` property) | Done                                                        |
+| S-014 | Multi-model, cross-file import syntax                         | Deferred                              | import is parsed only                                       |
+| S-015 | View-level Grouping                                           | Deferred                              | Not started                                                 |
 
-## C · 编译器（第四阶段）
+## C · Compiler (Phase 4)
 
-| ID    | 决策                                                 | 状态     | 实现                           |
-| ----- | ---------------------------------------------------- | -------- | ------------------------------ |
-| C-001 | 编译器模式：Long-lived Language Service              | Accepted | Partial（纯函数 compile）      |
-| C-002 | 编译结构：CST → AST → Typed IR                       | Accepted | Partial（span-preserving AST） |
-| C-003 | 源代码保存：Source Text + Source Map                 | Accepted | Partial（span）                |
-| C-004 | 语义解析：Multi-pass Compiler                        | Accepted | Done                           |
-| C-005 | 引用解析：Scoped Symbol Table                        | Accepted | Done                           |
-| C-006 | 容错模式：Draft / Strict                             | Accepted | Done                           |
-| C-007 | 属性校验：JSON Schema + Semantic Validator           | Accepted | Partial（无 JSON Schema）      |
-| C-008 | 增量解析：Lezer 优先评估                             | Deferred | 未实现                         |
-| C-009 | 依赖更新：Dependency Graph + Dirty Flags             | Deferred | 未实现                         |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR           | Accepted | Done（adapter + 独立 IR）      |
-| C-011 | 编辑接口：Transactional Semantic Operations          | Accepted | Done（内存）                   |
-| C-012 | 编辑器协议：LSP Compatibility                        | Deferred | 未实现                         |
-| C-013 | AI 接口：Structured Diagram Operations               | Accepted | Done（操作 + schema --json）   |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence | Accepted | Partial（全量测试已建）        |
+| ID    | Decision                                                     | Status   | Implementation                        |
+| ----- | ------------------------------------------------------------ | -------- | ------------------------------------- |
+| C-001 | Compiler mode: Long-lived Language Service                   | Accepted | Partial (pure-function compile)       |
+| C-002 | Compilation structure: CST → AST → Typed IR                  | Accepted | Partial (span-preserving AST)         |
+| C-003 | Source retention: Source Text + Source Map                   | Accepted | Partial (span)                        |
+| C-004 | Semantic resolution: Multi-pass Compiler                     | Accepted | Done                                  |
+| C-005 | Reference resolution: Scoped Symbol Table                    | Accepted | Done                                  |
+| C-006 | Error tolerance mode: Draft / Strict                         | Accepted | Done                                  |
+| C-007 | Property validation: JSON Schema + Semantic Validator        | Accepted | Partial (no JSON Schema)              |
+| C-008 | Incremental parsing: Lezer evaluated first                   | Deferred | Not started                           |
+| C-009 | Dependency updates: Dependency Graph + Dirty Flags           | Deferred | Not started                           |
+| C-010 | Layout: Layout Adapter, forbidden from polluting Semantic IR | Accepted | Done (adapter + separate IR)          |
+| C-011 | Edit interface: Transactional Semantic Operations            | Accepted | Done (in memory)                      |
+| C-012 | Editor protocol: LSP Compatibility                           | Deferred | Not started                           |
+| C-013 | AI interface: Structured Diagram Operations                  | Accepted | Done (operations + schema --json)     |
+| C-014 | Test standard: Incremental / Full Compilation Equivalence    | Accepted | Partial (full-compile tests in place) |
 
-## L · View 与布局（第五阶段）
+## L · View and layout (Phase 5)
 
-| ID    | 决策                                                   | 状态     | 实现                             |
-| ----- | ------------------------------------------------------ | -------- | -------------------------------- |
-| L-001 | View 定位：Semantic Projection                         | Accepted | Done                             |
-| L-002 | Layout 模型：独立 Layout Graph                         | Accepted | Done                             |
-| L-003 | Theme 处理：布局前几何解析，布局后视觉渲染             | Accepted | Partial（无主题几何解析）        |
-| L-004 | Layout 单位：Logical CSS Pixel                         | Accepted | Done                             |
-| L-005 | 坐标系：局部坐标 + 世界坐标                            | Accepted | Partial（仅世界坐标）            |
-| L-006 | 默认算法：Auto Selection                               | Proposed | 固定 layered                     |
-| L-007 | 主要算法引擎：elkjs                                    | Deferred | 内置引擎                         |
-| L-008 | 默认流程布局：ELK Layered                              | Proposed | 内置 layered                     |
-| L-009 | 约束体系：Hard / Soft / Preferences                    | Deferred | 未实现                           |
-| L-010 | 嵌套布局：Compound Layout                              | Accepted | Not started（扁平 + 派生包围盒） |
-| L-011 | Port：Semantic Port 与 Layout Port 分离                | Deferred | 未实现                           |
-| L-012 | 布局稳定性：Previous Layout + Assisted Mode            | Deferred | 未实现                           |
-| L-013 | Geometry 与 Semantic IR 分离                           | Accepted | Done                             |
-| L-014 | 执行环境：Web Worker                                   | Deferred | CLI 同步执行                     |
-| L-015 | Layout 更新：Revision + Cache + Stale Result Rejection | Deferred | 未实现                           |
+| ID    | Decision                                                                         | Status   | Implementation                              |
+| ----- | -------------------------------------------------------------------------------- | -------- | ------------------------------------------- |
+| L-001 | View role: Semantic Projection                                                   | Accepted | Done                                        |
+| L-002 | Layout model: separate Layout Graph                                              | Accepted | Done                                        |
+| L-003 | Theme handling: geometry resolution before Layout, visual rendering after Layout | Accepted | Partial (no theme geometry resolution)      |
+| L-004 | Layout unit: Logical CSS Pixel                                                   | Accepted | Done                                        |
+| L-005 | Coordinate system: local coordinates + world coordinates                         | Accepted | Partial (world coordinates only)            |
+| L-006 | Default algorithm: Auto Selection                                                | Proposed | Fixed to layered                            |
+| L-007 | Primary algorithm engine: elkjs                                                  | Deferred | Built-in engine                             |
+| L-008 | Default flow Layout: ELK Layered                                                 | Proposed | Built-in layered                            |
+| L-009 | Constraint system: Hard / Soft / Preferences                                     | Deferred | Not started                                 |
+| L-010 | Nested Layout: Compound Layout                                                   | Accepted | Not started (flat + derived bounding boxes) |
+| L-011 | Port: Semantic Port and Layout Port are separate                                 | Deferred | Not started                                 |
+| L-012 | Layout stability: Previous Layout + Assisted Mode                                | Deferred | Not started                                 |
+| L-013 | Geometry is separate from Semantic IR                                            | Accepted | Done                                        |
+| L-014 | Execution environment: Web Worker                                                | Deferred | CLI runs synchronously                      |
+| L-015 | Layout updates: Revision + Cache + Stale Result Rejection                        | Deferred | Not started                                 |
 
-## T · 主题与渲染（第六阶段）
+## T · Theme and rendering (Phase 6)
 
-| ID    | 决策                                                    | 状态     | 实现                         |
-| ----- | ------------------------------------------------------- | -------- | ---------------------------- |
-| T-001 | Theme 定位：Semantic Visual Mapping                     | Accepted | Partial（内置主题）          |
-| T-002 | Token System 独立于 CSS                                 | Accepted | Partial（TS 常量）           |
-| T-003 | Token 分类：Primitive / Semantic / Component / Geometry | Accepted | Partial（内置值）            |
-| T-004 | Style Resolution：确定性优先级                          | Accepted | Partial（类型 + Trait）      |
-| T-005 | Geometry / Paint 两套独立样式                           | Accepted | Partial                      |
-| T-006 | Component Mapping：Semantic Type → Component            | Accepted | Partial（形状映射）          |
-| T-007 | Trait Styling：独立规则、可组合                         | Accepted | Done                         |
-| T-008 | Shape：独立 Shape Registry                              | Accepted | Partial（内置 6 形状）       |
-| T-009 | Rich Node：Component Recipe + Slots                     | Deferred | 未实现                       |
-| T-010 | Visual IR：Renderer-independent Scene Graph             | Accepted | Done                         |
-| T-011 | Renderer：Backend Plugin                                | Accepted | Partial（单 SVG 后端）       |
-| T-012 | V1 Renderer：SVG-first                                  | Accepted | Done                         |
-| T-013 | Interactive HTML：HTML Overlay                          | Deferred | 未实现                       |
-| T-014 | Canvas：后续扩展                                        | Deferred | 未实现                       |
-| T-015 | Asset：独立 Asset Registry                              | Deferred | 未实现                       |
-| T-016 | Accessibility：Scene Graph 原生支持                     | Accepted | Partial（role / aria-label） |
-| T-017 | Export：独立 Export API                                 | Accepted | Partial（build → SVG）       |
-| T-018 | Incremental Rendering：Scene Patch + Stable Scene ID    | Deferred | 未实现                       |
+| ID    | Decision                                                      | Status   | Implementation               |
+| ----- | ------------------------------------------------------------- | -------- | ---------------------------- |
+| T-001 | Theme role: Semantic Visual Mapping                           | Accepted | Partial (built-in theme)     |
+| T-002 | Token System is independent of CSS                            | Accepted | Partial (TS constants)       |
+| T-003 | Token categories: Primitive / Semantic / Component / Geometry | Accepted | Partial (built-in values)    |
+| T-004 | Style Resolution: deterministic precedence                    | Accepted | Partial (Type + Trait)       |
+| T-005 | Geometry / Paint as two independent style sets                | Accepted | Partial                      |
+| T-006 | Component Mapping: Semantic Type → Component                  | Accepted | Partial (Shape mapping)      |
+| T-007 | Trait Styling: independent, composable rules                  | Accepted | Done                         |
+| T-008 | Shape: separate Shape Registry                                | Accepted | Partial (6 built-in shapes)  |
+| T-009 | Rich Node: Component Recipe + Slots                           | Deferred | Not started                  |
+| T-010 | Visual IR: Renderer-independent Scene Graph                   | Accepted | Done                         |
+| T-011 | Renderer: Backend Plugin                                      | Accepted | Partial (single SVG backend) |
+| T-012 | V1 Renderer: SVG-first                                        | Accepted | Done                         |
+| T-013 | Interactive HTML: HTML Overlay                                | Deferred | Not started                  |
+| T-014 | Canvas: a later extension                                     | Deferred | Not started                  |
+| T-015 | Asset: separate Asset Registry                                | Deferred | Not started                  |
+| T-016 | Accessibility: native Scene Graph support                     | Accepted | Partial (role / aria-label)  |
+| T-017 | Export: separate Export API                                   | Accepted | Partial (build → SVG)        |
+| T-018 | Incremental Rendering: Scene Patch + Stable Scene ID          | Deferred | Not started                  |
 
-## E · 扩展与 AI 协议（第七阶段，本次新增）
+## E · Extensions and AI protocol (Phase 7, added in this round)
 
-| ID    | 决策                                                                                       | 状态     | 实现                |
-| ----- | ------------------------------------------------------------------------------------------ | -------- | ------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现              |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现              |
-| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）        |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                |
-| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现              |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                |
-| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单） |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现              |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现              |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现              |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现              |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）    |
+| ID    | Decision                                                                                                  | Status   | Implementation                 |
+| ----- | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------ |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                         | Proposed | Not started                    |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter         | Proposed | Not started                    |
+| E-003 | Type namespace `prefix:name`, built-in core / graph, conflicts are registration errors                    | Accepted | Done (built-in)                |
+| E-004 | The capability registry is injected by the host, the compilation core stays a pure function               | Accepted | Done                           |
+| E-005 | Unknown Type / Trait: warning in Draft, error in Strict                                                   | Accepted | Done                           |
+| E-006 | Manifest version apiVersion + engines; incompatible extensions are skipped with diagnostics               | Proposed | Not started                    |
+| E-007 | Semantic Operations are the only mutation entry point for AI / canvas, text is a projection               | Accepted | Partial (in-memory operations) |
+| E-008 | Revision content hash + baseRevision, conflicts are structured and never half-written                     | Accepted | Done                           |
+| E-009 | AI discovery: `drawdown schema --json` + MCP                                                              | Accepted | Partial (CLI manifest)         |
+| E-010 | Layout overrides belong to ViewState, they do not enter DSL / IR                                          | Proposed | Not started                    |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                | Proposed | Not started                    |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG is sanitized | Proposed | Not started                    |
+| E-013 | Undo/Redo = operation transaction log, shared by text and canvas                                          | Proposed | Not started                    |
+| E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                 | Accepted | Done (conflict diagnostics)    |
 
-## V · 仓库初始化决策
+## V · Repository initialization decisions
 
-| ID    | 决策                                                                                                                                                                                            | 理由                                                                                                                                      |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| V-001 | pnpm workspace，9 个私有包，零运行时依赖；Node 原生运行 TS                                                                                                                                      | 避免构建链；包边界先立住，暂不发布                                                                                                        |
-| V-002 | 文件扩展名 `.draw`；scope `@drawdown/*`                                                                                                                                                         | 沿用对话候选；发布前核验                                                                                                                  |
-| V-003 | V1 仅 Graph 领域；`graph { }` 隐式 model                                                                                                                                                        | 默认路径极简                                                                                                                              |
-| V-004 | ID-001：显式 `id:` 优先，否则作用域限定 alias                                                                                                                                                   | 零配置可用，保留显式身份                                                                                                                  |
-| V-005 | TYPE-001：无前缀 → `graph:`；`a.b` → `a:b`                                                                                                                                                      | 兼容两种写法，IR 统一                                                                                                                     |
-| V-006 | 内置确定性 layered，不引入 elkjs；冻结 LayoutEngine                                                                                                                                             | 先验证纵切，再换引擎                                                                                                                      |
-| V-007 | 布局覆盖属于独立 ViewState                                                                                                                                                                      | 回答对话开放问题                                                                                                                          |
-| V-008 | 关系必须有 ID；单主类型 + Traits；Port 不进 Core                                                                                                                                                | 回答对话开放问题                                                                                                                          |
-| V-009 | 初始化不自动提交 git                                                                                                                                                                            | 保留人工审阅与提交时机                                                                                                                    |
-| V-010 | 工具链统一到 Vite+（`vite-plus`）：`vp check` 汇总 Oxfmt、Oxlint、tsrs；`vp staged` + `.vite-hooks` 承担提交前检查                                                                              | 单一配置文件 `vite.config.ts`；`pnpm check` = `vp check && pnpm test`；tsconfig 移除 `baseUrl` 以启用 tsrs                                |
-| V-011 | 启用 landmines 全部规则；内置 Oxlint 只开 correctness / suspicious / perf，外加精选规则（`eqeqeq`、`prefer-const`、`no-var`、`no-duplicate-imports`、`consistent-type-imports`、`no-cycle` 等） | pedantic / style 整类会引入 `no-magic-numbers`、`import/no-named-export` 等与本仓库约定冲突的规则；`oxc/no-map-spread` 单独关闭，理由同前 |
-| V-012 | 格式化全仓库（含 Markdown），`examples/` 冻结                                                                                                                                                   | 黄金 SVG 由测试逐字节比对，不能重排；`.draw` 不在 Oxfmt 支持范围内                                                                        |
+| ID    | Decision                                                                                                                                                                                                                | Reason                                                                                                                                                                                                                              |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V-001 | pnpm workspace, 9 private packages, zero runtime dependencies; Node runs TS natively                                                                                                                                    | Avoids a build chain; package boundaries are established first, publishing waits                                                                                                                                                    |
+| V-002 | File extension `.draw`; scope `@drawdown/*`                                                                                                                                                                             | Carried over from the conversation candidates; verify before publishing                                                                                                                                                             |
+| V-003 | V1 covers the Graph domain only; `graph { }` is an implicit model                                                                                                                                                       | The default path stays minimal                                                                                                                                                                                                      |
+| V-004 | ID-001: explicit `id:` wins, otherwise a scope-qualified alias                                                                                                                                                          | Works with zero configuration and preserves explicit identity                                                                                                                                                                       |
+| V-005 | TYPE-001: no prefix → `graph:`; `a.b` → `a:b`                                                                                                                                                                           | Accepts both spellings, unifies the IR                                                                                                                                                                                              |
+| V-006 | Built-in deterministic layered, no elkjs; freeze LayoutEngine                                                                                                                                                           | Validate the vertical slice first, then swap the engine                                                                                                                                                                             |
+| V-007 | Layout overrides belong to a separate ViewState                                                                                                                                                                         | Answers an open question from the conversation                                                                                                                                                                                      |
+| V-008 | Relationships must have an ID; single primary Type + Traits; Port does not enter Core                                                                                                                                   | Answers an open question from the conversation                                                                                                                                                                                      |
+| V-009 | Initialization does not auto-commit to git                                                                                                                                                                              | Preserves manual review and commit timing                                                                                                                                                                                           |
+| V-010 | Tooling unified on Vite+ (`vite-plus`): `vp check` aggregates Oxfmt, Oxlint, tsrs; `vp staged` + `.vite-hooks` handle pre-commit checks                                                                                 | Single config file `vite.config.ts`; `pnpm check` = `vp check && pnpm test`; tsconfig drops `baseUrl` to enable tsrs                                                                                                                |
+| V-011 | Enable all landmines rules; built-in Oxlint enables only correctness / suspicious / perf, plus selected rules (`eqeqeq`, `prefer-const`, `no-var`, `no-duplicate-imports`, `consistent-type-imports`, `no-cycle`, etc.) | The whole pedantic / style categories would bring in rules such as `no-magic-numbers` and `import/no-named-export` that conflict with this repository's conventions; `oxc/no-map-spread` is disabled separately for the same reason |
+| V-012 | Format the whole repository (including Markdown), `examples/` is frozen                                                                                                                                                 | Golden SVGs are compared byte by byte by tests and cannot be re-wrapped; `.draw` is outside Oxfmt's support range                                                                                                                   |
+| V-013 | Bilingual docs site: `docs/` is the English default locale, `docs/zh/` is the Chinese locale; navigation and sidebar are generated from the page manifest in `docs/.vitepress/config.mts`                               | English is the default entry point, Chinese keeps the original design corpus; the page manifest avoids structural drift between the two languages                                                                                   |

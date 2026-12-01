@@ -1,82 +1,82 @@
-# 路线图
+# Roadmap
 
-## M0 · 初始化纵切（已完成）
+## M0 · Initial vertical slice (done)
 
-目标：验证「文本 → 语义 → 布局 → 视觉」整条链路。
+Goal: validate the entire “text → semantics → layout → visuals” chain.
 
-- [x] pnpm workspace + 9 个私有包
-- [x] Core IR、诊断、值模型
+- [x] pnpm workspace + 9 private packages
+- [x] Core IR, diagnostics, value model
 - [x] Lexer / Parser / AST / Formatter
-- [x] Schema Registry（core / graph 词表）
-- [x] 多趟编译器：符号表、隐式节点、Draft/Strict、校验
-- [x] View 投影
-- [x] 确定性 layered 布局
-- [x] 内置主题 + Scene Graph + SVG
-- [x] 语义操作 + Revision
-- [x] CLI：build / check / fmt / ir / schema
-- [x] 示例、benchmark、golden、测试
+- [x] Schema Registry (core / graph vocabularies)
+- [x] Multi-pass compiler: symbol table, implicit nodes, Draft/Strict, validation
+- [x] View projection
+- [x] Deterministic layered layout
+- [x] Built-in theme + Scene Graph + SVG
+- [x] Semantic operations + Revision
+- [x] CLI: build / check / fmt / ir / schema
+- [x] Examples, benchmark, golden, tests
 
-验收：`pnpm check` 全绿；`drawdown build` 能对示例出图；相同输入两次渲染字节一致。
+Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the examples; two renders of the same input are byte-identical.
 
-## M1 · 语言与编译器硬化（V1.1）
+## M1 · Language and compiler hardening (V1.1)
 
-- [ ] 无损 CST（保留全部 trivia 与 span）
-- [ ] 语义操作 → 文本 Patch（只改目标语句）
-- [ ] 增量解析与增量编译（Lezer 评估）
-- [ ] JSON Schema 属性校验
-- [ ] 跨文件 import 与多模型
-- [ ] View 过滤与 view-level grouping
-- [ ] 重复声明的 `extend` / `augment` 机制
-- [ ] 稳定 ID 映射（跨会话）
+- [ ] Lossless CST (preserving all trivia and spans)
+- [ ] Semantic Operation → text patch (touching only the target statement)
+- [ ] Incremental parsing and incremental compilation (Lezer evaluation)
+- [ ] JSON Schema property validation
+- [ ] Cross-file import and multiple models
+- [ ] View filtering and view-level grouping
+- [ ] `extend` / `augment` mechanism for repeated declarations
+- [ ] Stable ID mapping (across sessions)
 
-## M2 · 布局
+## M2 · Layout
 
-- [ ] ELK Adapter（先冻结 Layout Graph / Intent 再接入）
-- [ ] 布局约束：方向、对齐、顺序、pin
-- [ ] Compound Layout：容器内布局 + 跨容器连接
-- [ ] 布局稳定性：Previous Layout + ViewState
-- [ ] Web Worker 执行
-- [ ] 布局质量评测集（边交叉、重叠、稳定性）
+- [ ] ELK adapter (freeze the Layout Graph / Intent first, then integrate)
+- [ ] Layout constraints: direction, alignment, order, pin
+- [ ] Compound Layout: layout inside containers + connections across containers
+- [ ] Layout stability: Previous Layout + ViewState
+- [ ] Web Worker execution
+- [ ] Layout quality evaluation set (edge crossings, overlaps, stability)
 
-## M3 · 视觉
+## M3 · Visuals
 
-- [ ] 自定义 Theme DSL 生效
-- [ ] Shape Registry 扩展
+- [ ] Custom Theme DSL takes effect
+- [ ] Shape Registry extensions
 - [ ] Component / Slot / Asset
-- [ ] Canvas 与 HTML Overlay 后端
-- [ ] 导出 API（PNG / PDF / JSON）
-- [ ] 键盘导航与完整可访问性
+- [ ] Canvas and HTML Overlay backends
+- [ ] Export API (PNG / PDF / JSON)
+- [ ] Keyboard navigation and full accessibility
 
-## M4 · 生态与 AI
+## M4 · Ecosystem and AI
 
-- [ ] 扩展清单加载（声明式）
-- [ ] 扩展沙箱与权限
-- [ ] MCP server 与 LSP
-- [ ] 交互运行时：选择、拖拽、创建边
-- [ ] ViewState 持久化
+- [ ] Extension manifest loading (declarative)
+- [ ] Extension sandbox and permissions
+- [ ] MCP server and LSP
+- [ ] Interactive runtime: selection, dragging, creating edges
+- [ ] ViewState persistence
 - [ ] Undo / Redo
-- [ ] 多人协作（revision 冲突处理，CRDT 可选）
+- [ ] Multiplayer collaboration (revision conflict handling, CRDT optional)
 
-## 长期
+## Long term
 
-- Sequence / State / ER / Timeline / Chart 领域模型
-- Mermaid / D2 导入导出
-- Agent 评测：生成成功率、语义正确率、局部编辑成本
-- 与文档平台、设计工具的集成
+- Sequence / State / ER / Timeline / Chart domain models
+- Mermaid / D2 import and export
+- Agent evaluation: generation success rate, semantic correctness rate, cost of local edits
+- Integration with documentation platforms and design tools
 
-## 质量指标
+## Quality metrics
 
-| 指标           | 目标                              |
-| -------------- | --------------------------------- |
-| 增量 ≡ 全量    | 所有增量路径的语义与诊断一致      |
-| Formatter 幂等 | `format(format(x)) === format(x)` |
-| 渲染确定性     | 相同输入字节一致                  |
-| 语法错误恢复   | 截断输入仍产出 Draft + 诊断       |
-| AI 编辑        | 单对象修改只产生局部文本变更      |
+| Metric                | Target                                                    |
+| --------------------- | --------------------------------------------------------- |
+| Incremental ≡ full    | Semantics and diagnostics match on every incremental path |
+| Formatter idempotence | `format(format(x)) === format(x)`                         |
+| Render determinism    | Byte-identical for the same input                         |
+| Syntax error recovery | Truncated input still yields Draft + diagnostics          |
+| AI editing            | A single-object change produces only local text changes   |
 
-## 非目标
+## Non-goals
 
-- 覆盖 Mermaid 全部图表类型。
-- 自己发明通用布局算法。
-- 把样式写进语义模型。
-- 用坐标作为 AI 的主要编辑手段。
+- Covering every Mermaid diagram type.
+- Inventing a general-purpose layout algorithm of our own.
+- Putting style into the semantic Model.
+- Using coordinates as the primary editing mechanism for AI.

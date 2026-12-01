@@ -1,0 +1,82 @@
+# 路线图
+
+## M0 · 初始化纵切（已完成）
+
+目标：验证「文本 → 语义 → 布局 → 视觉」整条链路。
+
+- [x] pnpm workspace + 9 个私有包
+- [x] Core IR、诊断、值模型
+- [x] Lexer / Parser / AST / Formatter
+- [x] Schema Registry（core / graph 词表）
+- [x] 多趟编译器：符号表、隐式节点、Draft/Strict、校验
+- [x] View 投影
+- [x] 确定性 layered 布局
+- [x] 内置主题 + Scene Graph + SVG
+- [x] 语义操作 + Revision
+- [x] CLI：build / check / fmt / ir / schema
+- [x] 示例、benchmark、golden、测试
+
+验收：`pnpm check` 全绿；`drawdown build` 能对示例出图；相同输入两次渲染字节一致。
+
+## M1 · 语言与编译器硬化（V1.1）
+
+- [ ] 无损 CST（保留全部 trivia 与 span）
+- [ ] 语义操作 → 文本 Patch（只改目标语句）
+- [ ] 增量解析与增量编译（Lezer 评估）
+- [ ] JSON Schema 属性校验
+- [ ] 跨文件 import 与多模型
+- [ ] View 过滤与 view-level grouping
+- [ ] 重复声明的 `extend` / `augment` 机制
+- [ ] 稳定 ID 映射（跨会话）
+
+## M2 · 布局
+
+- [ ] ELK Adapter（先冻结 Layout Graph / Intent 再接入）
+- [ ] 布局约束：方向、对齐、顺序、pin
+- [ ] Compound Layout：容器内布局 + 跨容器连接
+- [ ] 布局稳定性：Previous Layout + ViewState
+- [ ] Web Worker 执行
+- [ ] 布局质量评测集（边交叉、重叠、稳定性）
+
+## M3 · 视觉
+
+- [ ] 自定义 Theme DSL 生效
+- [ ] Shape Registry 扩展
+- [ ] Component / Slot / Asset
+- [ ] Canvas 与 HTML Overlay 后端
+- [ ] 导出 API（PNG / PDF / JSON）
+- [ ] 键盘导航与完整可访问性
+
+## M4 · 生态与 AI
+
+- [ ] 扩展清单加载（声明式）
+- [ ] 扩展沙箱与权限
+- [ ] MCP server 与 LSP
+- [ ] 交互运行时：选择、拖拽、创建边
+- [ ] ViewState 持久化
+- [ ] Undo / Redo
+- [ ] 多人协作（revision 冲突处理，CRDT 可选）
+
+## 长期
+
+- Sequence / State / ER / Timeline / Chart 领域模型
+- Mermaid / D2 导入导出
+- Agent 评测：生成成功率、语义正确率、局部编辑成本
+- 与文档平台、设计工具的集成
+
+## 质量指标
+
+| 指标           | 目标                              |
+| -------------- | --------------------------------- |
+| 增量 ≡ 全量    | 所有增量路径的语义与诊断一致      |
+| Formatter 幂等 | `format(format(x)) === format(x)` |
+| 渲染确定性     | 相同输入字节一致                  |
+| 语法错误恢复   | 截断输入仍产出 Draft + 诊断       |
+| AI 编辑        | 单对象修改只产生局部文本变更      |
+
+## 非目标
+
+- 覆盖 Mermaid 全部图表类型。
+- 自己发明通用布局算法。
+- 把样式写进语义模型。
+- 用坐标作为 AI 的主要编辑手段。
