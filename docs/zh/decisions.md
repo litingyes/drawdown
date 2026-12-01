@@ -40,22 +40,23 @@
 
 ## C · 编译器（第四阶段）
 
-| ID    | 决策                                                 | 状态     | 实现                           |
-| ----- | ---------------------------------------------------- | -------- | ------------------------------ |
-| C-001 | 编译器模式：Long-lived Language Service              | Accepted | Partial（纯函数 compile）      |
-| C-002 | 编译结构：CST → AST → Typed IR                       | Accepted | Partial（span-preserving AST） |
-| C-003 | 源代码保存：Source Text + Source Map                 | Accepted | Partial（span）                |
-| C-004 | 语义解析：Multi-pass Compiler                        | Accepted | Done                           |
-| C-005 | 引用解析：Scoped Symbol Table                        | Accepted | Done                           |
-| C-006 | 容错模式：Draft / Strict                             | Accepted | Done                           |
-| C-007 | 属性校验：JSON Schema + Semantic Validator           | Accepted | Partial（无 JSON Schema）      |
-| C-008 | 增量解析：Lezer 优先评估                             | Deferred | 未实现                         |
-| C-009 | 依赖更新：Dependency Graph + Dirty Flags             | Deferred | 未实现                         |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR           | Accepted | Done（adapter + 独立 IR）      |
-| C-011 | 编辑接口：Transactional Semantic Operations          | Accepted | Done（内存）                   |
-| C-012 | 编辑器协议：LSP Compatibility                        | Deferred | 未实现                         |
-| C-013 | AI 接口：Structured Diagram Operations               | Accepted | Done（操作 + schema --json）   |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence | Accepted | Partial（全量测试已建）        |
+| ID    | 决策                                                                  | 状态     | 实现                                  |
+| ----- | --------------------------------------------------------------------- | -------- | ------------------------------------- |
+| C-001 | 编译器模式：Long-lived Language Service                               | Accepted | Partial（纯函数 compile）             |
+| C-002 | 编译结构：CST → AST → Typed IR                                        | Accepted | Partial（无损 CST；IR 仍由 AST 构建） |
+| C-003 | 源代码保存：Source Text + Source Map                                  | Accepted | Partial（CST + span；无 ID→源码映射） |
+| C-004 | 语义解析：Multi-pass Compiler                                         | Accepted | Done                                  |
+| C-005 | 引用解析：Scoped Symbol Table                                         | Accepted | Done                                  |
+| C-006 | 容错模式：Draft / Strict                                              | Accepted | Done                                  |
+| C-007 | 属性校验：JSON Schema + Semantic Validator                            | Accepted | Partial（无 JSON Schema）             |
+| C-008 | 增量解析：Lezer 优先评估                                              | Deferred | 未实现                                |
+| C-009 | 依赖更新：Dependency Graph + Dirty Flags                              | Deferred | 未实现                                |
+| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                            | Accepted | Done（adapter + 独立 IR）             |
+| C-011 | 编辑接口：Transactional Semantic Operations                           | Accepted | Done（内存）                          |
+| C-012 | 编辑器协议：LSP Compatibility                                         | Deferred | 未实现                                |
+| C-013 | AI 接口：Structured Diagram Operations                                | Accepted | Done（操作 + schema --json）          |
+| C-014 | 测试标准：Incremental / Full Compilation Equivalence                  | Accepted | Partial（全量测试已建）               |
+| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树 | Accepted | Done（`printCst` 回放测试）           |
 
 ## L · View 与布局（第五阶段）
 

@@ -20,7 +20,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## M1 · Language and compiler hardening (V1.1)
 
-- [ ] Lossless CST (preserving all trivia and spans)
+- [x] Lossless CST (preserving all trivia and spans)
 - [ ] Semantic Operation → text patch (touching only the target statement)
 - [ ] Incremental parsing and incremental compilation (Lezer evaluation)
 - [ ] JSON Schema property validation
@@ -70,6 +70,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 | --------------------- | --------------------------------------------------------- |
 | Incremental ≡ full    | Semantics and diagnostics match on every incremental path |
 | Formatter idempotence | `format(format(x)) === format(x)`                         |
+| CST round-trip        | `printCst(parse(x).cst) === x` for every input            |
 | Render determinism    | Byte-identical for the same input                         |
 | Syntax error recovery | Truncated input still yields Draft + diagnostics          |
 | AI editing            | A single-object change produces only local text changes   |

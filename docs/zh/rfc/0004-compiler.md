@@ -42,11 +42,11 @@ SVG
 | AST      | 语法结构、类型化节点                | 否          |
 | Typed IR | 稳定 ID、已解析引用、语义约束       | 是          |
 
-V1 的取舍：
+V1.1 的取舍：
 
-- 实现的是**带 span 的 AST + 原文保留**，不是完整无损 CST。
-- 因此 V1 可以格式化、可以错误恢复，但不能做「只改一个节点、其他字节不动」的文本 Patch。
-- 完整 CST（Lezer / rowan 风格）与增量解析延迟到 V1.1，决策 C-002 / C-008 标记为 Partial。
+- parser 现在同时构建**无损 CST**：保留全部 token、注释、空白与 span，且 `printCst(parse(x).cst) === x`（决策 C-015）。
+- 语义分析仍然读取 AST；CST 是语法保真层，不是语义来源。
+- 「只改一个节点、其他字节不动」的文本 Patch 与增量解析仍推迟，C-008 保持 Deferred。
 
 ## 3. 多趟符号解析
 
@@ -197,6 +197,7 @@ Monorepo 按演进速度拆包：
 | 错误恢复与 Draft/Strict                        | 已实现                       |
 | 类型与 Trait Registry                          | 已实现（属性 Schema 未接入） |
 | 诊断码与格式                                   | 已实现                       |
-| 增量编译、CST、文本 Patch                      | Deferred                     |
+| 无损 CST                                       | 已实现                       |
+| 增量编译、文本 Patch                           | Deferred                     |
 | LSP / MCP server                               | Deferred                     |
 | 语义操作 + Revision                            | 已实现（内存层）             |

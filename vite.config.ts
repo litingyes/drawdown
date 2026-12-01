@@ -78,6 +78,7 @@ export default defineConfig({
             "packages/core/src/ir.ts": 29,
             "packages/core/src/source.ts": 9,
             "packages/language/src/ast.ts": 23,
+            "packages/language/src/cst.ts": 7,
             "packages/layout/src/geometry.ts": 10,
             "packages/layout/src/graph.ts": 11,
             "packages/layout/src/index.ts": 7,
@@ -94,7 +95,7 @@ export default defineConfig({
         {
           allow: {
             "packages/compiler/src/resolver.ts": 711,
-            "packages/language/src/parser.ts": 910,
+            "packages/language/src/parser.ts": 1014,
             "packages/layout/src/layered.ts": 503,
           },
         },

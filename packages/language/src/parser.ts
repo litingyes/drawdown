@@ -15,6 +15,7 @@ import {
   type PropertyEntry,
   type Statement,
 } from "./ast.ts";
+import { type CstElement, type CstKind, type CstNode } from "./cst.ts";
 import { lex } from "./lexer.ts";
 import { leadingComments, tokenStartsOnNewLine, type Token } from "./token.ts";
 
@@ -41,6 +42,7 @@ class ParseFailure extends Error {}
 
 export interface ParseResult {
   readonly ast: DocumentAst;
+  readonly cst: CstNode;
   readonly tokens: readonly Token[];
   readonly diagnostics: readonly Diagnostic[];
 }
@@ -48,9 +50,14 @@ export interface ParseResult {
 export function parse(file: SourceFile) {
   const lexed = lex(file);
   const parser = new Parser(file, lexed.tokens, lexed.diagnostics);
-  const ast = parser.parseDocument();
+  const document = parser.parseDocument();
 
-  return { ast, tokens: lexed.tokens, diagnostics: parser.diagnostics };
+  return {
+    ast: document.ast,
+    cst: document.cst,
+    tokens: lexed.tokens,
+    diagnostics: parser.diagnostics,
+  };
 }
 
 export function parseText(text: string, path = "<input>") {
@@ -91,10 +98,43 @@ function describeToken(token: Token) {
   return `\`${token.text}\``;
 }
 
+class CstBuilder {
+  private readonly elements: CstElement[] = [];
+
+  mark() {
+    return this.elements.length;
+  }
+
+  token(token: Token) {
+    this.elements.push(token);
+  }
+
+  finish(start: number, kind: CstKind) {
+    const children = this.elements.splice(start);
+    const first = children[0];
+    const last = children[children.length - 1];
+
+    if (first === undefined || last === undefined) {
+      throw new Error(`cannot close empty CST node \`${kind}\``);
+    }
+
+    const node: CstNode = {
+      kind,
+      span: { start: first.span.start, end: last.span.end },
+      children,
+    };
+
+    this.elements.push(node);
+
+    return node;
+  }
+}
+
 class Parser {
   readonly diagnostics: Diagnostic[];
   private readonly file: SourceFile;
   private readonly tokens: readonly Token[];
+  private readonly cst = new CstBuilder();
   private index = 0;
   private lastEnd = 0;
 
@@ -123,7 +163,11 @@ class Parser {
 
     this.lastEnd = token.span.end;
 
-    if (token.kind !== "eof") this.index += 1;
+    if (token.kind !== "eof") {
+      this.cst.token(token);
+
+      this.index += 1;
+    }
 
     return token;
   }
@@ -206,6 +250,7 @@ class Parser {
   }
 
   parseDocument() {
+    const mark = this.cst.mark();
     const first = this.current();
     const start = first.span.start;
     let graph: GraphDeclaration | null = null;
@@ -244,15 +289,20 @@ class Parser {
       while (this.current().kind !== "eof") this.advance();
     }
 
-    return {
+    this.cst.token(this.current());
+
+    const ast = {
       kind: "document",
       span: { start, end: this.lastEnd },
       leadingComments: leadingComments(first),
       graph,
     } satisfies DocumentAst;
+
+    return { ast, cst: this.cst.finish(mark, "document") };
   }
 
   private parseGraph() {
+    const mark = this.cst.mark();
     const startToken = this.current();
 
     this.advance();
@@ -261,21 +311,34 @@ class Parser {
 
     if (this.current().kind === "string") name = this.advance().value ?? "";
 
-    const open = this.current();
+    const body = this.parseBlock("expected `{` after the graph declaration");
 
-    this.expectPunct("{", "expected `{` after the graph declaration");
-
-    const body = this.parseStatements();
-
-    this.closeBlock(open);
-
-    return {
+    const ast = {
       kind: "graph",
       ...(name === undefined ? {} : { name }),
       body,
       span: { start: startToken.span.start, end: this.lastEnd },
       leadingComments: leadingComments(startToken),
     } satisfies GraphDeclaration;
+
+    this.cst.finish(mark, "graph");
+
+    return ast;
+  }
+
+  private parseBlock(context: string) {
+    const mark = this.cst.mark();
+    const open = this.current();
+
+    this.expectPunct("{", context);
+
+    const body = this.parseStatements();
+
+    this.closeBlock(open);
+
+    this.cst.finish(mark, "block");
+
+    return body;
   }
 
   private parseStatements() {
@@ -283,9 +346,14 @@ class Parser {
 
     while (!this.atPunct("}") && this.current().kind !== "eof") {
       const before = this.index;
+      const mark = this.cst.mark();
 
       try {
-        statements.push(this.parseStatement());
+        const statement = this.parseStatement();
+
+        this.cst.finish(mark, statement.kind);
+
+        statements.push(statement);
 
         this.expectStatementEnd();
       } catch (failure) {
@@ -456,13 +524,7 @@ class Parser {
     if (this.current().kind === "string") label = this.advance().value ?? "";
 
     const metadata = this.parseMetadata();
-    const open = this.current();
-
-    this.expectPunct("{", "expected `{` to open the group body");
-
-    const body = this.parseStatements();
-
-    this.closeBlock(open);
+    const body = this.parseBlock("expected `{` to open the group body");
 
     return {
       kind: "group",
@@ -563,6 +625,7 @@ class Parser {
   private parseEdgeOrChain() {
     const startToken = this.current();
     const from = this.parseQualifiedName();
+    const firstLinkMark = this.cst.mark();
     const operator = this.parseEdgeOperator();
     const to = this.parseQualifiedName();
 
@@ -580,9 +643,12 @@ class Parser {
       } satisfies Statement;
     }
 
+    this.cst.finish(firstLinkMark, "chainLink");
+
     const links: ChainLink[] = [{ operator, to, span: to.span }];
 
     while (this.atEdgeOperator()) {
+      const linkMark = this.cst.mark();
       const operatorToken = this.advance();
       const target = this.parseQualifiedName();
       const linkOperator = EDGE_OPERATORS.get(operatorToken.text);
@@ -593,6 +659,8 @@ class Parser {
           "expected an edge operator: `->`, `<-`, `<->` or `--`",
         );
       }
+
+      this.cst.finish(linkMark, "chainLink");
 
       links.push({
         operator: linkOperator,
@@ -676,6 +744,7 @@ class Parser {
   }
 
   private parseQualifiedName() {
+    const mark = this.cst.mark();
     const first = this.current();
 
     if (first.kind !== "identifier") {
@@ -706,11 +775,15 @@ class Parser {
       end = part.span.end;
     }
 
+    this.cst.finish(mark, "qualifiedName");
+
     return { parts, span: { start: first.span.start, end } };
   }
 
   private parseTraitClause() {
     if (!this.atIdentifier("with")) return [];
+
+    const mark = this.cst.mark();
 
     this.advance();
 
@@ -722,6 +795,8 @@ class Parser {
       traits.push(this.expectIdentifier("expected a trait name after `,`"));
     }
 
+    this.cst.finish(mark, "traitClause");
+
     return traits;
   }
 
@@ -729,6 +804,7 @@ class Parser {
     const result: MetaClause[] = [];
 
     while (this.atPunct("@")) {
+      const mark = this.cst.mark();
       const start = this.advance();
       const name = this.expectIdentifier("expected a metadata name after `@`");
       let value: Value | undefined;
@@ -744,17 +820,21 @@ class Parser {
         ...(value === undefined ? {} : { value }),
         span: { start: start.span.start, end: this.lastEnd },
       });
+
+      this.cst.finish(mark, "metaClause");
     }
 
     return result;
   }
 
   private parsePropertyBlock() {
+    const mark = this.cst.mark();
     const open = this.expectPunct("{", "expected `{`");
     const entries: PropertyEntry[] = [];
 
     while (!this.atPunct("}") && this.current().kind !== "eof") {
       const before = this.index;
+      const entryMark = this.cst.mark();
 
       try {
         const start = this.current();
@@ -769,6 +849,8 @@ class Parser {
           value,
           span: { start: start.span.start, end: this.lastEnd },
         });
+
+        this.cst.finish(entryMark, "property");
 
         if (this.matchPunct(",") || this.matchPunct(";")) continue;
 
@@ -791,6 +873,8 @@ class Parser {
 
     this.closeBlock(open);
 
+    this.cst.finish(mark, "propertyBlock");
+
     return {
       entries,
       span: { start: open.span.start, end: this.lastEnd },
@@ -808,6 +892,15 @@ class Parser {
   }
 
   private parseValue() {
+    const mark = this.cst.mark();
+    const value = this.parseValueInner();
+
+    this.cst.finish(mark, "value");
+
+    return value;
+  }
+
+  private parseValueInner() {
     const token = this.current();
 
     if (token.kind === "string") {
@@ -859,6 +952,8 @@ class Parser {
   }
 
   private parseArrayValue() {
+    const mark = this.cst.mark();
+
     this.expectPunct("[", "expected `[`");
 
     const values: Value[] = [];
@@ -878,20 +973,27 @@ class Parser {
 
     this.expectPunct("]", "expected `]` to close the array value");
 
+    this.cst.finish(mark, "arrayValue");
+
     return values;
   }
 
   private parseObjectValue() {
+    const mark = this.cst.mark();
+
     this.expectPunct("{", "expected `{`");
 
     const result: Record<string, Value> = {};
 
     while (!this.atPunct("}") && this.current().kind !== "eof") {
+      const memberMark = this.cst.mark();
       const key = this.expectIdentifier("expected a property name");
 
       this.expectPunct(":", "expected `:` after the property name");
 
       result[key] = this.parseValue();
+
+      this.cst.finish(memberMark, "property");
 
       if (this.matchPunct(",")) continue;
 
@@ -904,6 +1006,8 @@ class Parser {
     }
 
     this.expectPunct("}", "expected `}` to close the object value");
+
+    this.cst.finish(mark, "objectValue");
 
     return result;
   }

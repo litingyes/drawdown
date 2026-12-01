@@ -42,11 +42,11 @@ The five-layer architecture shows up in the compilation flow as three boundaries
 | AST      | Syntactic structure, typed nodes                      | No        |
 | Typed IR | Stable IDs, resolved references, semantic constraints | Yes       |
 
-V1 trade-offs:
+V1.1 trade-offs:
 
-- What is implemented is **an AST with spans + retained source text**, not a fully lossless CST.
-- So V1 can format and can recover from errors, but it cannot do a text patch that “changes one node and leaves every other byte alone”.
-- A full CST (Lezer / rowan style) and incremental parsing are deferred to V1.1, with decisions C-002 / C-008 marked Partial.
+- The parser now builds a **lossless CST** alongside the AST: every token, comment, whitespace run and span is kept, and `printCst(parse(x).cst) === x` (decision C-015).
+- Semantic analysis still runs on the AST; the CST is the syntax-fidelity layer, not the semantic source.
+- Text patches (“change one node and leave every other byte alone”) and incremental parsing are still deferred, with C-008 marked Deferred.
 
 ## 3. Multi-pass symbol resolution
 
@@ -197,6 +197,7 @@ Three property tests are hard requirements:
 | Error recovery and Draft/Strict                | Implemented                                |
 | Type and Trait Registry                        | Implemented (property schema not wired up) |
 | Diagnostic codes and format                    | Implemented                                |
-| Incremental compilation, CST, text patch       | Deferred                                   |
+| Lossless CST                                   | Implemented                                |
+| Incremental compilation, text patch            | Deferred                                   |
 | LSP / MCP server                               | Deferred                                   |
 | Semantic operations + Revision                 | Implemented (in-memory layer)              |

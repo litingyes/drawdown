@@ -1,34 +1,34 @@
 # Glossary
 
-| Chinese        | English             | Definition                                                                                                      |
-| -------------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 模型           | Model               | The semantic layer that describes facts: elements, relationships, types, properties. No coordinates or visuals. |
-| 视图           | View                | A projection that selects and organizes content from the Model.                                                 |
-| 布局           | Layout              | Turns a View into geometry: positions, sizes, paths, constraints.                                               |
-| 主题           | Theme               | The mapping from semantics to visuals: tokens, type styles, shapes, components.                                 |
-| 渲染器         | Renderer            | A backend that outputs the Scene Graph as SVG / Canvas / HTML.                                                  |
-| 元素           | Element             | A model object with identity. Nodes, groups and relationships are all elements or first-class objects.          |
-| 关系           | Relationship        | A first-class object with an ID, a Type, Properties and an ordered list of ends.                                |
-| 端点           | RelationshipEnd     | A participating end of a Relationship: `{ role, ref }`.                                                         |
-| 角色           | Role                | The semantic name of an end within a Relationship, such as `source` / `target` / `end`.                         |
-| 包含           | Containment         | A parent-child relation in the semantics: a child Element has at most one parent, and cycles are not allowed.   |
-| 视觉分组       | Visual Grouping     | A presentational grouping at the View level that does not change the Model.                                     |
-| 身份           | ID                  | An opaque, stable identifier. The basis of identity in the IR.                                                  |
-| 别名           | Alias               | A symbol in the source used for textual references; it can be renamed.                                          |
-| 名称           | Name / Label        | Display text. It can be changed freely and carries no identity.                                                 |
-| 类型           | Type                | What an object is, in the canonical form `prefix:name`.                                                         |
-| Trait          | Trait               | Extra semantic capability or classification, independent of Type and Property.                                  |
-| 属性           | Property            | Typed structured data.                                                                                          |
-| 注解           | Annotation          | A note attached to one or more Elements; it is not rendered as a node.                                          |
-| 草稿           | Draft               | An intermediate Model that permits unresolved references.                                                       |
-| 严格模式       | Strict Mode         | A compilation mode in which unresolved references, unknown types and the like are escalated to errors.          |
-| 类型化中间表示 | Typed IR            | The compiled semantic data structure, and the core asset of the system.                                         |
-| 无损 CST       | Lossless CST        | A syntax tree that preserves all source text, comments and whitespace. Not started in V1.                       |
-| 语义操作       | Semantic Operation  | A structured modification instruction against the IR; the only change entry point for AI and the canvas.        |
-| 修订           | Revision            | A hash of the document content, used for concurrency control and caching.                                       |
-| 能力           | Capability          | A semantic behavior a Type can perform: container / connectable / labelable and so on.                          |
-| 形状           | Shape               | A geometry primitive used for rendering.                                                                        |
-| 组件           | Component           | A visual component with slots and semantics, composed of Shapes.                                                |
-| 场景图         | Scene Graph         | A visual intermediate representation that is independent of the rendering backend.                              |
-| 视图状态       | ViewState           | Interaction state such as layout overrides; independent of the document and the IR.                             |
-| 能力清单       | Capability Manifest | A machine-readable manifest of the language / types / shapes, for AI discovery.                                 |
+| Chinese        | English             | Definition                                                                                                             |
+| -------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 模型           | Model               | The semantic layer that describes facts: elements, relationships, types, properties. No coordinates or visuals.        |
+| 视图           | View                | A projection that selects and organizes content from the Model.                                                        |
+| 布局           | Layout              | Turns a View into geometry: positions, sizes, paths, constraints.                                                      |
+| 主题           | Theme               | The mapping from semantics to visuals: tokens, type styles, shapes, components.                                        |
+| 渲染器         | Renderer            | A backend that outputs the Scene Graph as SVG / Canvas / HTML.                                                         |
+| 元素           | Element             | A model object with identity. Nodes, groups and relationships are all elements or first-class objects.                 |
+| 关系           | Relationship        | A first-class object with an ID, a Type, Properties and an ordered list of ends.                                       |
+| 端点           | RelationshipEnd     | A participating end of a Relationship: `{ role, ref }`.                                                                |
+| 角色           | Role                | The semantic name of an end within a Relationship, such as `source` / `target` / `end`.                                |
+| 包含           | Containment         | A parent-child relation in the semantics: a child Element has at most one parent, and cycles are not allowed.          |
+| 视觉分组       | Visual Grouping     | A presentational grouping at the View level that does not change the Model.                                            |
+| 身份           | ID                  | An opaque, stable identifier. The basis of identity in the IR.                                                         |
+| 别名           | Alias               | A symbol in the source used for textual references; it can be renamed.                                                 |
+| 名称           | Name / Label        | Display text. It can be changed freely and carries no identity.                                                        |
+| 类型           | Type                | What an object is, in the canonical form `prefix:name`.                                                                |
+| Trait          | Trait               | Extra semantic capability or classification, independent of Type and Property.                                         |
+| 属性           | Property            | Typed structured data.                                                                                                 |
+| 注解           | Annotation          | A note attached to one or more Elements; it is not rendered as a node.                                                 |
+| 草稿           | Draft               | An intermediate Model that permits unresolved references.                                                              |
+| 严格模式       | Strict Mode         | A compilation mode in which unresolved references, unknown types and the like are escalated to errors.                 |
+| 类型化中间表示 | Typed IR            | The compiled semantic data structure, and the core asset of the system.                                                |
+| 无损 CST       | Lossless CST        | A syntax tree that preserves all source text, comments and whitespace. Implemented in V1.1; text patches are deferred. |
+| 语义操作       | Semantic Operation  | A structured modification instruction against the IR; the only change entry point for AI and the canvas.               |
+| 修订           | Revision            | A hash of the document content, used for concurrency control and caching.                                              |
+| 能力           | Capability          | A semantic behavior a Type can perform: container / connectable / labelable and so on.                                 |
+| 形状           | Shape               | A geometry primitive used for rendering.                                                                               |
+| 组件           | Component           | A visual component with slots and semantics, composed of Shapes.                                                       |
+| 场景图         | Scene Graph         | A visual intermediate representation that is independent of the rendering backend.                                     |
+| 视图状态       | ViewState           | Interaction state such as layout overrides; independent of the document and the IR.                                    |
+| 能力清单       | Capability Manifest | A machine-readable manifest of the language / types / shapes, for AI discovery.                                        |

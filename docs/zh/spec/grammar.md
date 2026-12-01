@@ -13,7 +13,7 @@
 - 源文件为 UTF-8。
 - 空白：空格、制表符、垂直制表、换页、BOM。
 - 换行：`\n`、`\r\n`、`\r`。
-- 空白与换行是 trivia，不产生 token；它们决定语句边界与格式化。
+- 空白与换行是 trivia，不产生 token；它们决定语句边界与格式化。无损语法树保留全部 trivia，见[语法树规范](syntax-tree.md)。
 
 ### 1.2 注释
 
@@ -268,15 +268,15 @@ graph {
 
 ## 6. V1 与设计稿的差距
 
-| 设计稿                         | V1                   |
-| ------------------------------ | -------------------- |
-| 显式 `model { }` 块            | 隐式 model           |
-| 多模型 / 跨文件 import         | 仅解析 import        |
-| View 过滤、View-level grouping | 全部展示 + direction |
-| Theme DSL 生效                 | 仅解析               |
-| 参数化 Trait                   | 无参数 Trait         |
-| 通用表达式 / 宏                | 不支持               |
-| 无损 CST / 文本 Patch          | span-preserving AST  |
+| 设计稿                         | V1                       |
+| ------------------------------ | ------------------------ |
+| 显式 `model { }` 块            | 隐式 model               |
+| 多模型 / 跨文件 import         | 仅解析 import            |
+| View 过滤、View-level grouping | 全部展示 + direction     |
+| Theme DSL 生效                 | 仅解析                   |
+| 参数化 Trait                   | 无参数 Trait             |
+| 通用表达式 / 宏                | 不支持                   |
+| 无损 CST / 文本 Patch          | CST 已实现，Patch 未实现 |
 
 ## 7. 兼容性
 

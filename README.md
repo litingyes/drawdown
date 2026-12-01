@@ -87,6 +87,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 ## What works today
 
 - `.draw` → parse → Typed IR → layout → SVG
+- lossless CST with a byte-exact round trip (`parse().cst`, `printCst`)
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
 - four relationship operators, traits, types, properties, `@metadata` annotations
 - Draft / Strict validation modes, error recovery
@@ -97,7 +98,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 ## What does not work yet
 
-- lossless CST and "change one object" text patches (V1.1)
+- "change one object" text patches from semantic operations (V1.1)
 - incremental compilation, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
@@ -111,7 +112,7 @@ See the [roadmap](docs/roadmap.md) for the complete list and the "V1 implementat
 ```
 packages/
   core/       Typed IR, diagnostics, values, source locations
-  language/   lexer, parser, AST, formatter
+  language/   lexer, parser, AST, CST, formatter
   schema/     vocabulary, type/capability registry, manifest
   compiler/   symbol table, resolution, Draft, validation, pipeline
   view/       model → view projection
@@ -137,6 +138,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [RFC 0006 · Theme and Rendering](docs/rfc/0006-theme-renderer.md)
 - [RFC 0007 · Extensions, AI Protocol and Interaction](docs/rfc/0007-extensions-ai.md)
 - [V1 Grammar Specification](docs/spec/grammar.md)
+- [V1.1 Syntax Tree Specification](docs/spec/syntax-tree.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

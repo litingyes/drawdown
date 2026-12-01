@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compileText, type CompileOptions } from "@drawdown/compiler";
+import { printCst, verifyCst } from "@drawdown/language";
 
 function compile(source: string, options: CompileOptions = {}) {
   return compileText(source, { path: "test.draw", ...options });
@@ -208,4 +209,13 @@ void test("annotations are built from @ metadata", () => {
   assert.equal(document.annotations?.[0]?.motivation, "deprecated");
 
   assert.equal(document.annotations?.[0]?.body?.value, "use v2");
+});
+
+void test("compilation exposes a lossless syntax tree", () => {
+  const source = "graph {\n  // keep\n  a -> b\n}\n";
+  const result = compile(source);
+
+  assert.equal(printCst(result.cst), source);
+
+  assert.deepEqual(verifyCst(result.cst, source), []);
 });

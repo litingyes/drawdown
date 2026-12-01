@@ -160,7 +160,7 @@ After a semantic operation succeeds, how to update the `.draw` text:
 3. Preserve the original bytes and comments of unmodified regions.
 4. For objects that must stay stable across sessions, persist `id: "…"` into the text.
 
-Text projection is Not started in V1, and the CLI `ir` output is read-only; this is the last stretch between “AI edits the text directly” and “AI edits the model and then writes it back to text”.
+The lossless CST that step 1 relies on is implemented in V1.1; text projection itself is still deferred, and the CLI `ir` output is read-only. This is the last stretch between “AI edits the text directly” and “AI edits the model and then writes it back to text”.
 
 ### 2.6 MCP surface (design)
 
@@ -276,6 +276,7 @@ interface ViewState {
 | Semantic operations + Revision + conflicts | Implemented (`packages/operations`)    |
 | Capability manifest                        | Implemented (`drawdown schema --json`) |
 | Extension manifest and loading             | Deferred                               |
-| Text projection / CST patch                | Deferred                               |
+| Lossless CST                               | Implemented (`packages/language`)      |
+| Text projection                            | Deferred                               |
 | MCP / LSP                                  | Deferred                               |
 | ViewState / interaction runtime            | Deferred                               |

@@ -84,6 +84,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1 grammar specification",
         zh: "V1 语法规范",
       },
+      {
+        link: "/spec/syntax-tree",
+        en: "V1.1 syntax tree specification",
+        zh: "V1.1 语法树规范",
+      },
       { link: "/spec/ir", en: "V1 IR specification", zh: "V1 IR 规范" },
     ],
   },

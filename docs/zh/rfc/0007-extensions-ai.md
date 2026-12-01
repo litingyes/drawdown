@@ -160,7 +160,7 @@ applyOperations(document, operations, { baseRevision })
 3. 保留未修改区域的原始字节与注释。
 4. 需要跨会话稳定的对象，把 `id: "…"` 持久化进文本。
 
-V1 尚未实现文本投影，CLI 的 `ir` 输出是只读的；这是「AI 直接改文本」与「AI 改模型再落文本」之间最后一段路。
+第 1 步依赖的无损 CST 已在 V1.1 实现；文本投影本身仍未实现，CLI 的 `ir` 输出是只读的。这是「AI 直接改文本」与「AI 改模型再落文本」之间最后一段路。
 
 ### 2.6 MCP 表面（设计）
 
@@ -276,6 +276,7 @@ interface ViewState {
 | 语义操作 + Revision + 冲突 | 已实现（`packages/operations`）    |
 | 能力清单                   | 已实现（`drawdown schema --json`） |
 | 扩展清单与加载             | Deferred                           |
-| 文本投影 / CST Patch       | Deferred                           |
+| 无损 CST                   | 已实现（`packages/language`）      |
+| 文本投影                   | Deferred                           |
 | MCP / LSP                  | Deferred                           |
 | ViewState / 交互运行时     | Deferred                           |

@@ -36,5 +36,5 @@ features:
 
 - 想先跑起来：[快速开始](/zh/guide/getting-started)
 - 想理解设计：[RFC 0001 · 基础与架构](/zh/rfc/0001-foundations)
-- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1 IR 规范](/zh/spec/ir)
+- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1 IR 规范](/zh/spec/ir)
 - 想了解文档全貌：[文档导读](/zh/guide/)

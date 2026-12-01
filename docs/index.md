@@ -36,5 +36,5 @@ features:
 
 - Want to run something first: [Get started](/guide/getting-started)
 - Want to understand the design: [RFC 0001 · Foundations and architecture](/rfc/0001-foundations)
-- Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1 IR spec](/spec/ir)
+- Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1.1 syntax tree spec](/spec/syntax-tree), [V1 IR spec](/spec/ir)
 - Want the full picture of the docs: [Documentation guide](/guide/)

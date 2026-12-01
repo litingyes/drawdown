@@ -6,7 +6,7 @@ import {
   type Diagnostic,
   type SourceFile,
 } from "@drawdown/core";
-import { parse, type DocumentAst } from "@drawdown/language";
+import { parse, type CstNode, type DocumentAst } from "@drawdown/language";
 import {
   builtinVocabularies,
   createRegistry,
@@ -25,6 +25,7 @@ export interface CompileOptions {
 export interface CompileResult {
   readonly state: CompilationState;
   readonly ast: DocumentAst;
+  readonly cst: CstNode;
   readonly source: SourceFile;
   readonly views: readonly ViewSpec[];
   readonly themes: readonly string[];
@@ -49,6 +50,7 @@ export function compile(
         diagnostics: parsed.diagnostics,
       } satisfies CompilationState,
       ast: parsed.ast,
+      cst: parsed.cst,
       source,
       views: [],
       themes: [],
@@ -93,6 +95,7 @@ export function compile(
   return {
     state,
     ast: parsed.ast,
+    cst: parsed.cst,
     source,
     views: resolved.views,
     themes: resolved.themes,

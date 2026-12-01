@@ -13,7 +13,7 @@ This document is the normative grammar description for V1. See [RFC 0003](../rfc
 - Source files are UTF-8.
 - Whitespace: space, tab, vertical tab, form feed, BOM.
 - Line breaks: `\n`, `\r\n`, `\r`.
-- Whitespace and line breaks are trivia and produce no tokens; they determine statement boundaries and formatting.
+- Whitespace and line breaks are trivia and produce no tokens; they determine statement boundaries and formatting. The lossless syntax tree keeps every trivia item; see the [syntax tree specification](syntax-tree.md).
 
 ### 1.2 Comments
 
@@ -268,15 +268,15 @@ Canonical output of `drawdown fmt`:
 
 ## 6. Gaps between V1 and the design draft
 
-| Design draft                        | V1                          |
-| ----------------------------------- | --------------------------- |
-| Explicit `model { }` block          | Implicit model              |
-| Multiple models / cross-file import | Only parses import          |
-| View filtering, View-level grouping | Show everything + direction |
-| Theme DSL takes effect              | Parsed only                 |
-| Parameterized Trait                 | Trait without parameters    |
-| General expressions / macros        | Not supported               |
-| Lossless CST / text patch           | span-preserving AST         |
+| Design draft                        | V1                              |
+| ----------------------------------- | ------------------------------- |
+| Explicit `model { }` block          | Implicit model                  |
+| Multiple models / cross-file import | Only parses import              |
+| View filtering, View-level grouping | Show everything + direction     |
+| Theme DSL takes effect              | Parsed only                     |
+| Parameterized Trait                 | Trait without parameters        |
+| General expressions / macros        | Not supported                   |
+| Lossless CST / text patch           | CST implemented; patch deferred |
 
 ## 7. Compatibility
 
