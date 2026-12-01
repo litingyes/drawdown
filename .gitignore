@@ -1,0 +1,8 @@
+node_modules/
+.pnpm-store/
+examples/out/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+.vite-hooks/_
+*.log
+.DS_Store

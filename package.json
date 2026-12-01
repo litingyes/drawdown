@@ -1,0 +1,39 @@
+{
+  "name": "drawdown",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Express ideas. Draw structures. A semantic visual language for humans and AI.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "prepare": "vp config --no-agent",
+    "dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "preview": "vitepress preview docs",
+    "test": "node --test test",
+    "typecheck": "tsc --noEmit",
+    "check": "vp check && pnpm test",
+    "example": "drawdown build examples/order-system.draw --out examples/out/order-system.svg"
+  },
+  "devDependencies": {
+    "@drawdown/cli": "workspace:*",
+    "@drawdown/compiler": "workspace:*",
+    "@drawdown/core": "workspace:*",
+    "@drawdown/language": "workspace:*",
+    "@drawdown/layout": "workspace:*",
+    "@drawdown/operations": "workspace:*",
+    "@drawdown/renderer": "workspace:*",
+    "@drawdown/schema": "workspace:*",
+    "@drawdown/view": "workspace:*",
+    "@interfere/landmines": "^0.4.0",
+    "@types/node": "^26.0.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "typescript": "^5.9.0",
+    "vite-plus": "^1.8.0",
+    "vitepress": "^1.6.4"
+  },
+  "engines": {
+    "node": "^24.11.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

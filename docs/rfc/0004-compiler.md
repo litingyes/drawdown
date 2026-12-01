@@ -1,0 +1,202 @@
+# RFC 0004 · 编译器架构
+
+- 状态：Accepted（V1 实现为多趟同步编译器）
+- 阶段：设计对话第四阶段
+- 对应决策：C-001 … C-014
+- 实现：`packages/language/src/*`、`packages/compiler/src/*`
+
+## 1. 编译流水线
+
+```
+Source Text
+   │  lexer + parser
+   ▼
+CST / AST ──────────────── 保留 span、注释、错误恢复
+   │  symbol resolution
+   ▼
+Draft IR ───────────────── 允许未解析引用
+   │  validation
+   ▼
+Semantic Document ──────── Strict 模式下保证完整
+   │  view projection
+   ▼
+Layout Graph ───────────── 与 Semantic IR 分离
+   │  layout engine
+   ▼
+Geometry ───────────────── 坐标、尺寸、路径
+   │  scene build
+   ▼
+Scene Graph ────────────── renderer-independent
+   │  svg backend
+   ▼
+SVG
+```
+
+五层架构在编译流程中体现为三个边界：**语义层不包含坐标；布局层不知道业务语义；渲染层重新解释模型是被禁止的**。
+
+## 2. 三层数据结构
+
+| 层       | 职责                                | 是否进入 IR |
+| -------- | ----------------------------------- | ----------- |
+| CST      | 原始 token、trivia、注释、精确 span | 否          |
+| AST      | 语法结构、类型化节点                | 否          |
+| Typed IR | 稳定 ID、已解析引用、语义约束       | 是          |
+
+V1 的取舍：
+
+- 实现的是**带 span 的 AST + 原文保留**，不是完整无损 CST。
+- 因此 V1 可以格式化、可以错误恢复，但不能做「只改一个节点、其他字节不动」的文本 Patch。
+- 完整 CST（Lezer / rowan 风格）与增量解析延迟到 V1.1，决策 C-002 / C-008 标记为 Partial。
+
+## 3. 多趟符号解析
+
+V1 的编译顺序：
+
+1. **Parse**：生成 AST + 语法诊断，错误处同步恢复。
+2. **Declare**：递归遍历 AST，为每个作用域建符号表；节点、组、命名关系各自注册。
+3. **Resolve**：按源码顺序处理边；解析端点、路径与隐式节点。
+4. **Build Draft**：把符号表与关系列表转成 Draft IR。
+5. **Validate**：ID、引用、包含、关系端点、类型能力。
+6. **Promote**：所有引用可解析且无错误时，Draft → Semantic Document。
+
+为什么要多趟而不是边解析边生成：
+
+- 声明可以出现在使用之后；
+- 隐式节点需要与后置声明合并；
+- 重复声明、重复 ID 只有在全局符号表中才能判断。
+
+### 解析顺序
+
+单名引用：
+
+1. 当前作用域
+2. 逐级父作用域
+3. 未找到 → 在当前作用域创建隐式节点
+
+点分引用：
+
+1. 从根作用域按路径查找
+2. 从当前作用域按路径查找
+3. 未找到 → Draft 保留未解析引用（Strict 模式为错误）
+
+## 4. 类型系统与 Schema Registry
+
+- 类型引用：`prefix:name`；无前缀默认 `graph:`；点号写法 `cloud.aws.lambda` 归一化为 `cloud:aws.lambda`。
+- 类型通过 `TypeDefinition` 注册：父类型、能力（container / connectable / labelable / …）、默认形状、属性 Schema。
+- Trait 通过 `TraitDefinition` 注册；Trait 可影响校验与主题，但不改变主类型。
+- 属性校验计划复用 JSON Schema 2020-12；V1 尚未接入，属性按 `Value` 接受。
+
+能力模型让编译器可以回答：
+
+- 这个类型能否作为容器？
+- 这个类型能否出现在关系端点？
+- 这个类型默认渲染成什么形状？
+
+## 5. 诊断
+
+诊断是一等能力，而不是抛异常：
+
+```ts
+interface Diagnostic {
+  code: DiagnosticCode; // 稳定错误码，编辑器与 Agent 匹配它
+  severity: "error" | "warning" | "info";
+  message: string;
+  span?: SourceSpan;
+  path?: string;
+  related?: RelatedInformation[];
+}
+```
+
+设计要点：
+
+- 错误码稳定，消息可变。
+- Draft / Strict 两种模式共享同一套诊断，只改变严重级别。
+- 未闭合块、缺失端点等应尽量恢复并继续，而不是中断整个文件。
+- 未解析引用在 Draft 中是警告，并生成占位/未解析节点。
+
+## 6. 增量编译（设计，未实现）
+
+目标：修改一个节点只重算受影响的语义与布局。
+
+三层设计：
+
+1. **增量解析**：基于修改区间重新解析语法单元（Lezer 风格）。
+2. **依赖图**：元素 → 关系 → 视图 → 布局节点，记录反向依赖。
+3. **脏区传播**：只重算被标记的节点；用 Revision Hash 防止无效重算。
+
+必须满足的性质：
+
+> 增量编译的语义结果必须与全量编译等价。
+
+V1 尚未实现增量编译，所有编译都是全量；接口（`compile` 返回 Revision、操作协议携带 baseRevision）已为增量预留。
+
+## 7. 双向编辑与操作协议
+
+文本与画布不能拥有两套事实。设计原则：
+
+- 唯一事实来源是 Semantic Document。
+- 文本编辑与画布拖拽都产生 **Semantic Operations**。
+- 操作携带 `baseRevision`；冲突必须显式返回，不能半写。
+- 文本 Patch 是操作的结果投影，而不是操作的替代品。
+
+V1 实现了内存中的 `applyOperations`（`packages/operations`），尚未实现操作 → 文本 Patch。
+
+## 8. Language Service 与 AI 接口
+
+长期目标：
+
+- LSP：补全、跳转、重命名、格式化、诊断。
+- Agent API：Schema Discovery、语义查询、结构化 Patch、Diff。
+- 二者共享同一个 Compiler Service，不维护两套逻辑。
+
+V1 已提供：
+
+- `compile()`：文本 → 状态 + IR + 诊断 + 视图。
+- `drawdown schema --json`：能力清单。
+- `drawdown ir <file>`：IR JSON。
+- `applyOperations()`：内存语义操作。
+
+LSP 与 MCP server 为 Deferred。
+
+## 9. 工程与测试
+
+Monorepo 按演进速度拆包：
+
+| 包                             | 演进速度          |
+| ------------------------------ | ----------------- |
+| `core`                         | 最慢（IR 应稳定） |
+| `language`                     | 中（语法可能变）  |
+| `schema`                       | 快（插件生态）    |
+| `compiler`                     | 中                |
+| `view` / `layout` / `renderer` | 可替换            |
+| `operations` / `cli`           | 快                |
+
+测试体系：
+
+| 类型       | 关注点                       |
+| ---------- | ---------------------------- |
+| Grammar    | 正确语法、错误恢复、截断输入 |
+| AST        | 结构是否符合预期             |
+| Semantic   | 引用、类型、包含、约束       |
+| Formatter  | 幂等、注释保留               |
+| Visual     | 布局确定性、SVG 结构         |
+| Operations | 操作结果、Revision、冲突     |
+| CLI        | 退出码、输出契约             |
+
+三条性质测试是硬要求：
+
+1. 增量编译 ≡ 全量编译（V1.1）
+2. `format(format(x)) === format(x)`
+3. Source Edit 不得破坏无关内容（V1.1）
+
+## 10. 实现状态
+
+| 项目                                           | 状态                         |
+| ---------------------------------------------- | ---------------------------- |
+| Parse / Declare / Resolve / Validate / Promote | 已实现                       |
+| 错误恢复与 Draft/Strict                        | 已实现                       |
+| 类型与 Trait Registry                          | 已实现（属性 Schema 未接入） |
+| 诊断码与格式                                   | 已实现                       |
+| 增量编译、CST、文本 Patch                      | Deferred                     |
+| LSP / MCP server                               | Deferred                     |
+| 语义操作 + Revision                            | 已实现（内存层）             |

@@ -1,0 +1,7 @@
+graph "Nested" {
+  backend: group "Backend" {
+    api: service "API"
+    db: database "Database"
+    api -> db
+  }
+}

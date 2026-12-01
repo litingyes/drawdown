@@ -1,0 +1,23 @@
+// Order System — the V1 reference document.
+// Model only: no coordinates, colors or shapes.
+graph "Order System" {
+  customer: person "Customer"
+  web: application "Web App"
+
+  backend: group "Backend" {
+    api: service "Order API" with critical {
+      runtime: "nodejs"
+      memory: 1024
+      replicas: 3
+      tags: [backend, critical]
+    }
+    worker: service "Worker"
+    db: database "PostgreSQL"
+  }
+
+  customer -> web: "places order"
+  web -> backend.api: "POST /orders"
+  backend.api -> backend.db: "save"
+  backend.api -> backend.worker: "enqueue"
+  backend.worker -- backend.db: "reads"
+}

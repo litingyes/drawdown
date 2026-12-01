@@ -1,0 +1,41 @@
+// Platform architecture: nested groups, cross-group references, traits,
+// undirected relations and an explicit view direction.
+graph "Platform" {
+  view "Architecture" {
+    direction: right
+  }
+
+  mobile: application "Mobile App"
+  admin: application "Admin Console"
+
+  edge: group "Edge" {
+    api: service "API Gateway" with externally-visible
+  }
+
+  core: group "Core Services" {
+    identity: service "Identity"
+    orders: service "Orders" with critical
+    payments: service "Payments" with critical {
+      provider: "stripe"
+      timeout: 30
+    }
+  }
+
+  data: group "Data" {
+    db: database "Primary DB"
+    cache: database "Cache"
+    events: queue "Event Bus"
+  }
+
+  mobile -> edge.api
+  admin -> edge.api
+  edge.api -> core.identity
+  edge.api -> core.orders
+  edge.api -> core.payments
+  core.orders -> data.db
+  core.payments -> data.db
+  core.orders -> data.events: "created"
+  core.orders -> data.cache: "read"
+  core.identity -- data.cache
+  data.events -- data.cache
+}

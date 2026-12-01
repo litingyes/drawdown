@@ -1,0 +1,13 @@
+/* roadmap 等页面使用 GFM 任务列表，默认主题没有对应样式 */
+.contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.task-list-item {
+  list-style: none;
+}
+
+.task-list-item-checkbox {
+  margin-right: 0.5em;
+}

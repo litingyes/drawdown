@@ -1,0 +1,8 @@
+graph "Complex Node" {
+  api: service "API" with critical {
+    runtime: "node"
+    memory: 1024
+    tags: [backend, critical]
+    limits: { cpu: 2, memory: 2048 }
+  }
+}

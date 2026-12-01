@@ -1,0 +1,147 @@
+# RFC 0005 · View 与布局
+
+- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred）
+- 阶段：设计对话第五阶段
+- 对应决策：L-001 … L-015
+- 实现：`packages/view/src/*`、`packages/layout/src/*`
+
+## 1. View 是投影，不是一张图
+
+View 回答：从模型中选择什么、如何组织。
+
+- View 不定义 SVG，不定义坐标。
+- 同一个模型可以产生多张 View。
+- View-level Grouping 是视图组织，不进入 Model。
+
+V1 的投影是「全部展示」：没有过滤、没有视图分组，方向来自 `view.direction`。
+
+## 2. Layout Graph 独立
+
+语义图与布局图是两个对象：
+
+| Semantic Graph         | Layout Graph                          |
+| ---------------------- | ------------------------------------- |
+| Element / Relationship | LayoutNode / LayoutEdge / LayoutGroup |
+| 稳定 ID                | 引用语义 ID                           |
+| 无坐标                 | 有坐标、尺寸、路径                    |
+| 由模型决定             | 由布局引擎决定                        |
+
+布局图可以重新生成、可以被缓存、可以被替换引擎重算，而不改变语义。
+
+## 3. Layout Intent
+
+用户表达布局意图，而不是坐标：
+
+```
+direction: right
+layout: layered
+spacing: 32
+align: [A, B]
+after: B -> C
+pin: A.left
+```
+
+V1 只实现 `direction`。其余字段保留在 DSL 规范中，但不生效。
+
+## 4. 三级布局控制
+
+| 级别 | 控制方式          | 用途                   |
+| ---- | ----------------- | ---------------------- |
+| L1   | Auto              | 完全自动布局           |
+| L2   | Soft constraints  | 方向、对齐、顺序、间距 |
+| L3   | Explicit geometry | 固定坐标、端口、路径   |
+
+原则：先自动，约束其次，几何最后。AI 不应生成 `x: 300, y: 120`。
+
+## 5. 布局算法
+
+不要只有一种算法：
+
+| 算法                      | 适合             | 状态            |
+| ------------------------- | ---------------- | --------------- |
+| Layered（Sugiyama / ELK） | 流程、依赖、架构 | V1 内置简化实现 |
+| Stress / Force            | 关系网络         | Deferred        |
+| Tree / Radial             | 层级、中心辐射   | Deferred        |
+| Graphviz                  | 其他布局         | Deferred        |
+
+布局引擎通过 `LayoutEngine` 适配器接入：
+
+```ts
+interface LayoutEngine {
+  id: string;
+  layout(view: ViewProjection, intent: LayoutIntent): LayoutResult;
+}
+```
+
+冻结 `Layout Graph` 与 `Layout Intent` 两个接口，再实现 ELK Adapter，这样换引擎不需要推翻语言与语义模型。
+
+## 6. 嵌套与复合布局
+
+目标：子节点在容器内布局，容器可跨层连接。
+
+- Compound Layout：容器先布局内部，再作为整体参与外层。
+- Semantic Port 与 Layout Port 分离：业务接口与连接点不是同一件事。
+- V1 简化：**扁平化布局 + 派生容器包围盒**。先布局所有节点，再把同一容器的成员包围盒扩展为容器框。
+
+这个简化的后果是：当一个容器的成员分散在多个层时，容器框会跨层并可能与其他容器重叠。V1 通过示例约束（同组节点尽量处于同一层带）避免重叠；Compound Layout 是明确的下一步。
+
+## 7. 稳定性与 ViewState
+
+持续编辑时，布局不应每次大幅跳动。
+
+设计：
+
+- 保存 Previous Layout，作为下一次布局的软参考。
+- 交互拖拽产生 Layout Override，而不是语义修改。
+- 布局覆盖属于**独立的 ViewState**，不进 DSL、不进 Semantic IR。
+- Revision + Cache + Stale Result Rejection。
+
+V1 未实现布局稳定性与 ViewState；每次渲染都是全量重算，但相同输入结果字节一致。
+
+## 8. 坐标与几何
+
+- 单位：逻辑 CSS 像素。
+- 坐标系：局部坐标 + 世界坐标；V1 直接输出世界坐标。
+- `Geometry` 与 Semantic IR 分离。
+- 布局结果只包含：节点矩形、组矩形、边折线、标签点。
+- 布局执行环境计划为 Web Worker（L-014）；V1 在 CLI 进程内同步执行。
+
+## 9. 质量评测
+
+指标：
+
+- 边交叉数、长度
+- 节点重叠
+- 容器包含正确性
+- 标签可读性
+- 布局稳定性（编辑前后的位移）
+- 冷启动耗时与增量耗时
+
+V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉质量仍需人工检查。
+
+## 10. V1 布局实现
+
+内置 `layered` 引擎：
+
+1. 由容器能力计算节点/组投影。
+2. 最长路径分层（DFS + 回边保护）。
+3. 重心排序（4 趟）稳定同层顺序。
+4. 按方向分配坐标（down / up / left / right）。
+5. 容器包围盒：由成员节点与子容器矩形并集 + padding + 标题高度。
+6. 边路由：跨层正交折线，同层直线，自环走侧边回路。
+7. 归一化：容器可能伸出画布，整体平移保证坐标非负。
+8. 去重相邻点，保证输出确定性。
+
+参数：`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`。
+
+文本测量：无字体引擎，按字符启发式（CJK 全宽，拉丁 0.58 × 字号）；节点最小宽 120、高 48。
+
+## 11. 已知限制
+
+- 无 Compound Layout：跨层容器会重叠。
+- 无布局约束（对齐、顺序、pin）。
+- 无 ELK Adapter、无增量布局、无布局稳定性。
+- 文本测量是近似值，不同字体渲染可能有差异。
+- 边路由不避让节点，可能与节点交叉。
+
+这些限制都记录在路线图中，并保持接口不变以便替换实现。

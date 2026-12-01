@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { compileText } from "@drawdown/compiler";
+import { layout } from "@drawdown/layout";
+import { buildScene, defaultTheme, renderSvg } from "@drawdown/renderer";
+import { builtinVocabularies, createRegistry } from "@drawdown/schema";
+import { project } from "@drawdown/view";
+
+const registry = createRegistry(builtinVocabularies());
+
+function sceneOf(source: string) {
+  const result = compileText(source, { path: "test.draw" });
+
+  assert.equal(result.state.status, "valid");
+
+  if (result.state.status !== "valid") throw new Error("unreachable");
+
+  const projection = project(result.state.document, { registry });
+  const layoutResult = layout(projection);
+
+  return buildScene(layoutResult, defaultTheme, {
+    title: result.ast.graph?.name,
+  });
+}
+
+function readFile(relative: string) {
+  return readFileSync(new URL(`../../${relative}`, import.meta.url), "utf8");
+}
+
+void test("svg output carries semantic ids, a title and arrow markers", () => {
+  const svg = renderSvg(sceneOf('graph "G" {\n  a -> b\n}\n'));
+
+  assert.match(svg, /<svg /);
+
+  assert.match(svg, /<title>G<\/title>/);
+
+  assert.match(svg, /id="dd-arrow"/);
+
+  assert.match(svg, /data-semantic-id="a"/);
+
+  assert.match(svg, /marker-end="url\(#dd-arrow\)"/);
+});
+
+void test("labels are XML-escaped", () => {
+  const svg = renderSvg(sceneOf('graph {\n  a: service "A & B <C>"\n}\n'));
+
+  assert.match(svg, /A &amp; B &lt;C&gt;/);
+
+  assert.doesNotMatch(svg, /A & B <C>/);
+});
+
+void test("the critical trait changes the stroke color", () => {
+  const scene = sceneOf('graph {\n  api: service "API" with critical\n}\n');
+  const shape = scene.objects.find((object) => object.id === "node:api");
+
+  assert.equal(shape?.stroke, "#dc2626");
+});
+
+void test("groups are rendered before nodes", () => {
+  const scene = sceneOf(
+    'graph {\n  backend: group "Backend" {\n    api: service "API"\n  }\n}\n',
+  );
+
+  const groupIndex = scene.objects.findIndex(
+    (object) => object.id === "group:backend",
+  );
+
+  const nodeIndex = scene.objects.findIndex(
+    (object) => object.id === "node:backend.api",
+  );
+
+  assert.ok(groupIndex >= 0);
+
+  assert.ok(nodeIndex > groupIndex);
+});
+
+void test("rendering is deterministic", () => {
+  const source = readFile("examples/order-system.draw");
+
+  assert.equal(renderSvg(sceneOf(source)), renderSvg(sceneOf(source)));
+});
+
+void test("edge labels do not cover nodes in the reference examples", () => {
+  for (const name of ["order-system.draw", "architecture.draw"]) {
+    const scene = sceneOf(readFile(`examples/${name}`));
+
+    const shapes = scene.objects.filter(
+      (object) =>
+        object.kind !== "text" &&
+        object.kind !== "path" &&
+        object.kind !== "group",
+    );
+
+    const labels = scene.objects.filter(
+      (object) => object.kind === "text" && object.background !== undefined,
+    );
+
+    for (const label of labels) {
+      for (const shape of shapes) {
+        const first = label.bounds;
+        const second = shape.bounds;
+
+        const overlaps =
+          first.x < second.x + second.width &&
+          second.x < first.x + first.width &&
+          first.y < second.y + second.height &&
+          second.y < first.y + first.height;
+
+        assert.ok(!overlaps, `${name}: ${label.id} covers ${shape.id}`);
+      }
+    }
+  }
+});
+
+void test("order-system matches the checked-in golden SVG", () => {
+  const source = readFile("examples/order-system.draw");
+  const expected = readFile("examples/expected/order-system.svg");
+
+  assert.equal(renderSvg(sceneOf(source)), expected);
+});

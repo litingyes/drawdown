@@ -1,0 +1,97 @@
+import { type Id, type TypeRef } from "@drawdown/core";
+import { type Direction, type ViewProjection } from "@drawdown/view";
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface LayoutNode {
+  readonly id: Id;
+  readonly label: string;
+  readonly type: TypeRef;
+  readonly traits: readonly TypeRef[];
+  readonly shape?: string;
+  readonly parentId?: Id;
+  readonly order: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface LayoutEdge {
+  readonly id: Id;
+  readonly source: Id;
+  readonly target: Id;
+  readonly label?: string;
+  readonly directed: boolean;
+  readonly bidirectional: boolean;
+  readonly points: readonly Point[];
+  readonly labelPoint?: Point;
+  readonly order: number;
+}
+
+export interface LayoutGroup {
+  readonly id: Id;
+  readonly label: string;
+  readonly parentId?: Id;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly depth: number;
+  readonly order: number;
+}
+
+export interface LayoutResult {
+  readonly direction: Direction;
+  readonly width: number;
+  readonly height: number;
+  readonly nodes: readonly LayoutNode[];
+  readonly edges: readonly LayoutEdge[];
+  readonly groups: readonly LayoutGroup[];
+}
+
+export interface LayoutIntent {
+  readonly direction: Direction;
+  readonly nodeGap: number;
+  readonly layerGap: number;
+  readonly padding: number;
+  readonly groupPadding: number;
+  readonly groupTitleHeight: number;
+}
+
+export interface LayoutEngine {
+  readonly id: string;
+  layout(view: ViewProjection, intent: LayoutIntent): LayoutResult;
+}
+
+export interface LayoutOptions {
+  readonly direction?: Direction;
+  readonly nodeGap?: number;
+  readonly layerGap?: number;
+  readonly padding?: number;
+  readonly groupPadding?: number;
+  readonly groupTitleHeight?: number;
+}
+
+export const DEFAULT_INTENT: Omit<LayoutIntent, "direction"> = {
+  nodeGap: 56,
+  layerGap: 120,
+  padding: 40,
+  groupPadding: 24,
+  groupTitleHeight: 26,
+};

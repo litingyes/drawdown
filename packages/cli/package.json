@@ -1,0 +1,22 @@
+{
+  "name": "@drawdown/cli",
+  "version": "0.0.0",
+  "private": true,
+  "bin": {
+    "drawdown": "./src/main.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@drawdown/compiler": "workspace:*",
+    "@drawdown/core": "workspace:*",
+    "@drawdown/language": "workspace:*",
+    "@drawdown/layout": "workspace:*",
+    "@drawdown/operations": "workspace:*",
+    "@drawdown/renderer": "workspace:*",
+    "@drawdown/schema": "workspace:*",
+    "@drawdown/view": "workspace:*"
+  }
+}

@@ -1,0 +1,8 @@
+graph "Relations" {
+  api: service "API"
+  db: database "Database"
+  read = api -> db: "read"
+  write = api -> db: "write"
+  api <-> db
+  api -- db
+}

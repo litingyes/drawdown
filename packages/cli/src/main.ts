@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+import { pathToFileURL } from "node:url";
+import { hasFlag, parseArgs } from "./args.ts";
+import { buildCommand } from "./commands/build.ts";
+import { checkCommand } from "./commands/check.ts";
+import { fmtCommand } from "./commands/fmt.ts";
+import { irCommand } from "./commands/ir.ts";
+import { schemaCommand } from "./commands/schema.ts";
+import { processIo, type CliIo } from "./io.ts";
+
+export const VERSION = "0.1.0";
+
+export const HELP = `drawdown ${VERSION}
+Express ideas. Draw structures.
+
+usage: drawdown <command> [options]
+
+commands:
+  build <file> [--out <file>] [--strict]   Compile a .draw file to SVG
+  check <file> [--strict]                  Parse and validate without rendering
+  fmt <file> [--write|--check]             Format a .draw file
+  ir <file> [--strict]                     Print the typed IR as JSON
+  schema                                   Print the machine-readable capability manifest
+  help                                     Show this message
+
+options:
+  -o, --out <file>   Write the output to a file instead of stdout
+  --strict           Treat unknown types, traits and unresolved references as errors
+  --write            Rewrite the input file in place (fmt)
+  --check            Exit 1 when the input is not formatted (fmt)
+  -h, --help         Show this message
+  -v, --version      Print the version
+`;
+
+export function main(argv: readonly string[], io: CliIo = processIo) {
+  const args = parseArgs(argv);
+
+  if (args.errors.length > 0) {
+    for (const message of args.errors) io.err(`error: ${message}\n`);
+
+    return 2;
+  }
+
+  if (hasFlag(args, "--version", "-v")) {
+    io.out(`${VERSION}\n`);
+
+    return 0;
+  }
+
+  if (hasFlag(args, "--help", "-h")) {
+    io.out(HELP);
+
+    return 0;
+  }
+
+  if (args.command === null) {
+    io.out(HELP);
+
+    return 2;
+  }
+
+  switch (args.command) {
+    case "build":
+      return buildCommand(args, io);
+    case "check":
+      return checkCommand(args, io);
+    case "fmt":
+      return fmtCommand(args, io);
+    case "ir":
+      return irCommand(args, io);
+    case "schema":
+      return schemaCommand(args, io);
+    case "help":
+      io.out(HELP);
+
+      return 0;
+    default:
+      io.err(`error: unknown command \`${args.command}\`\n`);
+
+      io.err("run `drawdown help` for usage\n");
+
+      return 2;
+  }
+}
+
+const entry = process.argv[1];
+
+if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
+  process.exitCode = main(process.argv.slice(2));
+}

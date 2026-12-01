@@ -1,0 +1,161 @@
+# RFC 0006 · 主题与渲染
+
+- 状态：Accepted（V1 实现内置主题 + SVG）
+- 阶段：设计对话第六阶段
+- 对应决策：T-001 … T-018
+- 实现：`packages/renderer/src/*`
+
+## 1. Theme 是语义视觉映射
+
+Theme 不是一组颜色变量，而是回答：
+
+> 语义类型 `service`、Trait `critical`、关系类型 `directed-edge` 应该呈现成什么视觉对象？
+
+因此 Theme 包含：
+
+- Design Token（原始值）
+- Semantic Mapping（类型 → 组件/形状/样式）
+- Shape Registry
+- 样式继承与变体
+- 组件插槽（Component Slots）
+- 几何 Token（圆角、间距、字号）
+- 与 Renderer 无关的视觉描述
+
+同一个模型套不同主题，可以输出技术文档、演示文稿、白板草图三种视觉，而模型身份不变。
+
+## 2. Token 系统
+
+Token 分四类：
+
+| 类型      | 示例                        | 用途     |
+| --------- | --------------------------- | -------- |
+| Primitive | `#3b82f6`、`13`             | 原始值   |
+| Semantic  | `color.accent`、`font.body` | 语义别名 |
+| Component | `card.radius`               | 组件内部 |
+| Geometry  | `node.minWidth`             | 布局可用 |
+
+Token 独立于 CSS：CSS 只是 SVG/HTML 后端的输出载体，不是真理来源。
+
+## 3. 样式解析
+
+确定性优先级（从低到高）：
+
+1. Renderer Defaults
+2. Base Theme
+3. Type Mapping
+4. Trait Rules
+5. Variant Rules
+6. View Overrides
+7. Element Overrides
+
+运行时状态（hover / selected / focused）是独立的 State Overlay：
+
+- 只修改绘制样式；
+- 不修改尺寸与 padding；
+- 否则每次选中都会触发布局重算。
+
+V1 只实现 1–4：内置主题 + 类型映射 + Trait 强调色，没有 View/Element Override 与状态覆盖。
+
+## 4. 几何样式与绘制样式分离
+
+必须分开：
+
+- 几何样式：尺寸、内边距、字号、圆角——影响布局。
+- 绘制样式：填充、描边、阴影、透明度——不影响布局。
+
+这条约束保证「换主题不重排、选中不变形」。
+
+## 5. Shape Registry
+
+形状是可扩展资源，不是枚举：
+
+- 内置：`rounded-rect`、`rect`、`person`、`cylinder`、`queue`、`external`、`note`、`diamond`。
+- V1 实际使用其中 6 种：`rounded-rect`、`person`、`cylinder`、`queue`、`external`、`note`（`diamond` 已实现渲染，但暂无内置类型映射）。
+- Shape Definition 描述路径/组件契约与几何契约（最小尺寸、文本区域）。
+- Component 不等同于 Shape：Component 是带插槽与语义的视觉组件，Shape 是几何原语。
+
+V1 没有 Component / Slot；节点文本直接居中绘制。
+
+## 6. Scene Graph
+
+Renderer-independent 的视觉中间表示：
+
+```ts
+interface SceneObject {
+  id: string; // scene id
+  kind:
+    | "group"
+    | "rect"
+    | "ellipse"
+    | "cylinder"
+    | "diamond"
+    | "note"
+    | "path"
+    | "text";
+  bounds: Rect;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dash?: number[];
+  text?: string;
+  textColor?: string;
+  fontSize?: number;
+  points?: Point[];
+  marker?: "end" | "both" | "none";
+  semanticId?: string;
+  a11y?: { role: string; label: string };
+}
+```
+
+- Scene ID 与 Semantic ID 分开：`node:api` 是 scene object，`api` 是 semantic id。
+- Scene 不包含业务语义，只包含绘制所需信息。
+- 增量渲染通过 Scene Patch + 稳定 Scene ID 实现（Deferred）。
+
+## 7. Renderer 后端
+
+| 后端         | 定位                     | 状态        |
+| ------------ | ------------------------ | ----------- |
+| SVG          | 文档、导出、可访问性优先 | V1 唯一实现 |
+| Canvas       | 大规模交互、性能         | Deferred    |
+| HTML Overlay | 富文本、表单、交互组件   | Deferred    |
+
+推荐 Hybrid Rendering：静态图形用 Canvas/SVG，富交互节点用 HTML Overlay。V1 从 SVG-first 开始。
+
+Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保证确定性。
+
+## 8. 可访问性
+
+可访问性进入 Scene Graph，而不是最后补救：
+
+- 每个对象可携带 `a11y.role` 与 `a11y.label`。
+- 渲染器输出 `role`、`aria-label`、`data-semantic-id`。
+- 顶层 SVG 有 `<title>` 与 `<desc>`。
+- 未来的键盘导航、焦点管理、屏幕阅读器顺序属于交互运行时。
+
+## 9. 导出与确定性
+
+- 导出是独立 API：SVG、PNG/WebP、PDF、JSON。
+- SVG 是 V1 的导出格式。
+- 确定性渲染要求：相同输入 + 相同主题 → 字节一致；不使用时间、随机数、locale 相关格式。
+- 数值统一四舍五入到 2 位小数。
+
+## 10. V1 实现状态
+
+| 项目                                                 | 状态                                    |
+| ---------------------------------------------------- | --------------------------------------- |
+| 内置 `default` 主题                                  | 已实现                                  |
+| 类型 → 形状/颜色映射                                 | 已实现                                  |
+| Trait 强调（critical/deprecated/externally-visible） | 已实现（改描边/虚线）                   |
+| Scene Graph + semanticId + a11y                      | 已实现                                  |
+| SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景） |
+| 自定义 Theme DSL                                     | Deferred（解析但不应用）                |
+| Component / Slot / Asset Registry                    | Deferred                                |
+| Canvas / HTML Renderer                               | Deferred                                |
+| 导出 API、增量渲染                                   | Deferred                                |
+
+## 11. 已知限制
+
+- 文本测量是近似值，SVG 在不同字体环境下的视觉宽度可能略有差异。
+- 长标签不换行、不省略；节点宽度按单行估算。
+- 边标签背景是简单矩形，不做避让。
+- 主题只有内置一套，`theme "…"` 区块只解析不应用。
