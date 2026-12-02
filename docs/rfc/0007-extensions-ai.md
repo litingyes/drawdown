@@ -153,14 +153,15 @@ Design points:
 
 ### 2.5 Text projection (V1.1)
 
-After a semantic operation succeeds, how to update the `.draw` text:
+After a semantic operation succeeds, the `.draw` text is updated by a projection layer, not by rewriting the document:
 
-1. Use the CST to locate the span of the statement for the target object.
-2. Replace only that statement; insert new statements at the scope anchor.
-3. Preserve the original bytes and comments of unmodified regions.
-4. For objects that must stay stable across sessions, persist `id: "…"` into the text.
+1. `compile()` exposes a source map from every object id to its declaring statement.
+2. The projector diffs the operation result against the current document.
+3. It replaces only the affected statements, inserts new declarations at the target scope anchor, and removes statements that the operation deleted.
+4. Unmodified bytes and leading comments are preserved; an explicit `id:` is persisted whenever identity cannot be derived from the alias.
+5. It recompiles the patched text and compares the document revision before returning success.
 
-The lossless CST that step 1 relies on is implemented in V1.1; text projection itself is still deferred, and the CLI `ir` output is read-only. This is the last stretch between “AI edits the text directly” and “AI edits the model and then writes it back to text”.
+V1.1 implements this for structural operations (`addElement`, `updateElement`, `removeElement`, `addRelationship`, `updateRelationship`, `removeRelationship`, transactions). `moveElement`, `annotate` and chain-link rewriting remain deferred. The CLI `drawdown apply` exposes the layer. The full contract is in the [text projection specification](../spec/text-projection.md).
 
 ### 2.6 MCP surface (design)
 
@@ -234,22 +235,22 @@ interface ViewState {
 
 ## 5. Decision record
 
-| ID    | Decision                                                                                                                            | Status                                      |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Proposed                                    |
-| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Proposed                                    |
-| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)       |
-| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                    |
-| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                      |
-| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Proposed                                    |
-| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (in-memory operations Implemented) |
-| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                      |
-| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)         |
-| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                    |
-| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                    |
-| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Proposed                                    |
-| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                    |
-| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                    |
+| ID    | Decision                                                                                                                            | Status                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Proposed                                                                 |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Proposed                                                                 |
+| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)                                    |
+| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                                                 |
+| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                                                   |
+| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Proposed                                                                 |
+| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (in-memory operations + structural text projection Implemented) |
+| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                                                   |
+| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)                                      |
+| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                                                 |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                                                 |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Proposed                                                                 |
+| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                                                 |
+| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                                                 |
 
 ## 6. Open questions
 
@@ -262,21 +263,21 @@ interface ViewState {
 
 ## 7. Phased rollout
 
-| Phase         | Content                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| V1 (complete) | Built-in types/capabilities, semantic operations, Revision, `schema --json`, `ir --json` |
-| V1.1          | CST text patch, operation dry-run, extension manifest loading (declarative)              |
-| V2            | Shape/Theme extensions, ELK adapter, MCP server, LSP                                     |
-| V3            | Interaction runtime, ViewState, undo/redo, collaboration                                 |
+| Phase         | Content                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| V1 (complete) | Built-in types/capabilities, semantic operations, Revision, `schema --json`, `ir --json`                 |
+| V1.1          | CST text projection (structural operations), operation dry-run, extension manifest loading (declarative) |
+| V2            | Shape/Theme extensions, ELK adapter, MCP server, LSP                                                     |
+| V3            | Interaction runtime, ViewState, undo/redo, collaboration                                                 |
 
 ## 8. V1 implementation status
 
-| Item                                       | Status                                 |
-| ------------------------------------------ | -------------------------------------- |
-| Semantic operations + Revision + conflicts | Implemented (`packages/operations`)    |
-| Capability manifest                        | Implemented (`drawdown schema --json`) |
-| Extension manifest and loading             | Deferred                               |
-| Lossless CST                               | Implemented (`packages/language`)      |
-| Text projection                            | Deferred                               |
-| MCP / LSP                                  | Deferred                               |
-| ViewState / interaction runtime            | Deferred                               |
+| Item                                       | Status                                                                                 |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Semantic operations + Revision + conflicts | Implemented (`packages/operations`)                                                    |
+| Capability manifest                        | Implemented (`drawdown schema --json`)                                                 |
+| Extension manifest and loading             | Deferred                                                                               |
+| Lossless CST                               | Implemented (`packages/language`)                                                      |
+| Text projection                            | Implemented for structural operations (`packages/patch`); move/annotate/chain deferred |
+| MCP / LSP                                  | Deferred                                                                               |
+| ViewState / interaction runtime            | Deferred                                                                               |

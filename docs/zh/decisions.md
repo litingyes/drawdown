@@ -9,14 +9,14 @@
 
 ## D · 架构（第一阶段）
 
-| ID    | 决策                                                   | 状态     | 实现                |
-| ----- | ------------------------------------------------------ | -------- | ------------------- |
-| D-001 | 采用 Model / View / Layout / Theme / Renderer 五层架构 | Accepted | Done（包边界）      |
-| D-002 | 统一 Document Core + 多种领域模型                      | Accepted | Partial（仅 Graph） |
-| D-003 | Graph Model 是第一个实现的领域模型                     | Accepted | Done                |
-| D-004 | 文本 DSL 是人类编辑入口，Typed IR 是语义执行核心       | Accepted | Done                |
-| D-005 | 对象身份与显示名称分离，支持稳定 ID                    | Accepted | Partial（ID-001）   |
-| D-006 | 布局默认自动化，逐步开放约束与手动调整                 | Accepted | Partial（仅自动）   |
+| ID    | 决策                                                   | 状态     | 实现                               |
+| ----- | ------------------------------------------------------ | -------- | ---------------------------------- |
+| D-001 | 采用 Model / View / Layout / Theme / Renderer 五层架构 | Accepted | Done（包边界）                     |
+| D-002 | 统一 Document Core + 多种领域模型                      | Accepted | Partial（仅 Graph）                |
+| D-003 | Graph Model 是第一个实现的领域模型                     | Accepted | Done                               |
+| D-004 | 文本 DSL 是人类编辑入口，Typed IR 是语义执行核心       | Accepted | Done                               |
+| D-005 | 对象身份与显示名称分离，支持稳定 ID                    | Accepted | Partial（ID-001 + 显式 id 持久化） |
+| D-006 | 布局默认自动化，逐步开放约束与手动调整                 | Accepted | Partial（仅自动）                  |
 
 ## S · DSL 语法（第三阶段）
 
@@ -37,26 +37,28 @@
 | S-013 | 显式持久化 ID 的写法                                       | Accepted（V1 用 `id:` 属性） | Done                                   |
 | S-014 | 多模型、跨文件 import 语法                                 | Deferred                     | 仅解析 import                          |
 | S-015 | View-level Grouping                                        | Deferred                     | 未实现                                 |
+| S-016 | Edge 声明也接受与 Node 相同的 `with` trait 子句            | Accepted                     | Done                                   |
 
 ## C · 编译器（第四阶段）
 
-| ID    | 决策                                                                  | 状态     | 实现                                  |
-| ----- | --------------------------------------------------------------------- | -------- | ------------------------------------- |
-| C-001 | 编译器模式：Long-lived Language Service                               | Accepted | Partial（纯函数 compile）             |
-| C-002 | 编译结构：CST → AST → Typed IR                                        | Accepted | Partial（无损 CST；IR 仍由 AST 构建） |
-| C-003 | 源代码保存：Source Text + Source Map                                  | Accepted | Partial（CST + span；无 ID→源码映射） |
-| C-004 | 语义解析：Multi-pass Compiler                                         | Accepted | Done                                  |
-| C-005 | 引用解析：Scoped Symbol Table                                         | Accepted | Done                                  |
-| C-006 | 容错模式：Draft / Strict                                              | Accepted | Done                                  |
-| C-007 | 属性校验：JSON Schema + Semantic Validator                            | Accepted | Partial（无 JSON Schema）             |
-| C-008 | 增量解析：Lezer 优先评估                                              | Deferred | 未实现                                |
-| C-009 | 依赖更新：Dependency Graph + Dirty Flags                              | Deferred | 未实现                                |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                            | Accepted | Done（adapter + 独立 IR）             |
-| C-011 | 编辑接口：Transactional Semantic Operations                           | Accepted | Done（内存）                          |
-| C-012 | 编辑器协议：LSP Compatibility                                         | Deferred | 未实现                                |
-| C-013 | AI 接口：Structured Diagram Operations                                | Accepted | Done（操作 + schema --json）          |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence                  | Accepted | Partial（全量测试已建）               |
-| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树 | Accepted | Done（`printCst` 回放测试）           |
+| ID    | 决策                                                                           | 状态     | 实现                                  |
+| ----- | ------------------------------------------------------------------------------ | -------- | ------------------------------------- |
+| C-001 | 编译器模式：Long-lived Language Service                                        | Accepted | Partial（纯函数 compile）             |
+| C-002 | 编译结构：CST → AST → Typed IR                                                 | Accepted | Partial（无损 CST；IR 仍由 AST 构建） |
+| C-003 | 源代码保存：Source Text + Source Map                                           | Accepted | Done（CST + `compile().locations`）   |
+| C-004 | 语义解析：Multi-pass Compiler                                                  | Accepted | Done                                  |
+| C-005 | 引用解析：Scoped Symbol Table                                                  | Accepted | Done                                  |
+| C-006 | 容错模式：Draft / Strict                                                       | Accepted | Done                                  |
+| C-007 | 属性校验：JSON Schema + Semantic Validator                                     | Accepted | Partial（无 JSON Schema）             |
+| C-008 | 增量解析：Lezer 优先评估                                                       | Deferred | 未实现                                |
+| C-009 | 依赖更新：Dependency Graph + Dirty Flags                                       | Deferred | 未实现                                |
+| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                     | Accepted | Done（adapter + 独立 IR）             |
+| C-011 | 编辑接口：Transactional Semantic Operations                                    | Accepted | Done（内存 + 结构文本投影）           |
+| C-012 | 编辑器协议：LSP Compatibility                                                  | Deferred | 未实现                                |
+| C-013 | AI 接口：Structured Diagram Operations                                         | Accepted | Done（操作 + schema --json）          |
+| C-014 | 测试标准：Incremental / Full Compilation Equivalence                           | Accepted | Partial（全量编译 + 投影验证）        |
+| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树          | Accepted | Done（`printCst` 回放测试）           |
+| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败 | Accepted | Partial（结构操作）                   |
 
 ## L · View 与布局（第五阶段）
 
@@ -103,22 +105,22 @@
 
 ## E · 扩展与 AI 协议（第七阶段，本次新增）
 
-| ID    | 决策                                                                                       | 状态     | 实现                |
-| ----- | ------------------------------------------------------------------------------------------ | -------- | ------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现              |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现              |
-| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）        |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                |
-| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现              |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                |
-| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单） |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现              |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现              |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现              |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现              |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）    |
+| ID    | 决策                                                                                       | 状态     | 实现                               |
+| ----- | ------------------------------------------------------------------------------------------ | -------- | ---------------------------------- |
+| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现                             |
+| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现                             |
+| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）                       |
+| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                               |
+| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                               |
+| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现                             |
+| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作 + 结构文本投影） |
+| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                               |
+| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单）                |
+| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现                             |
+| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现                             |
+| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现                             |
+| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现                             |
+| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）                   |
 
 ## V · 仓库初始化决策
 
@@ -137,3 +139,4 @@
 | V-011 | 启用 landmines 全部规则；内置 Oxlint 只开 correctness / suspicious / perf，外加精选规则（`eqeqeq`、`prefer-const`、`no-var`、`no-duplicate-imports`、`consistent-type-imports`、`no-cycle` 等） | pedantic / style 整类会引入 `no-magic-numbers`、`import/no-named-export` 等与本仓库约定冲突的规则；`oxc/no-map-spread` 单独关闭，理由同前 |
 | V-012 | 格式化全仓库（含 Markdown），`examples/` 冻结                                                                                                                                                   | 黄金 SVG 由测试逐字节比对，不能重排；`.draw` 不在 Oxfmt 支持范围内                                                                        |
 | V-013 | 文档站中英双语：`docs/` 为英文默认 locale，`docs/zh/` 为中文 locale；导航与侧边栏由 `docs/.vitepress/config.mts` 的页面清单生成                                                                 | 英文是默认入口，中文保留原始设计语料；页面清单避免两种语言的结构漂移                                                                      |
+| V-014 | 新增第 10 个私有包 `@drawdown/patch` 负责文本投影；`@drawdown/operations` 保持只依赖 core                                                                                                       | 文本投影是投影适配层，不是语义变更原语；把依赖方向挡在 operations 之外，避免内存 API 被编译器依赖拖重                                     |

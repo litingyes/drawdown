@@ -173,6 +173,18 @@ void test("traits are canonicalized against the registry", () => {
   ]);
 });
 
+void test("relationship traits are canonicalized against the registry", () => {
+  const document = documentOf(
+    'graph {\n  a: service "A"\n  b: service "B"\n  a -> b with critical\n}\n',
+  );
+
+  const relationship = Object.values(
+    document.models["main"]!.relationships,
+  )[0]!;
+
+  assert.deepEqual(relationship.traits, ["graph:critical"]);
+});
+
 void test("nested declarations record their semantic parent", () => {
   const document = documentOf(
     'graph {\n  backend: group "Backend" {\n    api: service "API"\n  }\n}\n',

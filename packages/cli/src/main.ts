@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { pathToFileURL } from "node:url";
 import { hasFlag, parseArgs } from "./args.ts";
+import { applyCommand } from "./commands/apply.ts";
 import { buildCommand } from "./commands/build.ts";
 import { checkCommand } from "./commands/check.ts";
 import { fmtCommand } from "./commands/fmt.ts";
@@ -17,6 +18,7 @@ usage: drawdown <command> [options]
 
 commands:
   build <file> [--out <file>] [--strict]   Compile a .draw file to SVG
+  apply <file> --ops <file|json>           Project semantic operations back to text
   check <file> [--strict]                  Parse and validate without rendering
   fmt <file> [--write|--check]             Format a .draw file
   ir <file> [--strict]                     Print the typed IR as JSON
@@ -26,8 +28,11 @@ commands:
 options:
   -o, --out <file>   Write the output to a file instead of stdout
   --strict           Treat unknown types, traits and unresolved references as errors
-  --write            Rewrite the input file in place (fmt)
+  --write            Rewrite the input file in place (fmt / apply)
   --check            Exit 1 when the input is not formatted (fmt)
+  --ops <file|json>  Operations to apply (apply)
+  --base-revision <hash>  Expected document revision (apply)
+  --json             Print the structured apply result (apply)
   -h, --help         Show this message
   -v, --version      Print the version
 `;
@@ -62,6 +67,8 @@ export function main(argv: readonly string[], io: CliIo = processIo) {
   switch (args.command) {
     case "build":
       return buildCommand(args, io);
+    case "apply":
+      return applyCommand(args, io);
     case "check":
       return checkCommand(args, io);
     case "fmt":

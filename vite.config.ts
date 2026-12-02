@@ -41,6 +41,10 @@ export default defineConfig({
         files: ["packages/operations/src/apply.ts"],
         rules: { "typescript/no-unsafe-type-assertion": "off" },
       },
+      {
+        files: ["packages/cli/src/commands/apply.ts"],
+        rules: { "typescript/no-unsafe-type-assertion": "off" },
+      },
     ],
     options: {
       denyWarnings: true,
@@ -95,7 +99,7 @@ export default defineConfig({
         {
           allow: {
             "packages/compiler/src/resolver.ts": 711,
-            "packages/language/src/parser.ts": 1014,
+            "packages/language/src/parser.ts": 1016,
             "packages/layout/src/layered.ts": 503,
           },
         },

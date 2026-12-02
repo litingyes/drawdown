@@ -7,6 +7,7 @@ import {
   type Relationship,
   type SemanticDocument,
 } from "@drawdown/core";
+import { removeAnnotationsFor } from "./annotations.ts";
 import { computeRevision } from "./revision.ts";
 import {
   type ApplyOptions,
@@ -267,20 +268,19 @@ function removeElement(context: OperationContext, id: string, force: boolean) {
     model.elements[child.id] = withParent(child, existing.parent);
   }
 
+  const removedIds = new Set<string>([id]);
+
   for (const [relationshipId, relationship] of Object.entries(
     model.relationships,
   )) {
     if (relationship.ends.some((end) => end.ref.elementId === id)) {
+      removedIds.add(relationshipId);
+
       delete model.relationships[relationshipId];
     }
   }
 
-  if (context.document.annotations) {
-    context.document.annotations = context.document.annotations.filter(
-      (annotation) =>
-        !annotation.targets.some((target) => target.elementId === id),
-    );
-  }
+  removeAnnotationsFor(context.document, removedIds);
 
   delete model.elements[id];
 }
@@ -446,6 +446,8 @@ function removeRelationship(context: OperationContext, id: string) {
   }
 
   delete context.model.relationships[id];
+
+  removeAnnotationsFor(context.document, new Set([id]));
 }
 
 function annotate(context: OperationContext, input: NewAnnotationInput) {

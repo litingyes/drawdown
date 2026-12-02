@@ -46,7 +46,7 @@ V1.1 的取舍：
 
 - parser 现在同时构建**无损 CST**：保留全部 token、注释、空白与 span，且 `printCst(parse(x).cst) === x`（决策 C-015）。
 - 语义分析仍然读取 AST；CST 是语法保真层，不是语义来源。
-- 「只改一个节点、其他字节不动」的文本 Patch 与增量解析仍推迟，C-008 保持 Deferred。
+- 文本投影（「只改一个节点、其他字节不动」）已对结构操作实现（C-016）；`moveElement`、`annotate` 与 chain link 改写仍推迟。增量解析仍为 Deferred（C-008）。
 
 ## 3. 多趟符号解析
 
@@ -137,9 +137,9 @@ V1 尚未实现增量编译，所有编译都是全量；接口（`compile` 返�
 - 唯一事实来源是 Semantic Document。
 - 文本编辑与画布拖拽都产生 **Semantic Operations**。
 - 操作携带 `baseRevision`；冲突必须显式返回，不能半写。
-- 文本 Patch 是操作的结果投影，而不是操作的替代品。
+- 文本投影是操作的结果投影，而不是操作的替代品。
 
-V1 实现了内存中的 `applyOperations`（`packages/operations`），尚未实现操作 → 文本 Patch。
+V1 实现了内存中的 `applyOperations`（`packages/operations`）与第一层文本投影（`packages/patch`）：结构操作先做语义 diff，再写成局部语句编辑，最后重编译文本验证。见[文本投影规范](../spec/text-projection.md)。
 
 ## 8. Language Service 与 AI 接口
 
@@ -170,18 +170,20 @@ Monorepo 按演进速度拆包：
 | `compiler`                     | 中                |
 | `view` / `layout` / `renderer` | 可替换            |
 | `operations` / `cli`           | 快                |
+| `patch`                        | 快（投影适配层）  |
 
 测试体系：
 
-| 类型       | 关注点                       |
-| ---------- | ---------------------------- |
-| Grammar    | 正确语法、错误恢复、截断输入 |
-| AST        | 结构是否符合预期             |
-| Semantic   | 引用、类型、包含、约束       |
-| Formatter  | 幂等、注释保留               |
-| Visual     | 布局确定性、SVG 结构         |
-| Operations | 操作结果、Revision、冲突     |
-| CLI        | 退出码、输出契约             |
+| 类型       | 关注点                         |
+| ---------- | ------------------------------ |
+| Grammar    | 正确语法、错误恢复、截断输入   |
+| AST        | 结构是否符合预期               |
+| Semantic   | 引用、类型、包含、约束         |
+| Formatter  | 幂等、注释保留                 |
+| Visual     | 布局确定性、SVG 结构           |
+| Operations | 操作结果、Revision、冲突       |
+| 文本投影   | 局部编辑、重编译等价、原子失败 |
+| CLI        | 退出码、输出契约               |
 
 三条性质测试是硬要求：
 
@@ -198,6 +200,8 @@ Monorepo 按演进速度拆包：
 | 类型与 Trait Registry                          | 已实现（属性 Schema 未接入） |
 | 诊断码与格式                                   | 已实现                       |
 | 无损 CST                                       | 已实现                       |
-| 增量编译、文本 Patch                           | Deferred                     |
+| 文本投影（add/update/remove + edge）           | 已实现（`packages/patch`）   |
+| 文本投影（move/annotate/chain 改写）           | Deferred                     |
+| 增量编译                                       | Deferred                     |
 | LSP / MCP server                               | Deferred                     |
 | 语义操作 + Revision                            | 已实现（内存层）             |

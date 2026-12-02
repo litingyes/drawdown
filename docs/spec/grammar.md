@@ -106,6 +106,7 @@ GroupDeclaration
 EdgeDeclaration = [ Alias , "=" ]
                   , Endpoint , EdgeOperator , Endpoint
                   , [ ":" , String ]
+                  , [ TraitClause ]
                   , { MetaClause }
                   , [ PropertyBlock ] ;
 
@@ -190,6 +191,7 @@ An undeclared dotted reference (`a.b`) creates no node: Draft Mode keeps the unr
 - Named relationship: `read = api -> db: "read"`.
 - Chain expressions connect in textual order, and direction is resolved link by link; chain expressions do not allow labels (`E_CHAIN_LABEL`).
 - Named relationships cannot appear in chain expressions.
+- Edge declarations accept the same `with` TraitClause as node declarations; chain expressions cannot carry traits.
 
 ### 3.4 Type and Trait
 
@@ -261,22 +263,22 @@ Canonical output of `drawdown fmt`:
 - 2-space indentation.
 - One statement per line; property blocks span multiple lines.
 - Strings use double quotes; bare-word values are uniformly quoted.
-- The order of type, Label, Trait and metadata is fixed: `alias: type "Label" with a, b @meta { … }`.
+- The order of type, Label, Trait and metadata is fixed: `alias: type "Label" with a, b @meta { … }`; edges use `alias = a -> b: "Label" with a, b @meta { … }`.
 - Empty blocks are written `{}`.
 - Comments are kept before statements, indented per line.
 - Formatting must be idempotent: `format(format(x)) === format(x)`.
 
 ## 6. Gaps between V1 and the design draft
 
-| Design draft                        | V1                              |
-| ----------------------------------- | ------------------------------- |
-| Explicit `model { }` block          | Implicit model                  |
-| Multiple models / cross-file import | Only parses import              |
-| View filtering, View-level grouping | Show everything + direction     |
-| Theme DSL takes effect              | Parsed only                     |
-| Parameterized Trait                 | Trait without parameters        |
-| General expressions / macros        | Not supported                   |
-| Lossless CST / text patch           | CST implemented; patch deferred |
+| Design draft                        | V1                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| Explicit `model { }` block          | Implicit model                                                                         |
+| Multiple models / cross-file import | Only parses import                                                                     |
+| View filtering, View-level grouping | Show everything + direction                                                            |
+| Theme DSL takes effect              | Parsed only                                                                            |
+| Parameterized Trait                 | Trait without parameters                                                               |
+| General expressions / macros        | Not supported                                                                          |
+| Lossless CST / text projection      | CST and structural text projection implemented; move/annotate/chain rewriting deferred |
 
 ## 7. Compatibility
 

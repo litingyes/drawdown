@@ -706,6 +706,7 @@ class Parser {
       label = this.expectString("expected a quoted label after `:`");
     }
 
+    const traits = this.parseTraitClause();
     const metadata = this.parseMetadata();
 
     const properties = this.atPunct("{")
@@ -714,6 +715,7 @@ class Parser {
 
     return {
       ...(label === undefined ? {} : { label }),
+      traits,
       metadata,
       ...(properties === undefined ? {} : { properties }),
     };

@@ -9,54 +9,56 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## D · Architecture (Phase 1)
 
-| ID    | Decision                                                                                   | Status   | Implementation            |
-| ----- | ------------------------------------------------------------------------------------------ | -------- | ------------------------- |
-| D-001 | Adopt the five-layer Model / View / Layout / Theme / Renderer architecture                 | Accepted | Done (package boundaries) |
-| D-002 | Unified Document Core + multiple domain models                                             | Accepted | Partial (Graph only)      |
-| D-003 | Graph Model is the first domain model implemented                                          | Accepted | Done                      |
-| D-004 | The text DSL is the human editing entry point, Typed IR is the semantic execution core     | Accepted | Done                      |
-| D-005 | Object identity is separate from display name, with support for stable IDs                 | Accepted | Partial (ID-001)          |
-| D-006 | Layout is automatic by default, with constraints and manual adjustment opened up gradually | Accepted | Partial (auto only)       |
+| ID    | Decision                                                                                   | Status   | Implementation                             |
+| ----- | ------------------------------------------------------------------------------------------ | -------- | ------------------------------------------ |
+| D-001 | Adopt the five-layer Model / View / Layout / Theme / Renderer architecture                 | Accepted | Done (package boundaries)                  |
+| D-002 | Unified Document Core + multiple domain models                                             | Accepted | Partial (Graph only)                       |
+| D-003 | Graph Model is the first domain model implemented                                          | Accepted | Done                                       |
+| D-004 | The text DSL is the human editing entry point, Typed IR is the semantic execution core     | Accepted | Done                                       |
+| D-005 | Object identity is separate from display name, with support for stable IDs                 | Accepted | Partial (ID-001 + explicit id persistence) |
+| D-006 | Layout is automatic by default, with constraints and manual adjustment opened up gradually | Accepted | Partial (auto only)                        |
 
 ## S · DSL syntax (Phase 3)
 
-| ID    | Decision                                                      | Status                                | Implementation                                              |
-| ----- | ------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
-| S-001 | Hybrid Syntax: Expression / Declaration / Composition coexist | Accepted                              | Done                                                        |
-| S-002 | Alias and Label are separate                                  | Accepted                              | Done                                                        |
-| S-003 | Implicit node creation is supported                           | Accepted                              | Done                                                        |
-| S-004 | Node type declarations are supported                          | Accepted                              | Done                                                        |
-| S-005 | Four relationship operators: `->` / `<-` / `<->` / `--`       | Accepted                              | Done                                                        |
-| S-006 | Named Relationship is supported                               | Accepted                              | Done                                                        |
-| S-007 | Chained shorthand is supported                                | Accepted                              | Done                                                        |
-| S-008 | Nested declarations express Semantic Containment              | Accepted                              | Done                                                        |
-| S-009 | Trait is independent of Type and Property                     | Accepted                              | Done                                                        |
-| S-010 | JSON-like Property Values                                     | Accepted                              | Partial (no JSON Schema validation)                         |
-| S-011 | View / Theme are independent of Model                         | Accepted                              | Partial (View direction takes effect, Theme is parsed only) |
-| S-012 | General-purpose expressions and macros                        | Deferred                              | Not introduced                                              |
-| S-013 | Syntax for explicitly persisting an ID                        | Accepted (V1 uses the `id:` property) | Done                                                        |
-| S-014 | Multi-model, cross-file import syntax                         | Deferred                              | import is parsed only                                       |
-| S-015 | View-level Grouping                                           | Deferred                              | Not started                                                 |
+| ID    | Decision                                                       | Status                                | Implementation                                              |
+| ----- | -------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| S-001 | Hybrid Syntax: Expression / Declaration / Composition coexist  | Accepted                              | Done                                                        |
+| S-002 | Alias and Label are separate                                   | Accepted                              | Done                                                        |
+| S-003 | Implicit node creation is supported                            | Accepted                              | Done                                                        |
+| S-004 | Node type declarations are supported                           | Accepted                              | Done                                                        |
+| S-005 | Four relationship operators: `->` / `<-` / `<->` / `--`        | Accepted                              | Done                                                        |
+| S-006 | Named Relationship is supported                                | Accepted                              | Done                                                        |
+| S-007 | Chained shorthand is supported                                 | Accepted                              | Done                                                        |
+| S-008 | Nested declarations express Semantic Containment               | Accepted                              | Done                                                        |
+| S-009 | Trait is independent of Type and Property                      | Accepted                              | Done                                                        |
+| S-010 | JSON-like Property Values                                      | Accepted                              | Partial (no JSON Schema validation)                         |
+| S-011 | View / Theme are independent of Model                          | Accepted                              | Partial (View direction takes effect, Theme is parsed only) |
+| S-012 | General-purpose expressions and macros                         | Deferred                              | Not introduced                                              |
+| S-013 | Syntax for explicitly persisting an ID                         | Accepted (V1 uses the `id:` property) | Done                                                        |
+| S-014 | Multi-model, cross-file import syntax                          | Deferred                              | import is parsed only                                       |
+| S-015 | View-level Grouping                                            | Deferred                              | Not started                                                 |
+| S-016 | Edge declarations accept the same `with` trait clause as nodes | Accepted                              | Done                                                        |
 
 ## C · Compiler (Phase 4)
 
-| ID    | Decision                                                                                  | Status   | Implementation                            |
-| ----- | ----------------------------------------------------------------------------------------- | -------- | ----------------------------------------- |
-| C-001 | Compiler mode: Long-lived Language Service                                                | Accepted | Partial (pure-function compile)           |
-| C-002 | Compilation structure: CST → AST → Typed IR                                               | Accepted | Partial (lossless CST; IR still from AST) |
-| C-003 | Source retention: Source Text + Source Map                                                | Accepted | Partial (CST + spans; no ID→source map)   |
-| C-004 | Semantic resolution: Multi-pass Compiler                                                  | Accepted | Done                                      |
-| C-005 | Reference resolution: Scoped Symbol Table                                                 | Accepted | Done                                      |
-| C-006 | Error tolerance mode: Draft / Strict                                                      | Accepted | Done                                      |
-| C-007 | Property validation: JSON Schema + Semantic Validator                                     | Accepted | Partial (no JSON Schema)                  |
-| C-008 | Incremental parsing: Lezer evaluated first                                                | Deferred | Not started                               |
-| C-009 | Dependency updates: Dependency Graph + Dirty Flags                                        | Deferred | Not started                               |
-| C-010 | Layout: Layout Adapter, forbidden from polluting Semantic IR                              | Accepted | Done (adapter + separate IR)              |
-| C-011 | Edit interface: Transactional Semantic Operations                                         | Accepted | Done (in memory)                          |
-| C-012 | Editor protocol: LSP Compatibility                                                        | Deferred | Not started                               |
-| C-013 | AI interface: Structured Diagram Operations                                               | Accepted | Done (operations + schema --json)         |
-| C-014 | Test standard: Incremental / Full Compilation Equivalence                                 | Accepted | Partial (full-compile tests in place)     |
-| C-015 | Lossless CST: token leaves keep leading trivia; the parser wraps token ranges into a tree | Accepted | Done (`printCst` round-trip tests)        |
+| ID    | Decision                                                                                                                      | Status   | Implementation                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------ |
+| C-001 | Compiler mode: Long-lived Language Service                                                                                    | Accepted | Partial (pure-function compile)                  |
+| C-002 | Compilation structure: CST → AST → Typed IR                                                                                   | Accepted | Partial (lossless CST; IR still from AST)        |
+| C-003 | Source retention: Source Text + Source Map                                                                                    | Accepted | Done (CST + `compile().locations`)               |
+| C-004 | Semantic resolution: Multi-pass Compiler                                                                                      | Accepted | Done                                             |
+| C-005 | Reference resolution: Scoped Symbol Table                                                                                     | Accepted | Done                                             |
+| C-006 | Error tolerance mode: Draft / Strict                                                                                          | Accepted | Done                                             |
+| C-007 | Property validation: JSON Schema + Semantic Validator                                                                         | Accepted | Partial (no JSON Schema)                         |
+| C-008 | Incremental parsing: Lezer evaluated first                                                                                    | Deferred | Not started                                      |
+| C-009 | Dependency updates: Dependency Graph + Dirty Flags                                                                            | Deferred | Not started                                      |
+| C-010 | Layout: Layout Adapter, forbidden from polluting Semantic IR                                                                  | Accepted | Done (adapter + separate IR)                     |
+| C-011 | Edit interface: Transactional Semantic Operations                                                                             | Accepted | Done (in memory + structural text projection)    |
+| C-012 | Editor protocol: LSP Compatibility                                                                                            | Deferred | Not started                                      |
+| C-013 | AI interface: Structured Diagram Operations                                                                                   | Accepted | Done (operations + schema --json)                |
+| C-014 | Test standard: Incremental / Full Compilation Equivalence                                                                     | Accepted | Partial (full-compile + projection verification) |
+| C-015 | Lossless CST: token leaves keep leading trivia; the parser wraps token ranges into a tree                                     | Accepted | Done (`printCst` round-trip tests)               |
+| C-016 | Text projection = semantic diff + local statement rewrite; recompile and compare the revision; unsupported changes are atomic | Accepted | Partial (structural operations)                  |
 
 ## L · View and layout (Phase 5)
 
@@ -103,22 +105,22 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## E · Extensions and AI protocol (Phase 7, added in this round)
 
-| ID    | Decision                                                                                                  | Status   | Implementation                 |
-| ----- | --------------------------------------------------------------------------------------------------------- | -------- | ------------------------------ |
-| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                         | Proposed | Not started                    |
-| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter         | Proposed | Not started                    |
-| E-003 | Type namespace `prefix:name`, built-in core / graph, conflicts are registration errors                    | Accepted | Done (built-in)                |
-| E-004 | The capability registry is injected by the host, the compilation core stays a pure function               | Accepted | Done                           |
-| E-005 | Unknown Type / Trait: warning in Draft, error in Strict                                                   | Accepted | Done                           |
-| E-006 | Manifest version apiVersion + engines; incompatible extensions are skipped with diagnostics               | Proposed | Not started                    |
-| E-007 | Semantic Operations are the only mutation entry point for AI / canvas, text is a projection               | Accepted | Partial (in-memory operations) |
-| E-008 | Revision content hash + baseRevision, conflicts are structured and never half-written                     | Accepted | Done                           |
-| E-009 | AI discovery: `drawdown schema --json` + MCP                                                              | Accepted | Partial (CLI manifest)         |
-| E-010 | Layout overrides belong to ViewState, they do not enter DSL / IR                                          | Proposed | Not started                    |
-| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                | Proposed | Not started                    |
-| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG is sanitized | Proposed | Not started                    |
-| E-013 | Undo/Redo = operation transaction log, shared by text and canvas                                          | Proposed | Not started                    |
-| E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                 | Accepted | Done (conflict diagnostics)    |
+| ID    | Decision                                                                                                  | Status   | Implementation                                              |
+| ----- | --------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                         | Proposed | Not started                                                 |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter         | Proposed | Not started                                                 |
+| E-003 | Type namespace `prefix:name`, built-in core / graph, conflicts are registration errors                    | Accepted | Done (built-in)                                             |
+| E-004 | The capability registry is injected by the host, the compilation core stays a pure function               | Accepted | Done                                                        |
+| E-005 | Unknown Type / Trait: warning in Draft, error in Strict                                                   | Accepted | Done                                                        |
+| E-006 | Manifest version apiVersion + engines; incompatible extensions are skipped with diagnostics               | Proposed | Not started                                                 |
+| E-007 | Semantic Operations are the only mutation entry point for AI / canvas, text is a projection               | Accepted | Partial (in-memory operations + structural text projection) |
+| E-008 | Revision content hash + baseRevision, conflicts are structured and never half-written                     | Accepted | Done                                                        |
+| E-009 | AI discovery: `drawdown schema --json` + MCP                                                              | Accepted | Partial (CLI manifest)                                      |
+| E-010 | Layout overrides belong to ViewState, they do not enter DSL / IR                                          | Proposed | Not started                                                 |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                | Proposed | Not started                                                 |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG is sanitized | Proposed | Not started                                                 |
+| E-013 | Undo/Redo = operation transaction log, shared by text and canvas                                          | Proposed | Not started                                                 |
+| E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                 | Accepted | Done (conflict diagnostics)                                 |
 
 ## V · Repository initialization decisions
 
@@ -137,3 +139,4 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 | V-011 | Enable all landmines rules; built-in Oxlint enables only correctness / suspicious / perf, plus selected rules (`eqeqeq`, `prefer-const`, `no-var`, `no-duplicate-imports`, `consistent-type-imports`, `no-cycle`, etc.) | The whole pedantic / style categories would bring in rules such as `no-magic-numbers` and `import/no-named-export` that conflict with this repository's conventions; `oxc/no-map-spread` is disabled separately for the same reason |
 | V-012 | Format the whole repository (including Markdown), `examples/` is frozen                                                                                                                                                 | Golden SVGs are compared byte by byte by tests and cannot be re-wrapped; `.draw` is outside Oxfmt's support range                                                                                                                   |
 | V-013 | Bilingual docs site: `docs/` is the English default locale, `docs/zh/` is the Chinese locale; navigation and sidebar are generated from the page manifest in `docs/.vitepress/config.mts`                               | English is the default entry point, Chinese keeps the original design corpus; the page manifest avoids structural drift between the two languages                                                                                   |
+| V-014 | A tenth private package, `@drawdown/patch`, owns text projection; `@drawdown/operations` stays core-only                                                                                                                | Text projection is a projection adapter, not a semantic mutation primitive; keeping the dependency direction out of operations avoids pulling the compiler into the in-memory API                                                   |

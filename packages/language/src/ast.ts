@@ -57,6 +57,7 @@ export interface EdgeDeclaration extends AstNode {
   readonly from: QualifiedName;
   readonly to: QualifiedName;
   readonly label?: string;
+  readonly traits: readonly string[];
   readonly metadata: readonly MetaClause[];
   readonly properties?: PropertyBlock;
 }

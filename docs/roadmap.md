@@ -4,7 +4,7 @@
 
 Goal: validate the entire “text → semantics → layout → visuals” chain.
 
-- [x] pnpm workspace + 9 private packages
+- [x] pnpm workspace + 9 initial private packages
 - [x] Core IR, diagnostics, value model
 - [x] Lexer / Parser / AST / Formatter
 - [x] Schema Registry (core / graph vocabularies)
@@ -21,7 +21,10 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 ## M1 · Language and compiler hardening (V1.1)
 
 - [x] Lossless CST (preserving all trivia and spans)
-- [ ] Semantic Operation → text patch (touching only the target statement)
+- [ ] Semantic Operation → text projection (touching only the target statement)
+  - [x] Structural operations: add / update / remove element and standalone relationship
+  - [ ] `moveElement` and endpoint reference rewriting
+  - [ ] `annotate` and chain-link rewriting
 - [ ] Incremental parsing and incremental compilation (Lezer evaluation)
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models

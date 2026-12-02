@@ -46,7 +46,7 @@ V1.1 trade-offs:
 
 - The parser now builds a **lossless CST** alongside the AST: every token, comment, whitespace run and span is kept, and `printCst(parse(x).cst) === x` (decision C-015).
 - Semantic analysis still runs on the AST; the CST is the syntax-fidelity layer, not the semantic source.
-- Text patches (“change one node and leave every other byte alone”) and incremental parsing are still deferred, with C-008 marked Deferred.
+- Text projection (“change one node and leave every other byte alone”) is implemented for structural operations (C-016); `moveElement`, `annotate` and chain-link rewriting are still deferred. Incremental parsing remains Deferred (C-008).
 
 ## 3. Multi-pass symbol resolution
 
@@ -139,7 +139,7 @@ Text and canvas must not own two sets of truth. Design principles:
 - Operations carry `baseRevision`; conflicts must be returned explicitly and must never be half-written.
 - A text patch is a projection of the result of operations, not a substitute for them.
 
-V1 implements in-memory `applyOperations` (`packages/operations`); operations → text patch is not implemented yet.
+V1 implements in-memory `applyOperations` (`packages/operations`) and a first text projection layer (`packages/patch`): structural operations are diffed, rewritten as local statement edits, and verified by recompiling the text. See the [text projection specification](../spec/text-projection.md).
 
 ## 8. Language service and AI interfaces
 
@@ -170,18 +170,20 @@ The monorepo splits packages by rate of evolution:
 | `compiler`                     | Medium                            |
 | `view` / `layout` / `renderer` | Replaceable                       |
 | `operations` / `cli`           | Fast                              |
+| `patch`                        | Fast (projection adapter)         |
 
 Test suites:
 
-| Type       | Focus                                         |
-| ---------- | --------------------------------------------- |
-| Grammar    | Valid syntax, error recovery, truncated input |
-| AST        | Whether the structure matches expectations    |
-| Semantic   | References, types, containment, constraints   |
-| Formatter  | Idempotence, comment preservation             |
-| Visual     | Layout determinism, SVG structure             |
-| Operations | Operation results, Revision, conflicts        |
-| CLI        | Exit codes, output contract                   |
+| Type       | Focus                                           |
+| ---------- | ----------------------------------------------- |
+| Grammar    | Valid syntax, error recovery, truncated input   |
+| AST        | Whether the structure matches expectations      |
+| Semantic   | References, types, containment, constraints     |
+| Formatter  | Idempotence, comment preservation               |
+| Visual     | Layout determinism, SVG structure               |
+| Operations | Operation results, Revision, conflicts          |
+| Projection | Local edits, recompile equality, atomic failure |
+| CLI        | Exit codes, output contract                     |
 
 Three property tests are hard requirements:
 
@@ -198,6 +200,8 @@ Three property tests are hard requirements:
 | Type and Trait Registry                        | Implemented (property schema not wired up) |
 | Diagnostic codes and format                    | Implemented                                |
 | Lossless CST                                   | Implemented                                |
-| Incremental compilation, text patch            | Deferred                                   |
+| Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)             |
+| Text projection (move/annotate/chain rewrite)  | Deferred                                   |
+| Incremental compilation                        | Deferred                                   |
 | LSP / MCP server                               | Deferred                                   |
 | Semantic operations + Revision                 | Implemented (in-memory layer)              |

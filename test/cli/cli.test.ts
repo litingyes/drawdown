@@ -146,3 +146,118 @@ void test("unknown commands and missing input fail with usage errors", () => {
 
   assert.equal(run([]).code, 2);
 });
+
+void test("apply projects operations, writes in place and reports conflicts", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-apply-"));
+
+  try {
+    const input = join(directory, "document.draw");
+    const operations = join(directory, "ops.json");
+    const source = 'graph {\n  a: service "A"\n}\n';
+
+    writeFileSync(input, source, "utf8");
+
+    writeFileSync(
+      operations,
+      JSON.stringify([{ op: "updateElement", id: "a", patch: { name: "A2" } }]),
+      "utf8",
+    );
+
+    const printed = run(["apply", input, "--ops", operations]);
+
+    assert.equal(printed.code, 0);
+
+    assert.match(printed.out, /a: service "A2"/);
+
+    assert.equal(readFileSync(input, "utf8"), source);
+
+    const written = run(["apply", input, "--ops", operations, "--write"]);
+
+    assert.equal(written.code, 0);
+
+    assert.match(readFileSync(input, "utf8"), /a: service "A2"/);
+
+    assert.equal(run(["check", input]).code, 0);
+
+    const json = run(["apply", input, "--ops", operations, "--json"]);
+
+    const payload = JSON.parse(json.out) as {
+      status: string;
+      edits: unknown[];
+    };
+
+    assert.equal(json.code, 0);
+
+    assert.equal(payload.status, "applied");
+
+    assert.ok(Array.isArray(payload.edits));
+
+    const conflict = run([
+      "apply",
+      input,
+      "--ops",
+      operations,
+      "--base-revision",
+      "stale",
+    ]);
+
+    assert.equal(conflict.code, 1);
+
+    assert.match(conflict.err, /E_REVISION_CONFLICT/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+void test("apply accepts inline operations and rejects malformed input", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-apply-"));
+
+  try {
+    const input = join(directory, "document.draw");
+    const invalid = join(directory, "invalid.json");
+
+    writeFileSync(input, "graph {\n}\n", "utf8");
+
+    writeFileSync(invalid, "not json", "utf8");
+
+    const inline = run([
+      "apply",
+      input,
+      "--ops",
+      JSON.stringify([{ op: "addElement", element: { id: "c", name: "C" } }]),
+    ]);
+
+    assert.equal(inline.code, 0);
+
+    assert.match(inline.out, /c: "C"/);
+
+    assert.equal(run(["apply", input]).code, 2);
+
+    assert.equal(run(["apply", input, "--ops", invalid]).code, 2);
+
+    assert.equal(
+      run(["apply", input, "--ops", join(directory, "missing.json")]).code,
+      2,
+    );
+
+    assert.equal(
+      run(["apply", input, "--ops", JSON.stringify([{ op: "frobnicate" }])])
+        .code,
+      2,
+    );
+
+    assert.equal(
+      run([
+        "apply",
+        input,
+        "--ops",
+        JSON.stringify([
+          { op: "transaction", operations: [{ op: "frobnicate" }] },
+        ]),
+      ]).code,
+      2,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

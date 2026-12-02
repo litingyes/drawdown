@@ -4,6 +4,7 @@ import {
   hasErrors,
   type CompilationState,
   type Diagnostic,
+  type Id,
   type SourceFile,
 } from "@drawdown/core";
 import { parse, type CstNode, type DocumentAst } from "@drawdown/language";
@@ -14,6 +15,7 @@ import {
 } from "@drawdown/schema";
 import { createEmptyDraft } from "./draft.ts";
 import { resolveGraph, type ViewSpec } from "./resolver.ts";
+import { type SourceLocation } from "./source-map.ts";
 import { validateDraft } from "./validator.ts";
 
 export interface CompileOptions {
@@ -27,6 +29,7 @@ export interface CompileResult {
   readonly ast: DocumentAst;
   readonly cst: CstNode;
   readonly source: SourceFile;
+  readonly locations: ReadonlyMap<Id, SourceLocation>;
   readonly views: readonly ViewSpec[];
   readonly themes: readonly string[];
   readonly imports: readonly string[];
@@ -52,6 +55,7 @@ export function compile(
       ast: parsed.ast,
       cst: parsed.cst,
       source,
+      locations: new Map<Id, SourceLocation>(),
       views: [],
       themes: [],
       imports: [],
@@ -97,6 +101,7 @@ export function compile(
     ast: parsed.ast,
     cst: parsed.cst,
     source,
+    locations: resolved.locations,
     views: resolved.views,
     themes: resolved.themes,
     imports: resolved.imports,

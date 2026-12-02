@@ -127,6 +127,37 @@ void test("the current base revision is accepted", () => {
   assert.equal(result.status, "applied");
 });
 
+void test("removing a relationship removes the annotations it carried", () => {
+  const document = baseDocument(
+    'graph {\n  a: service "A"\n  b: service "B"\n  r = a -> b: "calls" @note("edge")\n}\n',
+  );
+
+  assert.equal(document.annotations?.length, 1);
+
+  const result = apply(document, [{ op: "removeRelationship", id: "r" }]);
+
+  assert.equal(result.status, "applied");
+
+  assert.equal(result.document.annotations, undefined);
+});
+
+void test("removing an element removes annotations of cascaded relationships", () => {
+  const document = baseDocument(
+    'graph {\n  a: service "A" @note("a")\n  b: service "B" @note("b")\n  r = a -> b: "calls" @note("edge")\n}\n',
+  );
+
+  assert.equal(document.annotations?.length, 3);
+
+  const result = apply(document, [{ op: "removeElement", id: "a" }]);
+
+  assert.equal(result.status, "applied");
+
+  assert.deepEqual(
+    result.document.annotations?.map((annotation) => annotation.body?.value),
+    ["b"],
+  );
+});
+
 void test("annotations target existing elements", () => {
   const document = baseDocument();
 

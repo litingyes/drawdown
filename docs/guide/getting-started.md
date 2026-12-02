@@ -55,6 +55,7 @@ The repository already includes the rendered result: see [order-system.svg](http
 | `pnpm exec drawdown check <file>`              | Validate only, no output                                          |
 | `pnpm exec drawdown fmt <file> --write`        | Format the source                                                 |
 | `pnpm exec drawdown ir <file>`                 | Output the Typed IR                                               |
+| `pnpm exec drawdown apply <file> --ops <ops>`  | Apply semantic operations and project them back to text           |
 | `pnpm exec drawdown schema`                    | Output the machine-readable Capability Manifest (for AI / agents) |
 
 ## Development
@@ -69,4 +70,5 @@ pnpm typecheck   # tsc --noEmit, as a cross-check for tsrs
 
 - [Documentation guide](/guide/): the full design corpus and its reading order
 - [V1 grammar spec](/spec/grammar)
+- [V1.1 text projection spec](/spec/text-projection)
 - [Roadmap](/roadmap)

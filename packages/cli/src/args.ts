@@ -5,7 +5,14 @@ export interface ParsedArgs {
   readonly errors: readonly string[];
 }
 
-const VALUE_FLAGS = new Set(["-o", "--out", "--theme", "--document-id"]);
+const VALUE_FLAGS = new Set([
+  "-o",
+  "--out",
+  "--theme",
+  "--document-id",
+  "--ops",
+  "--base-revision",
+]);
 
 export function parseArgs(argv: readonly string[]) {
   const positionals: string[] = [];

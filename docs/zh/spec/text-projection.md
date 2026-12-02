@@ -1,0 +1,215 @@
+# 文本投影 · V1.1 规范
+
+- 版本：0.1
+- 状态：Accepted（结构操作已实现）
+- 对应 RFC：[0007 扩展与 AI 协议](../rfc/0007-extensions-ai.md)
+- 语法层：[V1.1 语法树](syntax-tree.md)
+- 语法：[V1 语法规范](grammar.md)
+
+文本投影是「语义文档 → `.draw` 源码」的桥。它接收一组[语义操作](../rfc/0007-extensions-ai.md#_2-ai-原生协议)，先把操作应用到模型，再只写语义发生变化的语句。语义文档始终是唯一事实来源，文本是它的投影。
+
+本文定义 V1.1 的投影契约，由 `packages/patch` 实现，并通过 `drawdown apply` 暴露。
+
+## 1. 保证
+
+对每一组受支持的操作：
+
+1. **语义等价。** 投影后的文本重新编译，得到的语义文档与「直接把操作应用到原文档」的结果一致（经过 §6 与 §7 的归一化）。
+2. **局部编辑。** 未修改区域逐字节不变。单对象元素更新只在目标语句内部产生一次替换；匿名关系更新还可能给后续兄弟关系补 id（§7.2）。新增只在目标作用域锚点插入；删除只触碰目标语句以及操作语义上必须连带删除的语句。
+3. **原子失败。** `conflict`、`invalid`、`unsupported`、`unverified` 都返回原文且没有编辑。失败的投影不会留下半写状态。
+4. **自验证。** 投影器会重新编译自己的输出并比较文档 revision，通过后才返回 `applied`。
+
+这些保证由测试兑现：测试会用 `edits` 重建文本并比较 revision，而不是相信写入器。
+
+## 2. Source Map
+
+投影需要知道「对象由哪条语句声明」。因此 `compile()` 在 AST / CST 之外返回 source map：
+
+```ts
+compile(source) → {
+  state,
+  ast,
+  cst,
+  source,
+  locations: ReadonlyMap<Id, SourceLocation>,
+  views,
+  themes,
+  imports,
+}
+
+interface SourceLocation {
+  id: Id;
+  kind: "element" | "relationship";
+  declarationKind: "node" | "group" | "edge" | "chain" | "implicit";
+  statementSpan?: SourceSpan; // 不含 leading trivia
+  span: SourceSpan; // 声明；隐式元素为首次引用
+  scope: readonly string[];
+  alias: string;
+  explicitId?: string;
+  parentId?: Id;
+  chain?: { linkIndex: number; linkCount: number };
+  anonymous?: { base: string; index: number };
+}
+```
+
+- 元素（含端点隐式创建的节点）都有位置。
+- 命名边、匿名边、chain 的每个 link 也都有关系位置。
+- `anonymous` 记录 `~e:<from>-><to>[#n]` 的位置基与序号。
+- 没有 `statementSpan` 的位置是隐式元素，没有语句可改。
+
+## 3. 管线
+
+```txt
+text + operations
+  → compile(text)                         必须 valid
+  → applyOperations(document, operations) conflict / invalid 原样返回
+  → diff(before, after)
+  → 为新增元素规划 alias 与作用域
+  → 归一化目标文档
+  → diff(before, normalized)
+  → 校验 diff 是否能写成文本
+  → 生成 TextEdit 列表
+  → 重新编译 patch 后文本
+  → 比较 revision
+  → applied / conflict / invalid / unsupported / unverified
+```
+
+## 4. 编辑模型
+
+```ts
+interface TextEdit {
+  start: number; // 原文本中的 UTF-16 偏移
+  end: number;
+  newText: string;
+}
+```
+
+- 编辑按 start 升序、互不重叠。
+- 更新替换语句 token 范围，保留语句前的 leading trivia（缩进与注释）。
+- 删除从首 token 的 leading trivia 起点开始，并包含紧随其后的 `;`。
+- 插入发生在 `}` 的 leading trivia 起点之前，因此 `}` 原有的空格/换行保持不变；空块和单行块会补齐换行。
+- 新增行使用源文件探测到的换行符；插入缩进使用 formatter 的两空格。
+
+## 5. 操作支持矩阵
+
+| 操作                 | V1.1 | 说明                                                             |
+| -------------------- | ---- | ---------------------------------------------------------------- |
+| `addElement`         | ✅   | node；`graph:group` 可建空组或有内容组；父级必须是 group 或 null |
+| `updateElement`      | ✅   | type、name、traits、properties；group 仅支持 name                |
+| `removeElement`      | ✅   | 声明及级联关系；子树可整体删除；隐式元素无需删除声明             |
+| `addRelationship`    | ✅   | 三种内置边类型；写成匿名边 + 显式 `id`                           |
+| `updateRelationship` | ✅   | 仅独立 edge；directed ↔ bidirectional；角色顺序必须可表达        |
+| `removeRelationship` | ✅   | 独立 edge；chain 仅在全部 link 都删除时删除整条语句              |
+| `transaction`        | ✅   | 顺序执行、整体原子                                               |
+| `moveElement`        | ❌   | 需要重写端点引用                                                 |
+| `annotate`           | ❌   | 需要对齐 annotation id 与顺序                                    |
+
+明确拒绝的投影：
+
+- `description` 变更（DSL 没有 description 语法）；
+- group 的 traits、properties，以及进出 `graph:group` 的类型变更；
+- 顶层保留属性 `id`、非法属性键、非有限数字；
+- 内置操作符无法表达的关系 end 角色/顺序；
+- 自定义关系类型；
+- 更新或部分删除 chain 成员；
+- `force` 删除导致存活子元素被上提；
+- 更新隐式元素（没有声明）；
+- 新增 group 的显式 id 无法由 alias 路径复现。
+
+## 6. 身份与归一化
+
+投影会归一化操作结果，使文本可以精确复现：
+
+- **Name。** 没有 name 的新元素使用生成的 alias 作为 name，因为声明一定会产生 name。
+- **Type / Trait。** 统一规范化为 `graph:service`，写回时转成源码语法（`graph:service` → `service`，`cloud:aws.lambda` → `cloud.aws.lambda`）。
+- **显式 id。** 当对象 id 与作用域限定 alias 不同时写入 `id:`；更新语句时保留原有显式 `id:`。
+- **新增关系。** 一律写成匿名边 + 显式 `id`，避免引入新的关系符号 alias 改变既有引用的解析。
+- **空 annotations。** 空列表省略，与编译器产物保持一致。
+- **Group id。** group 没有属性块，因此新增 group 只能持久化等于「作用域限定 alias」的 id。
+
+新增元素的 alias 规划顺序：
+
+1. 合法且未被占用的显式 id；
+2. name 的 slug；
+3. `element`。
+
+alias 会避开目标作用域已有符号、保留字，以及文档中所有单段端点名。最后一条避免新 alias 改变既有未限定引用的解析。
+
+## 7. 两个语义归一化
+
+### 7.1 隐式元素回收
+
+文本无法声明一条语句都没提到的隐式元素。如果操作删除了最后一个引用它的关系，操作结果里可能仍保留它。投影会删除不再被关系、父级或 annotation 引用的隐式元素，使目标文档与文本可表达的形状一致。
+
+### 7.2 匿名关系 id 稳定
+
+匿名关系 id 是位置产物：`~e:a->b`、`~e:a->b#1`。删除或改写一个消耗计数的关系会让同基后续关系重新编号。投影因此：
+
+1. 记录每个被删除或被改写匿名关系的 `(base, index)`；
+2. 对每个 base 取最小受影响 index；
+3. 给 after 中同 base、index 更大的存活匿名关系补显式 `id:`，保持原 id。
+
+更新匿名边时一律写入显式 id。若需要稳定化的是 chain link，则无法在不拆分 chain 的情况下补 id，返回 `unsupported`。
+
+## 8. 失败模型
+
+| 状态          | 原因                                         | 文本       |
+| ------------- | -------------------------------------------- | ---------- |
+| `applied`     | 编辑生成且重编译 revision 一致               | 投影后文本 |
+| `conflict`    | `baseRevision` 与当前文档不符                | 原文       |
+| `invalid`     | 源文档不 valid、操作无效，或投影文本无法编译 | 原文       |
+| `unsupported` | 操作合法但结果没有文本表示                   | 原文       |
+| `unverified`  | 编辑重叠，或重编译 revision 与目标不符       | 原文       |
+
+稳定诊断码：
+
+- `E_PATCH_UNSUPPORTED`
+- `E_PATCH_UNVERIFIED`
+
+`E_REVISION_CONFLICT`、`E_INVALID_OPERATION` 以及编译诊断沿用原码。
+
+## 9. API 与 CLI
+
+```ts
+const result = applyOperationsToText(source, operations, {
+  baseRevision,
+  strict: true,
+});
+
+if (result.status === "applied") {
+  writeFileSync(path, result.text);
+}
+```
+
+`applyOperationsToText` 接受 `SourceFile` 或字符串，返回 `{ status, text, edits, document, revision, diagnostics }`。
+
+```bash
+drawdown apply <file> --ops <file|inline-json> \
+  [--base-revision <hash>] [--write] [--json] [--strict]
+```
+
+- `--ops` 接受数组或 `{ operations, baseRevision }`。
+- 不带 `--write` 时把投影文本打到 stdout。
+- `--json` 输出 `{ status, revision, text, edits, diagnostics }`。
+- 退出码：`applied` 为 0，其他投影状态为 1，用法错误为 2。
+
+第一次调用可以省略 `baseRevision`，把返回的 `revision` 传给下一次调用。
+
+## 10. 验证与测试
+
+实现覆盖：
+
+- source map：元素、隐式节点、命名/匿名边、chain link；
+- 每个受支持操作各一个成功用例，以及级联删除；
+- 属性测试：用 `edits` 重建文本、证明未修改字节不变、比较重编译 revision 与归一化操作结果；
+- 每类 unsupported 的原子失败；
+- CRLF、注释、分号、单行图、确定性输出；
+- CLI：打印、`--write`、`--json`、内联操作、非法输入、冲突。
+
+## 11. 限制与后续
+
+- 被替换语句内部的注释不保留；语句前的注释保留。
+- 被替换语句会按 formatter 规范重新渲染，因此即使只改了 name，裸词属性值也会被加上引号。
+- 插入语句统一使用两空格缩进，即使源文件使用其他缩进风格。
+- `moveElement`、`annotate`、chain link 改写是下一步；分别需要端点引用重写与 annotation id/顺序对齐。
+- 文本投影不是增量编译：它仍然全量重编译来验证结果。

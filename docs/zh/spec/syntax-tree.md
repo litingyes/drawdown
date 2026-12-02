@@ -135,15 +135,15 @@ graph {
 - `CstNode.span` 是 token 范围：首 token start 到末 token end，不包含首 token 的 leading trivia。
 - 写在语句前的注释属于该语句首 token；它位于语句节点的叶子内，但在 `span.start` 之外。
 - 文件尾的注释与空白属于 EOF token，因此属于 `document` 节点。
-- 未来的文本编辑应从首 token 的 trivia 起点删除一条语句；CST 提供了计算所需的信息，但本步还没有 Patch API。
+- 文本投影正是这样计算的：删除语句时从首 token 的 leading trivia 起点开始，语句前的缩进与注释随之删除。见[文本投影规范](text-projection.md)。
 
 ## 8. 与 AST、IR 的关系
 
 - AST 仍是符号解析与校验的输入；CST 不改变诊断、IR 或渲染结果。
 - Formatter 仍产出规范化文本，不利用 CST 保留排版。
-- 下一个里程碑是语义操作的文本投影：用 CST 定位目标语句，只替换该语句，保留未修改字节与注释，然后重新编译并比对 IR。
+- 下一层建立在这棵树之上：[文本投影规范](text-projection.md)借助编译器 source map 与 CST，只替换目标语句、保留未修改字节与注释，再重新编译并比对 IR。
 
-文本投影**不属于**本规范。
+文本投影**不属于**本规范；本文止于语法保真。
 
 ## 9. 测试
 

@@ -55,6 +55,7 @@ pnpm exec drawdown build examples/order-system.draw --out examples/out/order-sys
 | `pnpm exec drawdown check <file>`              | 只校验，不输出                             |
 | `pnpm exec drawdown fmt <file> --write`        | 格式化源码                                 |
 | `pnpm exec drawdown ir <file>`                 | 输出 Typed IR                              |
+| `pnpm exec drawdown apply <file> --ops <ops>`  | 应用语义操作并投影回文本                   |
 | `pnpm exec drawdown schema`                    | 输出机器可读的能力清单（给 AI / Agent 用） |
 
 ## 开发
@@ -69,4 +70,5 @@ pnpm typecheck   # tsc --noEmit，作为 tsrs 的对照
 
 - [文档导读](/zh/guide/)：设计语料的全貌与阅读顺序
 - [V1 语法规范](/zh/spec/grammar)
+- [V1.1 文本投影规范](/zh/spec/text-projection)
 - [路线图](/zh/roadmap)

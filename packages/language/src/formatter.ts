@@ -134,6 +134,10 @@ function formatEdge(statement: EdgeDeclaration, depth: number) {
 
   if (statement.label !== undefined) head += `: ${quote(statement.label)}`;
 
+  if (statement.traits.length > 0) {
+    head += ` with ${statement.traits.join(", ")}`;
+  }
+
   for (const meta of statement.metadata) head += ` ${formatMeta(meta)}`;
 
   if (statement.properties && statement.properties.entries.length > 0) {
@@ -143,7 +147,8 @@ function formatEdge(statement: EdgeDeclaration, depth: number) {
   return [head];
 }
 
-function formatStatement(statement: Statement, depth: number): string[] {
+/** Format one statement at `depth`, one string per line, without a trailing newline. */
+export function formatStatement(statement: Statement, depth: number): string[] {
   const comments = formatComments(statement.leadingComments, depth);
 
   switch (statement.kind) {

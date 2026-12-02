@@ -242,5 +242,5 @@ export function emptyDocument(documentId: Id = DEFAULT_DOCUMENT_ID) {
         relationships: {},
       },
     },
-  };
+  } satisfies SemanticDocument;
 }

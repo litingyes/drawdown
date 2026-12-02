@@ -1,0 +1,16 @@
+{
+  "name": "@drawdown/patch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@drawdown/compiler": "workspace:*",
+    "@drawdown/core": "workspace:*",
+    "@drawdown/language": "workspace:*",
+    "@drawdown/operations": "workspace:*",
+    "@drawdown/schema": "workspace:*"
+  }
+}

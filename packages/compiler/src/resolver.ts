@@ -9,20 +9,16 @@ import {
   type Annotation,
   type Diagnostic,
   type DraftElement,
-  type DraftReference,
-  type DraftRelationship,
   type Id,
   type SourceSpan,
   type Value,
 } from "@drawdown/core";
 import {
   type EdgeDeclaration,
-  type EdgeOperator,
   type GraphDeclaration,
   type GroupDeclaration,
   type MetaClause,
   type NodeDeclaration,
-  type PropertyBlock,
   type QualifiedName,
   type Statement,
   type ViewDeclaration,
@@ -38,6 +34,9 @@ import {
   resolvedReference,
   unresolvedReference,
 } from "./draft.ts";
+import { operatorType, resolveEdges } from "./edges.ts";
+import { propertyRecord } from "./properties.ts";
+import { createSourceMapBuilder, type SourceLocation } from "./source-map.ts";
 import { qualify, Scope, type EdgeSite, type SymbolEntry } from "./symbols.ts";
 
 export interface ViewSpec {
@@ -60,6 +59,7 @@ export interface ResolveResult {
   readonly imports: readonly string[];
   readonly diagnostics: readonly Diagnostic[];
   readonly entries: readonly SymbolEntry[];
+  readonly locations: ReadonlyMap<Id, SourceLocation>;
 }
 
 const DIRECTIONS = new Set(["right", "left", "up", "down"]);
@@ -74,6 +74,7 @@ class Resolver {
   private readonly diagnostics: Diagnostic[] = [];
   private readonly root = new Scope([], null);
   private readonly entries: SymbolEntry[] = [];
+  private readonly sourceMap = createSourceMapBuilder();
   private readonly edges: EdgeSite[] = [];
   private readonly views: ViewSpec[] = [];
   private readonly themes: string[] = [];
@@ -93,7 +94,17 @@ class Resolver {
   run(graph: GraphDeclaration) {
     this.declareStatements(graph.body, this.root, undefined);
 
-    const relationships = this.processEdges();
+    const relationships = resolveEdges({
+      edges: this.edges,
+      ignored: this.ignored,
+      resolveEndpoint: (name, scope) => this.resolveEndpoint(name, scope),
+      report: (severity, code, message, span) =>
+        this.report(severity, code, message, span),
+      claimAnonymousId: (id, span) => this.claimAnonymousId(id, span),
+      traitOf: (raw, span) => this.traitOf(raw, span),
+      recordRelationship: (input) => this.sourceMap.recordRelationship(input),
+    });
+
     const elements = this.buildElements();
 
     const draft = createDraftDocument(
@@ -110,6 +121,7 @@ class Resolver {
       imports: this.imports,
       diagnostics: this.diagnostics,
       entries: this.entries,
+      locations: this.sourceMap.build(this.entries, this.ignored),
     };
   }
 
@@ -203,6 +215,7 @@ class Resolver {
       qualifiedName: qualify(scope, statement.alias),
       id,
       kind: "element",
+      ...(explicit.id === undefined ? {} : { explicitId: explicit.id }),
       declaration: statement,
       span: statement.span,
       order: this.nextOrder++,
@@ -271,11 +284,14 @@ class Resolver {
       qualifiedName: qualify(scope, alias),
       id: explicit.id ?? qualify(scope, alias),
       kind: "relationship",
+      ...(explicit.id === undefined ? {} : { explicitId: explicit.id }),
       declaration: statement,
       span: statement.span,
       order: this.nextOrder++,
       typeRef: operatorType(statement.operator),
-      traits: [],
+      traits: statement.traits.map((trait) =>
+        this.traitOf(trait, statement.span),
+      ),
       properties: explicit.rest,
       metadata: statement.metadata,
       ...(parent === undefined ? {} : { parent }),
@@ -355,94 +371,6 @@ class Resolver {
     });
   }
 
-  private processEdges() {
-    const relationships: Record<Id, DraftRelationship> = {};
-    const anonymousCounts = new Map<string, number>();
-
-    const push = (relationship: DraftRelationship, span: SourceSpan) => {
-      if (relationships[relationship.id]) {
-        this.report(
-          "error",
-          DIAGNOSTIC_CODES.duplicateId,
-          `duplicate relationship id \`${relationship.id}\``,
-          span,
-        );
-
-        return;
-      }
-
-      relationships[relationship.id] = relationship;
-    };
-
-    for (const site of this.edges) {
-      const statement = site.statement;
-
-      if (statement.kind === "edge") {
-        const symbol = statement.alias
-          ? site.scope.symbols.get(statement.alias)
-          : undefined;
-
-        if (statement.alias && (!symbol || symbol.kind !== "relationship")) {
-          continue;
-        }
-
-        if (symbol && this.ignored.has(symbol)) continue;
-
-        const source = this.resolveEndpoint(statement.from, site.scope);
-        const target = this.resolveEndpoint(statement.to, site.scope);
-        const properties = propertyRecord(statement.properties);
-        const explicit = extractExplicitId(properties);
-        let id: string;
-
-        if (symbol) {
-          id = symbol.id;
-        } else if (explicit.id) {
-          id = explicit.id;
-
-          if (!this.claimAnonymousId(id, statement.span)) continue;
-        } else {
-          id = this.anonymousId(source.id, target.id, anonymousCounts);
-        }
-
-        push(
-          {
-            kind: "relationship",
-            id,
-            type: operatorType(statement.operator),
-            ...(statement.label === undefined ? {} : { name: statement.label }),
-            traits: [],
-            properties: explicit.rest,
-            ends: relationshipEnds(statement.operator, source.ref, target.ref),
-          },
-          statement.span,
-        );
-      } else {
-        let previous = this.resolveEndpoint(statement.from, site.scope);
-
-        for (const link of statement.links) {
-          const target = this.resolveEndpoint(link.to, site.scope);
-          const id = this.anonymousId(previous.id, target.id, anonymousCounts);
-
-          push(
-            {
-              kind: "relationship",
-              id,
-              type: operatorType(link.operator),
-              traits: [],
-              properties: {},
-              ends: relationshipEnds(link.operator, previous.ref, target.ref),
-            },
-            link.span,
-          );
-
-          previous = target;
-        }
-      }
-    }
-
-    return relationships;
-  }
-
   private claimAnonymousId(id: string, span: SourceSpan) {
     if (this.claimedIds.has(id)) {
       this.report(
@@ -458,19 +386,6 @@ class Resolver {
     this.claimedIds.set(id, { span, label: "a relationship" });
 
     return true;
-  }
-
-  private anonymousId(
-    sourceId: string,
-    targetId: string,
-    counts: Map<string, number>,
-  ) {
-    const base = `~e:${sourceId}->${targetId}`;
-    const count = counts.get(base) ?? 0;
-
-    counts.set(base, count + 1);
-
-    return count === 0 ? base : `${base}#${count}`;
   }
 
   private resolveEndpoint(name: QualifiedName, scope: Scope) {
@@ -662,50 +577,4 @@ class Resolver {
     else if (severity === "warning") this.diagnostics.push(warning(base));
     else this.diagnostics.push(info(base));
   }
-}
-
-function propertyRecord(block: PropertyBlock | undefined) {
-  const result: Record<string, Value> = {};
-
-  if (!block) return result;
-
-  for (const entry of block.entries) result[entry.key] = entry.value;
-
-  return result;
-}
-
-const OPERATOR_TYPES: Record<EdgeOperator, string> = {
-  "->": "graph:directed-edge",
-  "<-": "graph:directed-edge",
-  "<->": "graph:bidirectional-edge",
-  "--": "graph:undirected-edge",
-};
-
-function operatorType(operator: EdgeOperator) {
-  return OPERATOR_TYPES[operator];
-}
-
-function relationshipEnds(
-  operator: EdgeOperator,
-  source: DraftReference,
-  target: DraftReference,
-) {
-  if (operator === "--") {
-    return [
-      { role: "end", ref: source },
-      { role: "end", ref: target },
-    ];
-  }
-
-  if (operator === "<-") {
-    return [
-      { role: "source", ref: target },
-      { role: "target", ref: source },
-    ];
-  }
-
-  return [
-    { role: "source", ref: source },
-    { role: "target", ref: target },
-  ];
 }

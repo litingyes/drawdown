@@ -153,14 +153,15 @@ applyOperations(document, operations, { baseRevision })
 
 ### 2.5 文本投影（V1.1）
 
-语义操作成功后，如何更新 `.draw` 文本：
+语义操作成功后，`.draw` 文本由投影层更新，而不是整篇重写：
 
-1. 用 CST 定位目标对象语句的 span。
-2. 只替换该语句；新增语句插入到作用域锚点。
-3. 保留未修改区域的原始字节与注释。
-4. 需要跨会话稳定的对象，把 `id: "…"` 持久化进文本。
+1. `compile()` 暴露「对象 id → 声明语句」的 source map。
+2. 投影层把操作结果与当前文档做语义 diff。
+3. 只替换受影响的语句，在目标作用域锚点插入新声明，删除操作删除的语句。
+4. 未修改字节与 leading comments 保留；身份无法由 alias 推导时持久化显式 `id:`。
+5. 重编译 patch 后文本并比较文档 revision，通过后才返回成功。
 
-第 1 步依赖的无损 CST 已在 V1.1 实现；文本投影本身仍未实现，CLI 的 `ir` 输出是只读的。这是「AI 直接改文本」与「AI 改模型再落文本」之间最后一段路。
+V1.1 对结构操作（`addElement`、`updateElement`、`removeElement`、`addRelationship`、`updateRelationship`、`removeRelationship`、transaction）实现该层；`moveElement`、`annotate` 与 chain link 改写仍推迟。CLI `drawdown apply` 暴露该能力。完整契约见[文本投影规范](../spec/text-projection.md)。
 
 ### 2.6 MCP 表面（设计）
 
@@ -234,22 +235,22 @@ interface ViewState {
 
 ## 5. 决策记录
 
-| ID    | 决策                                                                                       | 状态                       |
-| ----- | ------------------------------------------------------------------------------------------ | -------------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed                   |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed                   |
-| E-003 | 类型命名空间 `prefix:name`，内置 `core` / `graph`，冲突为注册错误                          | Accepted（内置部分已实现） |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数、不动态 import 扩展                               | Accepted                   |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted（已实现）         |
-| E-006 | 清单版本 `apiVersion` + `engines`；不兼容扩展跳过并诊断                                    | Proposed                   |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted（内存操作已实现） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化返回、不半写                                   | Accepted（已实现）         |
-| E-009 | AI 发现通过 `drawdown schema --json` 与 MCP 工具                                           | Accepted（CLI 清单已实现） |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed                   |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed                   |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 输出净化                                   | Proposed                   |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed                   |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted                   |
+| ID    | 决策                                                                                       | 状态                                      |
+| ----- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed                                  |
+| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed                                  |
+| E-003 | 类型命名空间 `prefix:name`，内置 `core` / `graph`，冲突为注册错误                          | Accepted（内置部分已实现）                |
+| E-004 | 能力注册表由宿主注入，编译核心保持纯函数、不动态 import 扩展                               | Accepted                                  |
+| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted（已实现）                        |
+| E-006 | 清单版本 `apiVersion` + `engines`；不兼容扩展跳过并诊断                                    | Proposed                                  |
+| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted（内存操作 + 结构文本投影已实现） |
+| E-008 | Revision 内容哈希 + baseRevision，冲突结构化返回、不半写                                   | Accepted（已实现）                        |
+| E-009 | AI 发现通过 `drawdown schema --json` 与 MCP 工具                                           | Accepted（CLI 清单已实现）                |
+| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed                                  |
+| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed                                  |
+| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 输出净化                                   | Proposed                                  |
+| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed                                  |
+| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted                                  |
 
 ## 6. 开放问题
 
@@ -265,18 +266,18 @@ interface ViewState {
 | 阶段         | 内容                                                            |
 | ------------ | --------------------------------------------------------------- |
 | V1（已完成） | 内置类型/能力、语义操作、Revision、`schema --json`、`ir --json` |
-| V1.1         | CST 文本 Patch、操作 dry-run、扩展清单加载（声明式）            |
+| V1.1         | CST 文本投影（结构操作）、操作 dry-run、扩展清单加载（声明式）  |
 | V2           | Shape/Theme 扩展、ELK 适配器、MCP server、LSP                   |
 | V3           | 交互运行时、ViewState、撤销重做、协作                           |
 
 ## 8. V1 实现状态
 
-| 项目                       | 状态                               |
-| -------------------------- | ---------------------------------- |
-| 语义操作 + Revision + 冲突 | 已实现（`packages/operations`）    |
-| 能力清单                   | 已实现（`drawdown schema --json`） |
-| 扩展清单与加载             | Deferred                           |
-| 无损 CST                   | 已实现（`packages/language`）      |
-| 文本投影                   | Deferred                           |
-| MCP / LSP                  | Deferred                           |
-| ViewState / 交互运行时     | Deferred                           |
+| 项目                       | 状态                                                         |
+| -------------------------- | ------------------------------------------------------------ |
+| 语义操作 + Revision + 冲突 | 已实现（`packages/operations`）                              |
+| 能力清单                   | 已实现（`drawdown schema --json`）                           |
+| 扩展清单与加载             | Deferred                                                     |
+| 无损 CST                   | 已实现（`packages/language`）                                |
+| 文本投影                   | 结构操作已实现（`packages/patch`）；move/annotate/chain 推迟 |
+| MCP / LSP                  | Deferred                                                     |
+| ViewState / 交互运行时     | Deferred                                                     |

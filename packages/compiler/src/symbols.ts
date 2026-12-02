@@ -27,6 +27,7 @@ export interface SymbolEntry {
   readonly qualifiedName: string;
   readonly id: Id;
   readonly kind: "element" | "relationship";
+  readonly explicitId?: string;
   readonly declaration:
     | NodeDeclaration
     | GroupDeclaration

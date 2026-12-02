@@ -135,15 +135,13 @@ A statement that fails before producing an AST statement may not get a statement
 - `CstNode.span` is the token extent: first token start to last token end. It excludes the first token's leading trivia.
 - A comment written before a statement belongs to the first token of that statement. It is inside the statement node's leaves, but outside its `span.start`.
 - Comments and whitespace at the end of the file belong to the EOF token and therefore to the `document` node.
-- A future text edit should remove a statement from the first token's leading-trivia start; the CST supplies everything needed for that calculation, but no patch API exists yet.
+- Text projection uses exactly this calculation: a statement is removed from the first token's leading-trivia start, so the indentation and comments before it are removed with it. See the [text projection specification](text-projection.md).
 
 ## 8. Relationship to AST and IR
 
 - The AST remains the input of symbol resolution and validation. The CST does not change diagnostics, IR or rendering.
 - The formatter still produces canonical output; it does not use the CST to preserve layout.
-- The next milestone is the text projection of semantic operations: use the CST to find the target statement, replace only that statement, keep unmodified bytes and comments, then recompile and compare the IR.
-
-Text projection is **not** part of this specification.
+- The next layer builds on this tree: the [text projection specification](text-projection.md) uses a compiler source map and the CST to replace only the target statement, keep unmodified bytes and comments, then recompile and compare the IR. Text projection is **not** part of this specification; this document stops at syntax fidelity.
 
 ## 9. Testing
 

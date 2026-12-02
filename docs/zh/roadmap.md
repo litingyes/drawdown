@@ -4,7 +4,7 @@
 
 目标：验证「文本 → 语义 → 布局 → 视觉」整条链路。
 
-- [x] pnpm workspace + 9 个私有包
+- [x] pnpm workspace + 初始 9 个私有包
 - [x] Core IR、诊断、值模型
 - [x] Lexer / Parser / AST / Formatter
 - [x] Schema Registry（core / graph 词表）
@@ -21,7 +21,10 @@
 ## M1 · 语言与编译器硬化（V1.1）
 
 - [x] 无损 CST（保留全部 trivia 与 span）
-- [ ] 语义操作 → 文本 Patch（只改目标语句）
+- [ ] 语义操作 → 文本投影（只改目标语句）
+  - [x] 结构操作：add / update / remove element 与独立 relationship
+  - [ ] `moveElement` 与端点引用重写
+  - [ ] `annotate` 与 chain link 改写
 - [ ] 增量解析与增量编译（Lezer 评估）
 - [ ] JSON Schema 属性校验
 - [ ] 跨文件 import 与多模型

@@ -21,6 +21,8 @@ export const DIAGNOSTIC_CODES = {
   invalidRelationship: "E_INVALID_RELATIONSHIP",
   revisionConflict: "E_REVISION_CONFLICT",
   elementInUse: "E_ELEMENT_IN_USE",
+  patchUnsupported: "E_PATCH_UNSUPPORTED",
+  patchUnverified: "E_PATCH_UNVERIFIED",
   unresolvedDraft: "W_UNRESOLVED_REFERENCE",
   unknownType: "W_UNKNOWN_TYPE",
   unknownTrait: "W_UNKNOWN_TRAIT",

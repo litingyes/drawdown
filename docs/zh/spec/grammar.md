@@ -106,6 +106,7 @@ GroupDeclaration
 EdgeDeclaration = [ Alias , "=" ]
                   , Endpoint , EdgeOperator , Endpoint
                   , [ ":" , String ]
+                  , [ TraitClause ]
                   , { MetaClause }
                   , [ PropertyBlock ] ;
 
@@ -190,6 +191,7 @@ BareWord        = Identifier ;   (* 作为字符串值 *)
 - 命名关系：`read = api -> db: "read"`。
 - 链式表达式按文本顺序连接，方向逐链接解析；链式表达式不允许标签（`E_CHAIN_LABEL`）。
 - 命名关系不允许参与链式表达式。
+- Edge 声明接受与 Node 相同的 `with` TraitClause；chain 表达式不能携带 trait。
 
 ### 3.4 类型与 Trait
 
@@ -261,22 +263,22 @@ graph {
 - 2 空格缩进。
 - 每个语句一行；属性块多行。
 - 字符串使用双引号；裸词值统一加引号。
-- 类型、Label、Trait、metadata 顺序固定：`alias: type "Label" with a, b @meta { … }`。
+- 类型、Label、Trait、metadata 顺序固定：`alias: type "Label" with a, b @meta { … }`；edge 使用 `alias = a -> b: "Label" with a, b @meta { … }`。
 - 空块写作 `{}`。
 - 注释保留在语句前，逐行缩进。
 - 格式化必须幂等：`format(format(x)) === format(x)`。
 
 ## 6. V1 与设计稿的差距
 
-| 设计稿                         | V1                       |
-| ------------------------------ | ------------------------ |
-| 显式 `model { }` 块            | 隐式 model               |
-| 多模型 / 跨文件 import         | 仅解析 import            |
-| View 过滤、View-level grouping | 全部展示 + direction     |
-| Theme DSL 生效                 | 仅解析                   |
-| 参数化 Trait                   | 无参数 Trait             |
-| 通用表达式 / 宏                | 不支持                   |
-| 无损 CST / 文本 Patch          | CST 已实现，Patch 未实现 |
+| 设计稿                         | V1                                                       |
+| ------------------------------ | -------------------------------------------------------- |
+| 显式 `model { }` 块            | 隐式 model                                               |
+| 多模型 / 跨文件 import         | 仅解析 import                                            |
+| View 过滤、View-level grouping | 全部展示 + direction                                     |
+| Theme DSL 生效                 | 仅解析                                                   |
+| 参数化 Trait                   | 无参数 Trait                                             |
+| 通用表达式 / 宏                | 不支持                                                   |
+| 无损 CST / 文本投影            | CST 与结构文本投影已实现；move/annotate/chain 改写未实现 |
 
 ## 7. 兼容性
 

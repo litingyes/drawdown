@@ -19,6 +19,7 @@ The documents come from a design conversation on 2026-11-30 (six phases), and we
 | 7     | [0007 Extensions, AI protocol and interaction](../rfc/0007-extensions-ai.md) | How do third parties extend it? How does AI modify things locally and safely?      |
 | —     | [V1 grammar spec](../spec/grammar.md)                                        | Specification-level grammar, semantics and error recovery                          |
 | —     | [V1.1 syntax tree spec](../spec/syntax-tree.md)                              | How does the parser keep every byte, and what is the CST contract?                 |
+| —     | [V1.1 text projection spec](../spec/text-projection.md)                      | How do semantic operations become local text edits?                                |
 | —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                       |
 | —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                      |
 | —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                       |

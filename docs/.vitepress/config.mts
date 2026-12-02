@@ -90,6 +90,11 @@ const SECTIONS: readonly DocSection[] = [
         zh: "V1.1 语法树规范",
       },
       { link: "/spec/ir", en: "V1 IR specification", zh: "V1 IR 规范" },
+      {
+        link: "/spec/text-projection",
+        en: "V1.1 text projection specification",
+        zh: "V1.1 文本投影规范",
+      },
     ],
   },
 ];

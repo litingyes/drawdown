@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; the extension system and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text. The extension system and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -54,6 +54,10 @@ pnpm exec drawdown fmt examples/order-system.draw --write
 # inspect the Typed IR
 pnpm exec drawdown ir examples/order-system.draw
 
+# apply semantic operations to the model and print the projected text
+pnpm exec drawdown apply examples/order-system.draw \
+  --ops '[{"op":"updateElement","id":"customer","patch":{"name":"Buyer"}}]'
+
 # machine-readable capability manifest (for AI / agents)
 pnpm exec drawdown schema
 ```
@@ -88,17 +92,19 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 - `.draw` → parse → Typed IR → layout → SVG
 - lossless CST with a byte-exact round trip (`parse().cst`, `printCst`)
+- semantic operations → local text projection (`add` / `update` / `remove` + standalone edges), verified by recompiling
+- compiler source map from object id to declaring statement
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
 - four relationship operators, traits, types, properties, `@metadata` annotations
 - Draft / Strict validation modes, error recovery
 - View direction (right / left / up / down)
 - built-in themes and shapes, Scene Graph, accessibility attributes
 - semantic operations + Revision conflict detection (in-memory)
-- CLI: `build` / `check` / `fmt` / `ir` / `schema`
+- CLI: `build` / `apply` / `check` / `fmt` / `ir` / `schema`
 
 ## What does not work yet
 
-- "change one object" text patches from semantic operations (V1.1)
+- `moveElement` / `annotate` / chain-link text projection
 - incremental compilation, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
@@ -119,6 +125,7 @@ packages/
   layout/     layout graph, deterministic layered engine, geometry
   renderer/   theme, Scene Graph, SVG backend
   operations/ semantic operations, Revision, conflicts
+  patch/      text projection, local edits, recompile verification
   cli/        build / check / fmt / ir / schema
 docs/         design corpus and the VitePress site (English entry: docs/guide/index.md)
 examples/     .draw samples, benchmark, golden SVG
@@ -139,6 +146,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [RFC 0007 · Extensions, AI Protocol and Interaction](docs/rfc/0007-extensions-ai.md)
 - [V1 Grammar Specification](docs/spec/grammar.md)
 - [V1.1 Syntax Tree Specification](docs/spec/syntax-tree.md)
+- [V1.1 Text Projection Specification](docs/spec/text-projection.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

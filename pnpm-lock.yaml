@@ -203,6 +203,9 @@ importers:
       '@drawdown/operations':
         specifier: workspace:*
         version: link:packages/operations
+      '@drawdown/patch':
+        specifier: workspace:*
+        version: link:packages/patch
       '@drawdown/renderer':
         specifier: workspace:*
         version: link:packages/renderer
@@ -248,6 +251,9 @@ importers:
       '@drawdown/operations':
         specifier: workspace:*
         version: link:../operations
+      '@drawdown/patch':
+        specifier: workspace:*
+        version: link:../patch
       '@drawdown/renderer':
         specifier: workspace:*
         version: link:../renderer
@@ -292,6 +298,24 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/patch:
+    dependencies:
+      '@drawdown/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@drawdown/core':
+        specifier: workspace:*
+        version: link:../core
+      '@drawdown/language':
+        specifier: workspace:*
+        version: link:../language
+      '@drawdown/operations':
+        specifier: workspace:*
+        version: link:../operations
+      '@drawdown/schema':
+        specifier: workspace:*
+        version: link:../schema
 
   packages/renderer:
     dependencies:

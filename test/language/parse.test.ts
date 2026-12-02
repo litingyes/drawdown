@@ -46,6 +46,26 @@ void test("an incomplete document still yields a graph and diagnostics", () => {
   );
 });
 
+void test("edge declarations accept trait clauses", () => {
+  const result = parseText(
+    'graph {\n  a -> b: "calls" with critical, externally-visible @note { weight: 2 }\n}\n',
+  );
+
+  assert.deepEqual(result.diagnostics, []);
+
+  const edge = result.ast.graph?.body[0];
+
+  assert.equal(edge?.kind, "edge");
+
+  if (edge?.kind === "edge") {
+    assert.deepEqual(edge.traits, ["critical", "externally-visible"]);
+
+    assert.equal(edge.label, "calls");
+
+    assert.equal(edge.metadata.length, 1);
+  }
+});
+
 void test("a chain cannot carry a label", () => {
   const result = parseText('graph {\n  a -> b -> c: "x"\n}\n');
 
