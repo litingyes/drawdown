@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text. The extension system and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, and incremental sessions assemble structural edits locally. The extension system and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -93,7 +93,8 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 - `.draw` → parse → Typed IR → layout → SVG
 - lossless CST with a byte-exact round trip (`parse().cst`, `printCst`)
 - semantic operations → local text projection (`add` / `update` / `remove` / move / annotate / chain rewrite), verified by recompiling
-- incremental sessions: `IncrementalParser` reuses statement windows; `CompilerSession` supports `cached` / `patched` / `full` modes with a safe full-compile fallback
+- incremental sessions: `IncrementalParser` reuses statement windows; `CompilerSession` supports `cached` / `patched` / `assembled` / `full`, with a safe full-compile fallback
+- session-level resolution graph: structural edits reuse clean endpoint resolutions (lookup probes + implicit-creator closure), and `session.graph` answers `dependenciesOf` / `dependentsOf` / `scopeOf`
 - compiler source map from object id to declaring statement, and from every endpoint to the object it resolved to
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
 - four relationship operators, traits, types, properties, `@metadata` annotations
@@ -105,7 +106,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 ## What does not work yet
 
-- incremental lexing, dirty dependency-graph assembly, LSP, MCP server
+- incremental lexing, view-level dirty projection, incremental layout, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
 - View filtering, view-level grouping, cross-file import
@@ -120,7 +121,7 @@ packages/
   core/       Typed IR, diagnostics, values, source locations
   language/   lexer, parser, AST, CST, formatter, incremental parser session
   schema/     vocabulary, type/capability registry, manifest
-  compiler/   symbol table, resolution, Draft, validation, pipeline, compiler session
+  compiler/   symbol table, resolution, Draft, validation, pipeline, session, resolution graph
   view/       model → view projection
   layout/     layout graph, deterministic layered engine, geometry
   renderer/   theme, Scene Graph, SVG backend
@@ -148,6 +149,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.1 Syntax Tree Specification](docs/spec/syntax-tree.md)
 - [V1.1 Text Projection Specification](docs/spec/text-projection.md)
 - [V1.1 Incremental Parsing and Compilation Specification](docs/spec/incremental.md)
+- [V1.1 Semantic Dependency Graph Specification](docs/spec/dependency-graph.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

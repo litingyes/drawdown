@@ -23,6 +23,8 @@ import {
   type CompileOptions,
   type CompileResult,
 } from "../pipeline.ts";
+import { planAssembly } from "./plan.ts";
+import { createSemanticGraph, type SemanticGraph } from "../graph/query.ts";
 import { sessionMapping } from "./mapping.ts";
 import { patchSession } from "./patch.ts";
 import {
@@ -31,12 +33,13 @@ import {
   type UnitSnapshot,
 } from "./syntax.ts";
 
-export type CompileMode = "cached" | "patched" | "full";
+export type CompileMode = "cached" | "patched" | "assembled" | "full";
 
 export interface CompileSessionStats {
   readonly mode: CompileMode;
   readonly reusedStatements: number;
   readonly patchedStatements: number;
+  readonly assembledStatements: number;
   readonly syntax: IncrementalParseStats;
 }
 
@@ -63,6 +66,7 @@ export class CompilerSession {
   private readonly registry: CapabilityRegistry;
   private snapshot: SessionSnapshot;
   private current: CompileResult;
+  private graphIndex: SemanticGraph | undefined;
 
   constructor(text: string, options: CompileSessionOptions = {}) {
     const strict = options.strict ?? false;
@@ -85,6 +89,7 @@ export class CompilerSession {
         this.parser.source,
         this.parser.result,
         this.compileOptions,
+        { track: true },
       ),
     );
 
@@ -99,17 +104,33 @@ export class CompilerSession {
     return this.current;
   }
 
+  get graph() {
+    this.graphIndex ??= createSemanticGraph(
+      this.snapshot.draft,
+      this.snapshot.locations,
+    );
+
+    return this.graphIndex;
+  }
+
   update(change: TextChange) {
     const parsedUpdate = this.parser.update(change);
     const parsed = this.parser.result;
     const source = this.parser.source;
-    const units = sessionSyntax.buildUnits(parsed.ast);
+
+    const units = sessionSyntax.buildUnits(
+      parsed.ast,
+      this.snapshot.units,
+      change,
+    );
+
     const topology = sessionSyntax.topologyOf(units);
     const cached = this.tryCached(parsed, source, change, units, topology);
 
     if (cached !== null) {
       this.snapshot = cached;
       this.current = toResult(cached);
+      this.graphIndex = undefined;
 
       return {
         ...this.current,
@@ -117,6 +138,7 @@ export class CompilerSession {
           mode: "cached",
           reusedStatements: units.size,
           patchedStatements: 0,
+          assembledStatements: 0,
           syntax: parsedUpdate.stats,
         },
       } satisfies CompileSessionUpdate;
@@ -137,6 +159,7 @@ export class CompilerSession {
     if (patched !== null) {
       this.snapshot = patched;
       this.current = toResult(patched);
+      this.graphIndex = undefined;
 
       return {
         ...this.current,
@@ -144,18 +167,49 @@ export class CompilerSession {
           mode: "patched",
           reusedStatements: units.size - changed.length,
           patchedStatements: changed.length,
+          assembledStatements: 0,
           syntax: parsedUpdate.stats,
         },
       } satisfies CompileSessionUpdate;
     }
 
+    const plan = planAssembly(this.snapshot, units, parsed);
+
+    if (plan !== null) {
+      const details = compileParsed(source, parsed, this.compileOptions, {
+        reuse: plan.reuse,
+        track: true,
+      });
+
+      if (details.resolvedDiagnostics.length === 0) {
+        const snapshot = createSnapshot(parsed, source, details, units);
+
+        this.snapshot = snapshot;
+        this.current = toResult(snapshot);
+        this.graphIndex = undefined;
+
+        return {
+          ...this.current,
+          stats: {
+            mode: "assembled",
+            reusedStatements: units.size - plan.assembledUnits.size,
+            patchedStatements: 0,
+            assembledStatements: plan.assembledUnits.size,
+            syntax: parsedUpdate.stats,
+          },
+        } satisfies CompileSessionUpdate;
+      }
+    }
+
     this.snapshot = createSnapshot(
       parsed,
       source,
-      compileParsed(source, parsed, this.compileOptions),
+      compileParsed(source, parsed, this.compileOptions, { track: true }),
+      units,
     );
 
     this.current = toResult(this.snapshot);
+    this.graphIndex = undefined;
 
     return {
       ...this.current,
@@ -163,6 +217,7 @@ export class CompilerSession {
         mode: "full",
         reusedStatements: 0,
         patchedStatements: 0,
+        assembledStatements: 0,
         syntax: parsedUpdate.stats,
       },
     } satisfies CompileSessionUpdate;
@@ -176,6 +231,7 @@ export class CompilerSession {
           mode: "cached",
           reusedStatements: this.snapshot.units.size,
           patchedStatements: 0,
+          assembledStatements: 0,
           syntax: {
             mode: "incremental",
             reusedStatements: this.snapshot.units.size,
@@ -261,6 +317,7 @@ export class CompilerSession {
       units,
       topology,
       ids: this.snapshot.ids,
+      sites: this.snapshot.sites,
     } satisfies SessionSnapshot;
   }
 }
@@ -269,9 +326,10 @@ function createSnapshot(
   parsed: ParseResult,
   source: SourceFile,
   details: CompileDetails,
+  units: ReadonlyMap<string, UnitSnapshot> = sessionSyntax.buildUnits(
+    parsed.ast,
+  ),
 ) {
-  const units = sessionSyntax.buildUnits(parsed.ast);
-
   return {
     parsed,
     source,
@@ -289,6 +347,7 @@ function createSnapshot(
     units,
     topology: sessionSyntax.topologyOf(units),
     ids: sessionSyntax.buildIdMaps(units, details.locations),
+    sites: sessionSyntax.sitesByUnit(details.graph, units),
   } satisfies SessionSnapshot;
 }
 

@@ -21,6 +21,7 @@ The documents come from a design conversation on 2026-11-30 (six phases), and we
 | —     | [V1.1 syntax tree spec](../spec/syntax-tree.md)                              | How does the parser keep every byte, and what is the CST contract?                 |
 | —     | [V1.1 text projection spec](../spec/text-projection.md)                      | How do semantic operations become local text edits?                                |
 | —     | [V1.1 incremental parsing and compilation spec](../spec/incremental.md)      | How do edits avoid full parses and recompiles while staying equivalent?            |
+| —     | [V1.1 semantic dependency graph spec](../spec/dependency-graph.md)           | How do structural edits reuse resolution while staying equal to a full compile?    |
 | —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                       |
 | —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                      |
 | —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                       |

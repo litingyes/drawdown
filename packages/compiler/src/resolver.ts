@@ -35,6 +35,11 @@ import {
   unresolvedReference,
 } from "./draft.ts";
 import { operatorType, resolveEdges } from "./edges.ts";
+import {
+  type RecordedSite,
+  type ResolutionGraph,
+  type SiteRecord,
+} from "./graph/types.ts";
 import { propertyRecord } from "./properties.ts";
 import {
   createSourceMapBuilder,
@@ -56,6 +61,11 @@ export interface ResolveOptions {
   readonly path?: string;
 }
 
+export interface ResolveContext {
+  readonly track?: boolean;
+  readonly reuse?: WeakMap<Statement, SiteRecord>;
+}
+
 export interface ResolveResult {
   readonly draft: ReturnType<typeof createDraftDocument>;
   readonly views: readonly ViewSpec[];
@@ -65,17 +75,24 @@ export interface ResolveResult {
   readonly entries: readonly SymbolEntry[];
   readonly locations: ReadonlyMap<Id, SourceLocation>;
   readonly references: readonly ReferenceLocation[];
+  readonly graph?: ResolutionGraph;
 }
 
 const DIRECTIONS = new Set(["right", "left", "up", "down"]);
 const VIEW_OPTIONS = new Set(["direction"]);
 
-export function resolveGraph(graph: GraphDeclaration, options: ResolveOptions) {
-  return new Resolver(options).run(graph);
+export function resolveGraph(
+  graph: GraphDeclaration,
+  options: ResolveOptions,
+  context: ResolveContext = {},
+) {
+  return new Resolver(options, context).run(graph);
 }
 
 class Resolver {
   private readonly options: ResolveOptions;
+  private readonly track: boolean;
+  private readonly reuse: WeakMap<Statement, SiteRecord> | undefined;
   private readonly diagnostics: Diagnostic[] = [];
   private readonly root = new Scope([], null);
   private readonly entries: SymbolEntry[] = [];
@@ -90,18 +107,22 @@ class Resolver {
     Id,
     { readonly span: SourceSpan; readonly label: string }
   >();
+  private sites: RecordedSite[] = [];
   private nextOrder = 0;
 
-  constructor(options: ResolveOptions) {
+  constructor(options: ResolveOptions, context: ResolveContext) {
     this.options = options;
+    this.track = context.track ?? false;
+    this.reuse = context.reuse;
   }
 
   run(graph: GraphDeclaration) {
     this.declareStatements(graph.body, this.root, undefined);
 
-    const relationships = resolveEdges({
+    const resolved = resolveEdges({
       edges: this.edges,
       ignored: this.ignored,
+      ...(this.reuse === undefined ? {} : { reuse: this.reuse }),
       resolveEndpoint: (name, scope) => this.resolveEndpoint(name, scope),
       report: (severity, code, message, span) =>
         this.report(severity, code, message, span),
@@ -109,14 +130,18 @@ class Resolver {
       traitOf: (raw, span) => this.traitOf(raw, span),
       recordRelationship: (input) => this.sourceMap.recordRelationship(input),
       recordReference: (input) => this.sourceMap.recordReference(input),
+      materializeImplicits: (scope, entries) =>
+        this.materializeImplicits(scope, entries),
     });
+
+    this.sites = resolved.sites;
 
     const elements = this.buildElements();
 
     const draft = createDraftDocument(
       this.options.documentId,
       elements,
-      relationships,
+      resolved.relationships,
       this.annotations,
     );
 
@@ -129,7 +154,8 @@ class Resolver {
       entries: this.entries,
       locations: this.sourceMap.build(this.entries, this.ignored),
       references: this.sourceMap.references(),
-    };
+      ...(this.track ? { graph: { sites: this.sites } } : {}),
+    } satisfies ResolveResult;
   }
 
   private declareStatements(
@@ -396,13 +422,18 @@ class Resolver {
   }
 
   private resolveEndpoint(name: QualifiedName, scope: Scope) {
-    const found = scope.lookup(name.parts);
+    const lookup = this.track
+      ? scope.lookupWithProbes(name.parts)
+      : { entry: scope.lookup(name.parts), probes: [] };
+
+    const found = lookup.entry;
 
     if (found) {
       return {
         id: found.id,
         ref: resolvedReference(elementRef(DEFAULT_MODEL_ID, found.id)),
         entry: found,
+        probes: lookup.probes,
       };
     }
 
@@ -413,6 +444,12 @@ class Resolver {
         id: entry.id,
         ref: resolvedReference(elementRef(DEFAULT_MODEL_ID, entry.id)),
         entry,
+        probes: lookup.probes,
+        implicit: {
+          id: entry.id,
+          alias: entry.alias,
+          scope: scope.id,
+        },
       };
     }
 
@@ -438,15 +475,24 @@ class Resolver {
     return {
       id: symbol,
       ref: unresolvedReference(symbol, scope.id),
+      probes: lookup.probes,
     };
   }
 
   private createImplicit(alias: string, scope: Scope, span: SourceSpan) {
-    const entry: SymbolEntry = {
+    const entry = this.implicitEntry(alias, scope, span, qualify(scope, alias));
+
+    this.addSymbol(entry);
+
+    return entry;
+  }
+
+  private implicitEntry(alias: string, scope: Scope, span: SourceSpan, id: Id) {
+    return {
       alias,
       scope,
       qualifiedName: qualify(scope, alias),
-      id: qualify(scope, alias),
+      id,
       kind: "element",
       declaration: null,
       span,
@@ -457,11 +503,39 @@ class Resolver {
       metadata: [],
       ...(scope.owner === undefined ? {} : { parent: scope.owner }),
       implicit: true,
-    };
+    } satisfies SymbolEntry;
+  }
 
-    this.addSymbol(entry);
+  private materializeImplicits(
+    scope: Scope,
+    entries: readonly {
+      readonly alias: string;
+      readonly id: Id;
+      readonly span: SourceSpan;
+    }[],
+  ) {
+    for (const input of entries) {
+      if (qualify(scope, input.alias) !== input.id) return false;
 
-    return entry;
+      if (scope.symbols.has(input.alias)) return false;
+
+      if (scope.lookup([input.alias]) !== undefined) return false;
+
+      if (this.claimedIds.has(input.id)) return false;
+    }
+
+    for (const input of entries) {
+      const entry = this.implicitEntry(
+        input.alias,
+        scope,
+        input.span,
+        input.id,
+      );
+
+      if (!this.addSymbol(entry)) return false;
+    }
+
+    return true;
   }
 
   private buildElements() {

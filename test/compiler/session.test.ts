@@ -140,7 +140,7 @@ void test("annotations are rebuilt when metadata changes", () => {
     'flow = api -> db: "read" @note("x")',
   );
 
-  assert.equal(edge.result.stats.mode, "full");
+  assert.equal(edge.result.stats.mode, "assembled");
 });
 
 void test("metadata on an edge patches when the statement is not replaced", () => {
@@ -190,7 +190,7 @@ void test("group labels and child labels patch without touching structure", () =
   assert.equal(second.result.stats.mode, "patched");
 });
 
-void test("structural edits fall back to a full resolve", () => {
+void test("structural edits assemble locally and match a full compile", () => {
   const text = readExample("architecture.draw");
 
   for (const [blink, replacement] of [
@@ -198,6 +198,29 @@ void test("structural edits fall back to a full resolve", () => {
     ["mobile: application", "client: application"],
     ["  mobile -> edge.api", "  mobile -> core.identity"],
     ["data.events -- data.cache", "data.events -> data.cache"],
+  ] as const) {
+    const { result } = update(text, blink, replacement);
+
+    assert.equal(result.stats.mode, "assembled");
+
+    assert.ok(result.stats.reusedStatements > 0);
+  }
+});
+
+void test("unsupported structural changes fall back to a full resolve", () => {
+  const text = readExample("architecture.draw");
+
+  for (const [blink, replacement] of [
+    ["direction: right", "direction: left"],
+    [
+      '  mobile: application "Mobile App"\n',
+      '  mobile: application "Mobile App"\n  mobile: service "Again"\n',
+    ],
+    [
+      '  mobile: application "Mobile App"\n',
+      '  mobile: application "Mobile App"\n  client: application "Client" {\n    id: "mobile"\n  }\n',
+    ],
+    ["  mobile -> edge.api", "  mobile -> nope.api"],
   ] as const) {
     const { result } = update(text, blink, replacement);
 
@@ -225,7 +248,7 @@ void test("unknown types and traits fall back and stay exact", () => {
   );
 });
 
-void test("replacing spans that contain references falls back", () => {
+void test("replacing a whole statement skips patching but assembles", () => {
   const text = readExample("benchmark/04-relations.draw");
 
   const { result } = update(
@@ -234,7 +257,7 @@ void test("replacing spans that contain references falls back", () => {
     'read = api -> db: "reads"',
   );
 
-  assert.equal(result.stats.mode, "full");
+  assert.equal(result.stats.mode, "assembled");
 });
 
 void test("a whole-file line ending replacement falls back", () => {
@@ -356,7 +379,7 @@ function fuzz(seed: number, base: string, steps: number) {
 
   const session = new CompilerSession(base, { path: PATH });
   let text = base;
-  const modes = { cached: 0, patched: 0, full: 0 };
+  const modes = { cached: 0, patched: 0, assembled: 0, full: 0 };
 
   for (let index = 0; index < steps; index += 1) {
     const start = Math.floor(random() * (text.length + 1));
@@ -401,7 +424,7 @@ void test("deterministic value edits exercise the patched mode", () => {
     return seed / 2 ** 32;
   };
 
-  const modes = { cached: 0, patched: 0, full: 0 };
+  const modes = { cached: 0, patched: 0, assembled: 0, full: 0 };
 
   for (const name of [
     "architecture.draw",
@@ -487,7 +510,7 @@ void test("named-edge annotations and label removal patch in place", () => {
     'flow = api -> db: "read" @note("x")',
   );
 
-  assert.equal(edge.result.stats.mode, "full");
+  assert.equal(edge.result.stats.mode, "assembled");
 
   const annotated = [
     'graph "G" {',

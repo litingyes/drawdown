@@ -1,10 +1,7 @@
 import { type Diagnostic, type Id, type SourceSpan } from "@drawdown/core";
 import { type TextChange } from "@drawdown/language";
-import {
-  sessionSyntax,
-  type SessionSnapshot,
-  type UnitSnapshot,
-} from "./syntax.ts";
+import { type SessionSnapshot, type UnitSnapshot } from "./syntax.ts";
+import { mapSpan, spanKey } from "./span.ts";
 import { type ReferenceLocation, type SourceLocation } from "../source-map.ts";
 
 function canRemapSpans(
@@ -81,47 +78,6 @@ function safeStrict(span: SourceSpan, change: TextChange) {
   return span.start <= change.start && span.end >= change.end;
 }
 
-function mapSpan(span: SourceSpan, change: TextChange) {
-  if (change.start === change.end) {
-    if (span.start === span.end) {
-      const offset =
-        span.start < change.start
-          ? span.start
-          : span.start + change.newText.length;
-
-      return { start: offset, end: offset };
-    }
-
-    return {
-      start:
-        span.start < change.start
-          ? span.start
-          : span.start + change.newText.length,
-      end:
-        span.end <= change.start ? span.end : span.end + change.newText.length,
-    };
-  }
-
-  const delta = change.newText.length - (change.end - change.start);
-
-  return {
-    start: mapReplacementOffset(span.start, change, delta),
-    end: mapReplacementOffset(span.end, change, delta),
-  };
-}
-
-function mapReplacementOffset(
-  offset: number,
-  change: TextChange,
-  delta: number,
-) {
-  if (offset <= change.start) return offset;
-
-  if (offset >= change.end) return offset + delta;
-
-  return change.start + Math.min(offset - change.start, change.newText.length);
-}
-
 function remapLocations(
   previous: SessionSnapshot,
   nextUnits: ReadonlyMap<string, UnitSnapshot>,
@@ -135,7 +91,7 @@ function remapLocations(
     const path =
       location.statementSpan === undefined
         ? undefined
-        : pathBySpan.get(sessionSyntax.spanKey(location.statementSpan));
+        : pathBySpan.get(spanKey(location.statementSpan));
 
     const unit = path === undefined ? undefined : nextUnits.get(path);
 
@@ -170,7 +126,7 @@ function remapReferences(
   const pathBySpan = pathByStatementSpan(previous.units);
 
   return previous.references.map((reference) => {
-    const path = pathBySpan.get(sessionSyntax.spanKey(reference.statementSpan));
+    const path = pathBySpan.get(spanKey(reference.statementSpan));
     const unit = path === undefined ? undefined : nextUnits.get(path);
     const span = mapSpan(reference.span, change);
 
@@ -215,7 +171,7 @@ function pathByStatementSpan(units: ReadonlyMap<string, UnitSnapshot>) {
   const result = new Map<string, string>();
 
   for (const unit of units.values()) {
-    result.set(sessionSyntax.spanKey(unit.statement.span), unit.path);
+    result.set(spanKey(unit.statement.span), unit.path);
   }
 
   return result;

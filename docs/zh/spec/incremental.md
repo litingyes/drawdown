@@ -142,9 +142,10 @@ const update = session.update({
   newText: "Orders",
 });
 
-update.stats.mode; // "cached" | "patched" | "full"
+update.stats.mode; // "cached" | "patched" | "assembled" | "full"
 update.stats.reusedStatements;
 update.stats.patchedStatements;
+update.stats.assembledStatements;
 update.stats.syntax; // parser stats
 ```
 
@@ -152,11 +153,14 @@ update.stats.syntax; // parser stats
 
 ## 6. 编译模式
 
-| 模式      | 前置条件                                                                         | 工作                                                                  |
-| --------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `cached`  | 上次与本次 parse 均无词法/语法诊断；语义单元键未变化；已有 span 全部可安全重映射 | 复用 `state`、draft、views、themes、imports；重映射 source map 与诊断 |
-| `patched` | 上次状态 valid；上次 parse/resolver 诊断为空；本次 parse 诊断为空；拓扑键未变化  | 克隆 draft，替换变化的元素/关系，重建 annotations，执行完整校验       |
-| `full`    | 其他情况                                                                         | 对增量解析得到的 AST 执行完整 resolve + validate                      |
+| 模式        | 前置条件                                                                         | 工作                                                                  |
+| ----------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `cached`    | 上次与本次 parse 均无词法/语法诊断；语义单元键未变化；已有 span 全部可安全重映射 | 复用 `state`、draft、views、themes、imports；重映射 source map 与诊断 |
+| `patched`   | 上次状态 valid；上次 parse/resolver 诊断为空；本次 parse 诊断为空；拓扑键未变化  | 克隆 draft，替换变化的元素/关系，重建 annotations，执行完整校验       |
+| `assembled` | 上一版有效且干净；parse 干净；解析图给出非空复用计划                             | 重建声明、draft 与校验；复用干净端点解析；只重算脏站点                |
+| `full`      | 其他情况                                                                         | 对增量解析得到的 AST 执行完整 resolve + validate                      |
+
+`assembledStatements` 统计装配计划没有复用的单元（新增/变化的声明、脏站点）；`reusedStatements` 是其余单元。其他模式该字段为 0。
 
 ### 6.1 拓扑键
 
@@ -195,7 +199,7 @@ label、type、trait、property、metadata 与注释**不**进入拓扑键。它
 5. 对补丁后的 draft 执行完整 `validateDraft`。
 6. 通过变更重映射 `locations`、`references` 与校验 span。
 
-只有 node/group/edge 的字段变化会走局部补丁。view/theme/import 变化、alias 变化、端点变化、operator 变化与显式 id 变化都会破坏拓扑，直接走 `full`。
+只有 node/group/edge 的字段变化会走局部补丁。view/theme/import 变化、alias 变化、端点变化、operator 变化与显式 id 变化都会破坏拓扑；它们交给 `assembled`，无法证明复用时再回退 `full`。见[依赖图规范](dependency-graph.md)。
 
 ## 7. 等价性与诊断
 
@@ -226,14 +230,14 @@ V1.1 有意停在保守边界：
 
 - 仍然整篇词法分析；
 - 解析窗口是顶层语句，不是嵌套语句列表；
-- 结构变化仍执行完整语义装配；尚无依赖图与脏区；
+- 声明、draft 与校验仍全量重建；只复用端点解析；
 - `cached` 与 `patched` 都要求语法 parse 干净；`cached` 仍可携带语义诊断；
 - `patched` 要求文档此前 valid 且无诊断；
 - annotations 整体重建，不做增量补丁；
-- 布局与渲染没有增量路径；
+- view 投影、布局与渲染没有增量路径；
 - session 是同步的，不支持并发调用。
 
-下一步是增量词法、嵌套语法窗口、声明 → 边 → 视图的依赖图、脏区装配与增量布局。
+下一步是增量词法、嵌套语法窗口、view 级脏区投影与增量布局。声明 → 边的解析图与结构编辑脏区装配见[依赖图规范](dependency-graph.md)。
 
 ## 9. 测试与指标
 
@@ -241,7 +245,8 @@ V1.1 有意停在保守边界：
 
 - 对每个示例做脚本化编辑，覆盖 CRLF、BOM、星面字符、注释、分号与畸形输入；
 - 确定性的 fuzz 编辑序列，逐步把 parser 与 compiler 的每个字段与全量运行比较；
-- 明确断言 `incremental`、`cached`、`patched` 路径确实被执行；
+- 明确断言 `incremental`、`cached`、`patched`、`assembled` 路径确实被执行；
+- 结构编辑逐步把装配结果与全量编译逐字段对比，无法证明复用时必须回退；
 - 既有 formatter 幂等、CST 回放与 golden SVG 测试保持不变。
 
 测试不约束 wall-clock 时间；性能是优化问题，等价性是正确性要求。

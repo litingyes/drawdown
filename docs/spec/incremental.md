@@ -142,9 +142,10 @@ const update = session.update({
   newText: "Orders",
 });
 
-update.stats.mode; // "cached" | "patched" | "full"
+update.stats.mode; // "cached" | "patched" | "assembled" | "full"
 update.stats.reusedStatements;
 update.stats.patchedStatements;
+update.stats.assembledStatements;
 update.stats.syntax; // parser stats
 ```
 
@@ -152,11 +153,14 @@ update.stats.syntax; // parser stats
 
 ## 6. Compiler modes
 
-| Mode      | Preconditions                                                                                                                          | Work                                                                                   |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `cached`  | previous and current parses have no lexer/parser diagnostics; semantic unit keys are unchanged; every existing span can be remapped    | reuse `state`, `draft`, views, themes and imports; remap source map and diagnostics    |
-| `patched` | previous state is valid; previous parse and resolver diagnostics are empty; current parse diagnostics are empty; topology is unchanged | clone the draft, replace changed elements/relationships, rebuild annotations, validate |
-| `full`    | anything else                                                                                                                          | run the complete resolve + validate pipeline on the incrementally parsed AST           |
+| Mode        | Preconditions                                                                                                                          | Work                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `cached`    | previous and current parses have no lexer/parser diagnostics; semantic unit keys are unchanged; every existing span can be remapped    | reuse `state`, `draft`, views, themes and imports; remap source map and diagnostics                  |
+| `patched`   | previous state is valid; previous parse and resolver diagnostics are empty; current parse diagnostics are empty; topology is unchanged | clone the draft, replace changed elements/relationships, rebuild annotations, validate               |
+| `assembled` | valid clean previous document; clean parse; a non-empty reuse plan from the resolution graph                                           | rebuild declarations, draft and validation; reuse clean endpoint resolutions; re-resolve dirty sites |
+| `full`      | anything else                                                                                                                          | run the complete resolve + validate pipeline on the incrementally parsed AST                         |
+
+`assembledStatements` counts the units the assembly plan did not reuse (new or changed declarations, dirty sites); `reusedStatements` is the rest. The other modes report zero for it.
 
 ### 6.1 Topology key
 
@@ -195,7 +199,7 @@ In `patched` mode the session:
 5. Runs the full `validateDraft` on the patched draft.
 6. Remaps `locations`, `references` and validation spans through the change.
 
-Only node/group/edge field changes are patched. View, theme and import changes, alias changes, endpoint changes, operator changes and explicit-id changes all invalidate topology and use `full`.
+Only node/group/edge field changes are patched. View, theme and import changes, alias changes, endpoint changes, operator changes and explicit-id changes all invalidate topology; they are handed to `assembled`, which falls back to `full` when the graph cannot prove reuse. See the [dependency graph specification](dependency-graph.md).
 
 ## 7. Equivalence and diagnostics
 
@@ -226,14 +230,14 @@ V1.1 intentionally stops at a conservative boundary:
 
 - lexing is still whole-document;
 - parse windows are top-level statements, not nested statement lists;
-- semantic assembly is full for structural edits; there is no dependency graph with dirty regions yet;
+- declarations, the draft and validation are rebuilt; only endpoint resolution is reused;
 - `cached` and `patched` require a clean syntax parse; semantic diagnostics may still exist in `cached` mode;
 - `patched` requires a previously valid, diagnostic-free document;
 - annotations are rebuilt rather than patched incrementally;
-- layout and rendering have no incremental path;
+- view projection, layout and rendering have no incremental path;
 - a session is synchronous and not safe for concurrent callers.
 
-The next steps are incremental lexing, nested syntax windows, a declaration → edge → view dependency graph, dirty-region assembly and incremental layout.
+The next steps are incremental lexing, nested syntax windows, view-level dirty projection and incremental layout. The declaration → edge resolution graph and structural dirty-region assembly are specified in [dependency-graph.md](dependency-graph.md).
 
 ## 9. Tests and metrics
 
@@ -241,7 +245,8 @@ The quality bar is equivalence, not speed:
 
 - scripted edits on every example, including CRLF, BOM, astral characters, comments, semicolons and malformed input;
 - deterministic fuzz edit sequences comparing every parser and compiler field with a full run;
-- explicit assertions that `incremental`, `cached` and `patched` modes are actually exercised;
+- explicit assertions that `incremental`, `cached`, `patched` and `assembled` modes are actually exercised;
+- structural edits compare every assembled field with a full compile and fall back when reuse is unsafe;
 - existing formatter idempotence, CST replay and golden SVG tests remain unchanged.
 
 No test asserts wall-clock duration; timing is an optimisation concern, while equivalence is a correctness requirement.

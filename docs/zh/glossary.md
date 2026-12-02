@@ -27,6 +27,12 @@
 | 文本投影       | Text Projection            | 把语义操作结果写回局部 `.draw` 编辑，并通过重编译验证。                   |
 | 增量解析       | Incremental Parsing        | 只重新解析受编辑影响的语法窗口，复用未变化的语句。                        |
 | 增量编译       | Incremental Compilation    | 复用或补丁上一版语义结果，使编辑结果与全量编译等价而无需总是全量执行。    |
+| 语义依赖图     | Semantic Dependency Graph  | session 级记录：每条 edge/chain 站点的查找探针、解析结果与隐式创建。      |
+| 脏区装配       | Dirty-Region Assembly      | 只重算依赖输入发生变化的站点，同时重建 draft 的装配方式。                 |
+| 查找探针       | Lookup Probe               | 名字查找的有序一步：作用域/名字符号检查或子作用域检查。                   |
+| 复用计划       | Reuse Plan                 | 可把上一版端点解析注入普通 resolver 的干净站点集合。                      |
+| 稳定单元身份   | Stable Unit Identity       | 通过把语句 span 映射过文本变更而跨编辑保持的 session 级单元 id。          |
+| 装配模式       | Assembled Mode             | `assembled` session 模式：结构编辑复用解析，失败则全量回退。              |
 | 语法窗口       | Syntax Window              | 为一次文本变更而重新解析的连续顶层语句区间。                              |
 | 拓扑键         | Topology Key               | 稳定身份与结构的指纹，决定语义结果能否原地补丁。                          |
 | 源码映射       | Source Map                 | 编译器输出，把对象 id 映射到声明语句、作用域、alias 以及 chain/匿名位置。 |

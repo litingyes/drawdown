@@ -104,6 +104,7 @@ export default defineConfig({
         "warn",
         {
           allow: {
+            "packages/compiler/src/edges.ts": 600,
             "packages/compiler/src/resolver.ts": 711,
             "packages/language/src/parser.ts": 1100,
             "packages/layout/src/layered.ts": 503,

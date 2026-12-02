@@ -30,11 +30,11 @@ features:
 
 ## Current status
 
-**v0.1 · Experimental.** The language, IR, compiler and the SVG vertical slice already run; structural text projection is available. The extension system and interactive runtime are still in design. See the [roadmap](/roadmap) for details.
+**v0.1 · Experimental.** The language, IR, compiler and the SVG vertical slice already run; structural text projection is available, and incremental sessions assemble structural edits locally. The extension system and interactive runtime are still in design. See the [roadmap](/roadmap) for details.
 
 ## Start here
 
 - Want to run something first: [Get started](/guide/getting-started)
 - Want to understand the design: [RFC 0001 · Foundations and architecture](/rfc/0001-foundations)
-- Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1.1 syntax tree spec](/spec/syntax-tree), [V1.1 text projection spec](/spec/text-projection), [V1 IR spec](/spec/ir)
+- Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1.1 syntax tree spec](/spec/syntax-tree), [V1.1 text projection spec](/spec/text-projection), [V1.1 incremental spec](/spec/incremental), [V1.1 dependency graph spec](/spec/dependency-graph), [V1 IR spec](/spec/ir)
 - Want the full picture of the docs: [Documentation guide](/guide/)

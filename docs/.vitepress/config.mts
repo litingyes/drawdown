@@ -100,6 +100,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 incremental parsing and compilation specification",
         zh: "V1.1 增量解析与增量编译规范",
       },
+      {
+        link: "/spec/dependency-graph",
+        en: "V1.1 semantic dependency graph specification",
+        zh: "V1.1 语义依赖图与脏区装配规范",
+      },
     ],
   },
 ];

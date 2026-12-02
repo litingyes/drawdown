@@ -186,6 +186,7 @@ export function patchSession(
     units: nextUnits,
     topology: nextTopology,
     ids: previous.ids,
+    sites: sessionSyntax.pruneSites(previous.sites, nextUnits),
   } satisfies SessionSnapshot;
 }
 

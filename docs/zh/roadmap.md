@@ -27,8 +27,10 @@
   - [x] `annotate` 与注解 id / 顺序对齐
   - [x] chain link 改写
 - [x] 增量解析（顶层语句窗口、无损拼接、全量解析安全回退；评估后本轮未采用 Lezer）
-- [x] 增量编译 session（`cached` / `patched` / `full`；结构变化回退全量语义装配）
-- [ ] 依赖图与脏区语义装配
+- [x] 增量编译 session（`cached` / `patched` / `assembled` / `full`；保守全量回退）
+- [x] 声明 → 边解析图（查找探针、隐式创建者闭包）
+- [x] 结构编辑的脏区语义装配（`assembled`；声明、draft 与校验仍全量重建）
+- [ ] View 级脏区投影与增量布局
 - [ ] JSON Schema 属性校验
 - [ ] 跨文件 import 与多模型
 - [ ] View 过滤与 view-level grouping

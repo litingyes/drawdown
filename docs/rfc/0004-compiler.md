@@ -121,8 +121,8 @@ Goal: editing one node recomputes only the affected syntax and semantics.
 V1.1 implements a conservative session layer in front of the existing pure-function pipeline:
 
 1. **Incremental parsing** (`IncrementalParser`): re-lex the whole document, then re-parse only the smallest window of top-level statements that overlaps the edit. Unchanged statements are spliced back with fresh tokens and recursively shifted spans; a full parse is used whenever the window cannot be proven safe.
-2. **Incremental compilation** (`CompilerSession`): reuse the previous semantic result when the syntax is clean and the semantic AST is unchanged (`cached`), patch topology-stable declarations and relationships and revalidate (`patched`), or run the full resolve (`full`).
-3. **Deferred**: a declaration → edge → view dependency graph with dirty-region assembly and incremental layout. Structural edits therefore still run the full resolve.
+2. **Incremental compilation** (`CompilerSession`): reuse the previous semantic result when the syntax is clean and the semantic AST is unchanged (`cached`), patch topology-stable declarations and relationships and revalidate (`patched`), assemble structural edits from a session-only resolution graph (`assembled`), or run the full resolve (`full`).
+3. **Resolution graph**: every edge/chain site records the lookup probes, resolved endpoints and implicit nodes it produced. A structural edit rebuilds the declaration table, validates the old probes against it, and re-resolves only sites whose inputs changed. Declarations, the draft, the source map and validation are still rebuilt; views, themes and layout remain whole-model. Any resolver diagnostic or unsupported change falls back to `full`.
 
 Properties that must hold:
 
@@ -130,7 +130,7 @@ Properties that must hold:
 
 Lezer was evaluated and is not adopted in this round: the hand-written parser owns the lossless CST and trivia contracts, while a generated grammar would add a build step and a different position model without covering the byte-exact replay requirement. The rejection is recorded in decision C-008; it should be revisited if the grammar grows substantially.
 
-The test suite compares every incremental result with a full run after each update, including deterministic fuzz sequences. See the [incremental specification](../spec/incremental.md).
+The test suite compares every incremental result with a full run after each update, including deterministic fuzz sequences. See the [incremental specification](../spec/incremental.md) and the [dependency graph specification](../spec/dependency-graph.md).
 
 ## 7. Bidirectional editing and the operation protocol
 
@@ -196,16 +196,17 @@ Three property tests are hard requirements:
 
 ## 10. Implementation status
 
-| Item                                           | Status                                            |
-| ---------------------------------------------- | ------------------------------------------------- |
-| Parse / Declare / Resolve / Validate / Promote | Implemented                                       |
-| Error recovery and Draft/Strict                | Implemented                                       |
-| Type and Trait Registry                        | Implemented (property schema not wired up)        |
-| Diagnostic codes and format                    | Implemented                                       |
-| Lossless CST                                   | Implemented                                       |
-| Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)                    |
-| Text projection (move/annotate/chain rewrite)  | Deferred                                          |
-| Incremental parsing                            | Implemented (`IncrementalParser`)                 |
-| Incremental compilation                        | Partial (`CompilerSession`; dirty graph deferred) |
-| LSP / MCP server                               | Deferred                                          |
-| Semantic operations + Revision                 | Implemented (in-memory layer)                     |
+| Item                                           | Status                                                    |
+| ---------------------------------------------- | --------------------------------------------------------- |
+| Parse / Declare / Resolve / Validate / Promote | Implemented                                               |
+| Error recovery and Draft/Strict                | Implemented                                               |
+| Type and Trait Registry                        | Implemented (property schema not wired up)                |
+| Diagnostic codes and format                    | Implemented                                               |
+| Lossless CST                                   | Implemented                                               |
+| Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)                            |
+| Text projection (move/annotate/chain rewrite)  | Deferred                                                  |
+| Incremental parsing                            | Implemented (`IncrementalParser`)                         |
+| Incremental compilation                        | Implemented (`cached` / `patched` / `assembled` / `full`) |
+| Resolution graph and dirty-region assembly     | Implemented (session-only; views remain whole-model)      |
+| LSP / MCP server                               | Deferred                                                  |
+| Semantic operations + Revision                 | Implemented (in-memory layer)                             |

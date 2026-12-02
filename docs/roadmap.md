@@ -27,8 +27,10 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
   - [x] `annotate` and annotation id/order alignment
   - [x] Chain-link rewriting
 - [x] Incremental parsing (top-level statement windows, lossless splice, safe full-parse fallback; Lezer evaluated and not adopted)
-- [x] Incremental compiler session (`cached` / `patched` / `full`; structural edits fall back to a full resolve)
-- [ ] Dependency graph and dirty-region semantic assembly
+- [x] Incremental compiler session (`cached` / `patched` / `assembled` / `full`; conservative full fallback)
+- [x] Declaration → edge resolution graph (lookup probes, implicit-creator closure)
+- [x] Dirty-region semantic assembly for structural edits (`assembled`; declarations, draft and validation rebuilt)
+- [ ] View-level dirty projection and incremental layout
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models
 - [ ] View filtering and view-level grouping

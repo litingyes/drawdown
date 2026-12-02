@@ -13,6 +13,7 @@ import {
   type NodeDeclaration,
   type QualifiedName,
 } from "@drawdown/language";
+import { type LookupProbe } from "./graph/types.ts";
 
 export interface EdgeInfo {
   readonly operator: EdgeOperator;
@@ -94,19 +95,38 @@ export class Scope {
     return this.symbols.get(alias);
   }
 
-  /**
-   * Resolution order:
-   * 1. a single name is looked up in the current scope, then its ancestors;
-   * 2. a dotted name is tried from the root, then from the current scope.
-   */
   lookup(parts: readonly string[]) {
-    if (parts.length === 0) return undefined;
+    return this.lookupWithProbes(parts).entry;
+  }
 
-    const first = parts[0]!;
+  /**
+   * Resolve a name and record every scope/name probe in resolution order.
+   *
+   * The probes are the dependency edges of the incremental resolver: a site
+   * is reusable only while every probe still returns the same result.
+   */
+  lookupWithProbes(parts: readonly string[]) {
+    const probes: LookupProbe[] = [];
 
-    if (parts.length === 1) return symbolIn(this, first);
+    if (parts.length === 0) return { entry: undefined, probes };
 
-    return lookupRelative(this.root(), parts) ?? lookupRelative(this, parts);
+    if (parts.length === 1) {
+      return lookupSingle(this, parts[0]!, probes);
+    }
+
+    const fromRoot = lookupRelativeWithProbes(this.root(), parts);
+
+    probes.push(...fromRoot.probes);
+
+    if (fromRoot.entry !== undefined) {
+      return { entry: fromRoot.entry, probes };
+    }
+
+    const fromCurrent = lookupRelativeWithProbes(this, parts);
+
+    probes.push(...fromCurrent.probes);
+
+    return { entry: fromCurrent.entry, probes };
   }
 
   entries() {
@@ -118,26 +138,78 @@ function rootOf(scope: Scope): Scope {
   return scope.parent === null ? scope : rootOf(scope.parent);
 }
 
-function symbolIn(scope: Scope, alias: string): SymbolEntry | undefined {
-  const own = scope.symbols.get(alias);
+function lookupSingle(start: Scope, alias: string, probes: LookupProbe[]) {
+  let scope: Scope | null = start;
 
-  if (own !== undefined) return own;
+  while (scope !== null) {
+    const entry = scope.symbols.get(alias);
 
-  return scope.parent === null ? undefined : symbolIn(scope.parent, alias);
+    probes.push(symbolProbe(scope, alias, entry));
+
+    if (entry !== undefined) return { entry, probes };
+
+    scope = scope.parent;
+  }
+
+  return { entry: undefined, probes };
 }
 
-function lookupRelative(start: Scope, parts: readonly string[]) {
+function symbolProbe(
+  scope: Scope,
+  alias: string,
+  entry: SymbolEntry | undefined,
+) {
+  if (entry === undefined) {
+    return {
+      kind: "symbol",
+      scope: scope.id,
+      name: alias,
+      found: false,
+    } satisfies LookupProbe;
+  }
+
+  return {
+    kind: "symbol",
+    scope: scope.id,
+    name: alias,
+    found: true,
+    id: entry.id,
+    symbolKind: entry.kind,
+    implicit: entry.implicit,
+  } satisfies LookupProbe;
+}
+
+function childProbe(scope: Scope, name: string) {
+  return {
+    kind: "child",
+    scope: scope.id,
+    name,
+    found: scope.children.has(name),
+  } satisfies LookupProbe;
+}
+
+function lookupRelativeWithProbes(start: Scope, parts: readonly string[]) {
+  const probes: LookupProbe[] = [];
   let scope: Scope = start;
 
   for (let index = 0; index < parts.length - 1; index += 1) {
-    const next = scope.children.get(parts[index]!);
+    const part = parts[index]!;
 
-    if (!next) return undefined;
+    probes.push(childProbe(scope, part));
+
+    const next = scope.children.get(part);
+
+    if (!next) return { entry: undefined, probes };
 
     scope = next;
   }
 
-  return scope.symbols.get(parts[parts.length - 1]!);
+  const alias = parts[parts.length - 1]!;
+  const entry = scope.symbols.get(alias);
+
+  probes.push(symbolProbe(scope, alias, entry));
+
+  return { entry, probes };
 }
 
 export function qualify(scope: Scope, alias: string) {

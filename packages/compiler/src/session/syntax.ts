@@ -16,14 +16,20 @@ import {
   type NodeDeclaration,
   type ParseResult,
   type Statement,
+  type TextChange,
 } from "@drawdown/language";
 import { extractExplicitId } from "../draft.ts";
+import { siteKeyOf } from "../graph/keys.ts";
+import { type ResolutionGraph, type SiteRecord } from "../graph/types.ts";
 import { propertyRecord } from "../properties.ts";
 import { type ViewSpec } from "../resolver.ts";
 import { type ReferenceLocation, type SourceLocation } from "../source-map.ts";
+import { mapSpan, spanKey } from "./span.ts";
 
 export interface UnitSnapshot {
+  readonly id: string;
   readonly path: string;
+  readonly scopePath: readonly string[];
   readonly statement: Statement;
   readonly semanticKey: string;
   readonly topologyKey: string;
@@ -52,6 +58,7 @@ export interface SessionSnapshot {
   readonly units: ReadonlyMap<string, UnitSnapshot>;
   readonly topology: string;
   readonly ids: IdMaps;
+  readonly sites: ReadonlyMap<string, SiteRecord>;
 }
 
 function semanticKeyOf(statement: Statement) {
@@ -162,11 +169,8 @@ function topologyKeyOf(statement: Statement, path: string) {
     case "group":
       return `group|${path}|${statement.alias}`;
     case "edge":
-      return `edge|${path}|${statement.alias ?? ""}|${explicitIdOf(statement)}|${statement.operator}|${statement.from.parts.join(".")}|${statement.to.parts.join(".")}`;
     case "chain":
-      return `chain|${path}|${statement.from.parts.join(".")}|${statement.links
-        .map((link) => `${link.operator}${link.to.parts.join(".")}`)
-        .join(",")}`;
+      return `${siteKeyOf(statement)}|${path}`;
     case "view":
     case "theme":
     case "import":
@@ -176,34 +180,95 @@ function topologyKeyOf(statement: Statement, path: string) {
   }
 }
 
-function buildUnits(ast: ParseResult["ast"]) {
+function buildUnits(
+  ast: ParseResult["ast"],
+  previous?: ReadonlyMap<string, UnitSnapshot>,
+  change?: TextChange,
+) {
   const units = new Map<string, UnitSnapshot>();
   const graph = ast.graph;
 
   if (graph === null) return units;
 
+  const matched = matchedUnitIds(previous, change);
+  let sequence = nextSequence(previous);
+
   const visit = (
     statements: readonly Statement[],
     prefix: readonly number[],
+    scopePath: readonly string[],
   ) => {
     for (const [index, statement] of statements.entries()) {
       const path = [...prefix, index].join(".");
+      const key = spanKey(statement.span);
+      const previousId = matched?.get(key);
+      const id = previousId ?? `u${sequence++}`;
+
+      if (previousId !== undefined) matched?.delete(key);
 
       units.set(path, {
+        id,
         path,
+        scopePath,
         statement,
         semanticKey: semanticKeyOf(statement),
         topologyKey: topologyKeyOf(statement, path),
         span: statement.span,
       });
 
-      if (statement.kind === "group") visit(statement.body, [...prefix, index]);
+      if (statement.kind === "group") {
+        visit(
+          statement.body,
+          [...prefix, index],
+          [...scopePath, statement.alias],
+        );
+      }
     }
   };
 
-  visit(graph.body, []);
+  visit(graph.body, [], []);
 
   return units;
+}
+
+function matchedUnitIds(
+  previous: ReadonlyMap<string, UnitSnapshot> | undefined,
+  change: TextChange | undefined,
+) {
+  if (previous === undefined || change === undefined) return undefined;
+
+  const matched = new Map<string, string>();
+  const ambiguous = new Set<string>();
+
+  for (const unit of previous.values()) {
+    const key = spanKey(mapSpan(unit.statement.span, change));
+
+    if (matched.has(key)) {
+      ambiguous.add(key);
+
+      continue;
+    }
+
+    if (!ambiguous.has(key)) matched.set(key, unit.id);
+  }
+
+  for (const key of ambiguous) matched.delete(key);
+
+  return matched;
+}
+
+function nextSequence(previous: ReadonlyMap<string, UnitSnapshot> | undefined) {
+  if (previous === undefined) return 0;
+
+  let sequence = 0;
+
+  for (const unit of previous.values()) {
+    const value = Number(unit.id.slice(1));
+
+    if (Number.isInteger(value) && value >= sequence) sequence = value + 1;
+  }
+
+  return sequence;
 }
 
 function topologyOf(units: ReadonlyMap<string, UnitSnapshot>) {
@@ -327,8 +392,41 @@ function diagnosticsKey(diagnostics: readonly Diagnostic[]) {
     .join("\n");
 }
 
-function spanKey(span: SourceSpan) {
-  return `${span.start}:${span.end}`;
+function sitesByUnit(
+  graph: ResolutionGraph | undefined,
+  units: ReadonlyMap<string, UnitSnapshot>,
+) {
+  const sites = new Map<string, SiteRecord>();
+
+  if (graph === undefined) return sites;
+
+  const unitBySpan = new Map<string, string>();
+
+  for (const unit of units.values()) {
+    unitBySpan.set(spanKey(unit.statement.span), unit.id);
+  }
+
+  for (const site of graph.sites) {
+    const id = unitBySpan.get(spanKey(site.span));
+
+    if (id !== undefined) sites.set(id, site.record);
+  }
+
+  return sites;
+}
+
+function pruneSites(
+  sites: ReadonlyMap<string, SiteRecord>,
+  units: ReadonlyMap<string, UnitSnapshot>,
+) {
+  const ids = new Set([...units.values()].map((unit) => unit.id));
+  const pruned = new Map<string, SiteRecord>();
+
+  for (const [id, site] of sites) {
+    if (ids.has(id)) pruned.set(id, site);
+  }
+
+  return pruned;
 }
 
 export const sessionSyntax = {
@@ -340,4 +438,6 @@ export const sessionSyntax = {
   buildAnnotations,
   diagnosticsKey,
   spanKey,
+  sitesByUnit,
+  pruneSites,
 };

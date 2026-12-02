@@ -27,6 +27,12 @@
 | 文本投影       | Text Projection            | Turning a semantic operation result back into local `.draw` edits and verifying it by recompiling.              |
 | 增量解析       | Incremental Parsing        | Re-parsing only the syntax window affected by an edit and reusing the unchanged statements.                     |
 | 增量编译       | Incremental Compilation    | Reusing or patching the previous semantic result so an edit equals a full compile without always running it.    |
+| 语义依赖图     | Semantic Dependency Graph  | A session-only record of each edge/chain site, its lookup probes, resolutions and implicit creations.           |
+| 脏区装配       | Dirty-Region Assembly      | Rebuilding the draft while re-resolving only sites whose dependency inputs changed.                             |
+| 查找探针       | Lookup Probe               | One ordered step of a name lookup: a scope/name symbol check or a child-scope check.                            |
+| 复用计划       | Reuse Plan                 | The clean sites whose previous endpoint resolutions can be injected into the normal resolver.                   |
+| 稳定单元身份   | Stable Unit Identity       | A session-local unit id kept across edits by mapping statement spans through the change.                        |
+| 装配模式       | Assembled Mode             | The `assembled` session mode: structural edits with reused resolutions and a full-resolve fallback.             |
 | 语法窗口       | Syntax Window              | The contiguous run of top-level statements re-parsed for one text change.                                       |
 | 拓扑键         | Topology Key               | A fingerprint of stable identity and structure; it decides whether semantic results can be patched in place.    |
 | 源码映射       | Source Map                 | Compiler output that maps an object id to its declaring statement, scope, alias and chain/anonymous position.   |

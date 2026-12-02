@@ -41,25 +41,26 @@
 
 ## C · 编译器（第四阶段）
 
-| ID    | 决策                                                                           | 状态     | 实现                                              |
-| ----- | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------- |
-| C-001 | 编译器模式：长期持有的 Language Service                                        | Accepted | Partial（session 已实现；LSP 推迟）               |
-| C-002 | 编译结构：CST → AST → Typed IR                                                 | Accepted | Partial（无损 CST；IR 仍由 AST 构建）             |
-| C-003 | 源代码保存：Source Text + Source Map                                           | Accepted | Done（CST + `compile().locations`）               |
-| C-004 | 语义解析：Multi-pass Compiler                                                  | Accepted | Done                                              |
-| C-005 | 引用解析：Scoped Symbol Table                                                  | Accepted | Done                                              |
-| C-006 | 容错模式：Draft / Strict                                                       | Accepted | Done                                              |
-| C-007 | 属性校验：JSON Schema + Semantic Validator                                     | Accepted | Partial（无 JSON Schema）                         |
-| C-008 | 增量解析：手写语句窗口；评估后未采用 Lezer                                     | Accepted | 已实现（`IncrementalParser`）                     |
-| C-009 | 依赖更新：语义复用 + 拓扑稳定的局部补丁；依赖图推迟                            | Partial  | 干净有效文档已实现；脏区图待做                    |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                     | Accepted | Done（adapter + 独立 IR）                         |
-| C-011 | 编辑接口：Transactional Semantic Operations                                    | Accepted | Done（内存 + 结构文本投影）                       |
-| C-012 | 编辑器协议：LSP Compatibility                                                  | Deferred | 未实现                                            |
-| C-013 | AI 接口：Structured Diagram Operations                                         | Accepted | Done（操作 + schema --json）                      |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence                           | Accepted | 已实现（parser/compiler fuzz + 字段等价）         |
-| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树          | Accepted | Done（`printCst` 回放测试）                       |
-| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败 | Accepted | Partial（结构操作）                               |
-| C-017 | 增量 session：单次连续变更、span 安全复用、显式全量回退、不返回陈旧结果        | Accepted | 已实现（`IncrementalParser` + `CompilerSession`） |
+| ID    | 决策                                                                                | 状态     | 实现                                                |
+| ----- | ----------------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
+| C-001 | 编译器模式：长期持有的 Language Service                                             | Accepted | Partial（session 已实现；LSP 推迟）                 |
+| C-002 | 编译结构：CST → AST → Typed IR                                                      | Accepted | Partial（无损 CST；IR 仍由 AST 构建）               |
+| C-003 | 源代码保存：Source Text + Source Map                                                | Accepted | Done（CST + `compile().locations`）                 |
+| C-004 | 语义解析：Multi-pass Compiler                                                       | Accepted | Done                                                |
+| C-005 | 引用解析：Scoped Symbol Table                                                       | Accepted | Done                                                |
+| C-006 | 容错模式：Draft / Strict                                                            | Accepted | Done                                                |
+| C-007 | 属性校验：JSON Schema + Semantic Validator                                          | Accepted | Partial（无 JSON Schema）                           |
+| C-008 | 增量解析：手写语句窗口；评估后未采用 Lezer                                          | Accepted | 已实现（`IncrementalParser`）                       |
+| C-009 | 依赖更新：语义依赖图 + 探针验证的复用；结构编辑装配并保守回退全量                   | Accepted | 已实现（session 解析图 + `assembled`）              |
+| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                          | Accepted | Done（adapter + 独立 IR）                           |
+| C-011 | 编辑接口：Transactional Semantic Operations                                         | Accepted | Done（内存 + 结构文本投影）                         |
+| C-012 | 编辑器协议：LSP Compatibility                                                       | Deferred | 未实现                                              |
+| C-013 | AI 接口：Structured Diagram Operations                                              | Accepted | Done（操作 + schema --json）                        |
+| C-014 | 测试标准：Incremental / Full Compilation Equivalence                                | Accepted | 已实现（parser/compiler/assembled fuzz + 字段等价） |
+| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树               | Accepted | Done（`printCst` 回放测试）                         |
+| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败      | Accepted | Partial（结构操作）                                 |
+| C-017 | 增量 session：单次连续变更、span 安全复用、显式全量回退、不返回陈旧结果             | Accepted | 已实现（`IncrementalParser` + `CompilerSession`）   |
+| C-018 | 脏区装配：用映射 span 维持单元身份、查找探针、隐式创建者闭包；复用注入普通 resolver | Accepted | 已实现（`assembled`）                               |
 
 ## L · View 与布局（第五阶段）
 
@@ -144,3 +145,4 @@
 | V-012 | 格式化全仓库（含 Markdown），`examples/` 冻结                                                                                                                                                   | 黄金 SVG 由测试逐字节比对，不能重排；`.draw` 不在 Oxfmt 支持范围内                                                                        |
 | V-013 | 文档站中英双语：`docs/` 为英文默认 locale，`docs/zh/` 为中文 locale；导航与侧边栏由 `docs/.vitepress/config.mts` 的页面清单生成                                                                 | 英文是默认入口，中文保留原始设计语料；页面清单避免两种语言的结构漂移                                                                      |
 | V-014 | 新增第 10 个私有包 `@drawdown/patch` 负责文本投影；`@drawdown/operations` 保持只依赖 core                                                                                                       | 文本投影是投影适配层，不是语义变更原语；把依赖方向挡在 operations 之外，避免内存 API 被编译器依赖拖重                                     |
+| V-015 | 解析图只属于 session：`compile()` 不构建它，`CompileResult` 不携带它，公共查询门面是 `session.graph`                                                                                            | 让纯编译结果保持精简，把增量机制挡在 IR 契约之外                                                                                          |

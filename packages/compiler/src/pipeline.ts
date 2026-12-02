@@ -14,6 +14,7 @@ import {
   type CstNode,
   type DocumentAst,
   type ParseResult,
+  type Statement,
 } from "@drawdown/language";
 import {
   builtinVocabularies,
@@ -21,6 +22,7 @@ import {
   type CapabilityRegistry,
 } from "@drawdown/schema";
 import { createEmptyDraft } from "./draft.ts";
+import { type ResolutionGraph, type SiteRecord } from "./graph/types.ts";
 import { resolveGraph, type ViewSpec } from "./resolver.ts";
 import { type ReferenceLocation, type SourceLocation } from "./source-map.ts";
 import { validateDraft } from "./validator.ts";
@@ -48,12 +50,17 @@ export interface CompileDetails extends CompileResult {
   readonly spanById: ReadonlyMap<Id, SourceSpan>;
   readonly resolvedDiagnostics: readonly Diagnostic[];
   readonly validatedDiagnostics: readonly Diagnostic[];
+  readonly graph?: ResolutionGraph;
 }
 
 export function compileParsed(
   source: SourceFile,
   parsed: ParseResult,
   options: CompileOptions = {},
+  context: {
+    readonly reuse?: WeakMap<Statement, SiteRecord>;
+    readonly track?: boolean;
+  } = {},
 ) {
   const strict = options.strict ?? false;
   const documentId = options.documentId ?? DEFAULT_DOCUMENT_ID;
@@ -83,12 +90,16 @@ export function compileParsed(
     };
   }
 
-  const resolved = resolveGraph(parsed.ast.graph, {
-    strict,
-    registry,
-    documentId,
-    path: source.path,
-  });
+  const resolved = resolveGraph(
+    parsed.ast.graph,
+    {
+      strict,
+      registry,
+      documentId,
+      path: source.path,
+    },
+    context,
+  );
 
   const spanById = new Map(
     resolved.entries.map((entry) => [entry.id, entry.span] as const),
@@ -131,6 +142,7 @@ export function compileParsed(
     spanById,
     resolvedDiagnostics: resolved.diagnostics,
     validatedDiagnostics: validated.diagnostics,
+    ...(resolved.graph === undefined ? {} : { graph: resolved.graph }),
   };
 }
 
