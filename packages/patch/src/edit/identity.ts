@@ -2,17 +2,20 @@ import { type Id } from "@drawdown/core";
 import { statementKey } from "../cst.ts";
 import { type DocumentDiff } from "../diff.ts";
 import { type EditContext } from "./context.ts";
-import { UnsupportedPatch } from "../errors.ts";
 
 /**
  * Anonymous relationship ids are positional (`~e:a->b`, `~e:a->b#1`).
  * When a counting relationship is removed or rewritten, later siblings with
  * the same base would renumber; materialize their ids so identity survives.
+ *
+ * A chain link cannot carry an id in place, so its statement must be split
+ * instead; the returned keys tell the edit builder which chains to rewrite.
  */
 export function stabilizationIds(diff: DocumentDiff, ctx: EditContext) {
   const afterModel = ctx.after.models[ctx.modelId];
 
-  if (!afterModel) return new Set<Id>();
+  if (!afterModel)
+    return { stabilize: new Set<Id>(), chains: new Set<string>() };
 
   const minimum = new Map<string, number>();
 
@@ -39,8 +42,9 @@ export function stabilizationIds(diff: DocumentDiff, ctx: EditContext) {
   }
 
   const stabilize = new Set<Id>();
+  const chains = new Set<string>();
 
-  if (minimum.size === 0) return stabilize;
+  if (minimum.size === 0) return { stabilize, chains };
 
   for (const relationship of Object.values(afterModel.relationships)) {
     const location = ctx.compiled.locations.get(relationship.id);
@@ -57,16 +61,14 @@ export function stabilizationIds(diff: DocumentDiff, ctx: EditContext) {
       continue;
     }
 
-    if (location.chain) {
-      throw new UnsupportedPatch(
-        `anonymous chain relationship \`${relationship.id}\` would change id; split the chain first`,
-      );
-    }
-
     stabilize.add(relationship.id);
+
+    if (location.chain && location.statementSpan) {
+      chains.add(statementKey(location.statementSpan));
+    }
   }
 
-  return stabilize;
+  return { stabilize, chains };
 }
 
 export function collectChainSiblings(ctx: EditContext) {

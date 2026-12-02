@@ -270,15 +270,15 @@ Canonical output of `drawdown fmt`:
 
 ## 6. Gaps between V1 and the design draft
 
-| Design draft                        | V1                                                                 |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| Explicit `model { }` block          | Implicit model                                                     |
-| Multiple models / cross-file import | Only parses import                                                 |
-| View filtering, View-level grouping | Show everything + direction                                        |
-| Theme DSL takes effect              | Parsed only                                                        |
-| Parameterized Trait                 | Trait without parameters                                           |
-| General expressions / macros        | Not supported                                                      |
-| Lossless CST / text projection      | CST and text projection implemented; chain-link rewriting deferred |
+| Design draft                        | V1                                  |
+| ----------------------------------- | ----------------------------------- |
+| Explicit `model { }` block          | Implicit model                      |
+| Multiple models / cross-file import | Only parses import                  |
+| View filtering, View-level grouping | Show everything + direction         |
+| Theme DSL takes effect              | Parsed only                         |
+| Parameterized Trait                 | Trait without parameters            |
+| General expressions / macros        | Not supported                       |
+| Lossless CST / text projection      | CST and text projection implemented |
 
 ## 7. Compatibility
 

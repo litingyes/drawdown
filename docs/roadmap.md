@@ -21,11 +21,11 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 ## M1 · Language and compiler hardening (V1.1)
 
 - [x] Lossless CST (preserving all trivia and spans)
-- [ ] Semantic Operation → text projection (touching only the target statement)
+- [x] Semantic Operation → text projection (touching only the target statement)
   - [x] Structural operations: add / update / remove element and standalone relationship
   - [x] `moveElement` and endpoint reference rewriting
   - [x] `annotate` and annotation id/order alignment
-  - [ ] Chain-link rewriting
+  - [x] Chain-link rewriting
 - [ ] Incremental parsing and incremental compilation (Lezer evaluation)
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models

@@ -6,6 +6,7 @@ import { type EditContext } from "./context.ts";
 import { requireSite } from "./helpers.ts";
 import { dedupeDeletions, setDeletion, setRewrite, sortEdits } from "./list.ts";
 import { PatchVerificationFailure, UnsupportedPatch } from "../errors.ts";
+import { chainSplitEdit, planChainSplits } from "./chains.ts";
 import { collectChainSiblings, stabilizationIds } from "./identity.ts";
 import {
   addInsertions,
@@ -43,7 +44,9 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
     diff.removedRelationships.map((relationship) => relationship.id),
   );
 
-  const stabilize = stabilizationIds(diff, ctx);
+  const { stabilize, chains: stabilizeChains } = stabilizationIds(diff, ctx);
+  const splits = planChainSplits(diff, ctx, stabilizeChains);
+  const splitKeys = new Set(splits.keys());
 
   for (const change of diff.updatedElements) {
     const element = change.after;
@@ -118,6 +121,10 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
     }
 
     if (location.chain) {
+      const span = location.statementSpan;
+
+      if (span && splitKeys.has(statementKey(span))) continue;
+
       throw new UnsupportedPatch(
         `updating a member of chain \`${relationship.id}\` is not supported yet`,
       );
@@ -144,6 +151,8 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
         `missing source location for relationship \`${id}\``,
       );
     }
+
+    if (location.chain) continue;
 
     const site = requireSite(ctx, location.statementSpan, id);
 
@@ -201,6 +210,9 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
       }
 
       const key = statementKey(span);
+
+      if (splitKeys.has(key)) continue;
+
       const siblings = chainSiblings.get(key) ?? [];
 
       if (!siblings.every((id) => removedRelationshipIds.has(id))) {
@@ -222,6 +234,10 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
   }
 
   addMovedDeletions(ctx, deletions);
+
+  for (const split of splits.values()) {
+    setRewrite(rewrites, split.key, chainSplitEdit(split, ctx, stabilize));
+  }
 
   const headerEdits = groupAnnotationEdits(ctx);
 

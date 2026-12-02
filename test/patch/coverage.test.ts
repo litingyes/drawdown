@@ -156,18 +156,6 @@ void test("operations that cannot be written as text fail atomically", () => {
     },
   ]);
 
-  assertAtomicUnsupported(
-    "chain member update",
-    "graph {\n  a -> b -> c\n}\n",
-    [{ op: "updateRelationship", id: "~e:a->b", patch: { name: "x" } }],
-  );
-
-  assertAtomicUnsupported(
-    "partial chain removal",
-    "graph {\n  a -> b -> c\n}\n",
-    [{ op: "removeRelationship", id: "~e:a->b" }],
-  );
-
   assertAtomicUnsupported("implicit update", "graph {\n  a -> b\n}\n", [
     { op: "updateElement", id: "b", patch: { name: "B" } },
   ]);
@@ -506,17 +494,6 @@ void test("group label edits keep the group metadata", () => {
   assert.match(result.text, /g: group "Group" @note\("keep"\)/);
 
   assert.equal(result.document.annotations?.[0]?.body?.value, "keep");
-});
-
-void test("stabilizing a chain link is rejected", () => {
-  const source = "graph {\n  a\n  b\n  c\n  b -> c\n  a -> b -> c\n}\n";
-  const result = patch(source, [{ op: "removeRelationship", id: "~e:b->c" }]);
-
-  assert.equal(result.status, "unsupported");
-
-  assert.equal(result.text, source);
-
-  assert.match(result.diagnostics[0]?.message ?? "", /chain/);
 });
 
 void test("removing an explicit-id anonymous edge leaves siblings alone", () => {

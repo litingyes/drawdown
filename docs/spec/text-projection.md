@@ -112,8 +112,8 @@ interface TextEdit {
 | `updateElement`      | ✅   | type, name, traits, properties; groups support name only                                                                 |
 | `removeElement`      | ✅   | declaration plus cascaded relationships; a subtree may be removed as a whole; implicit elements need no declaration edit |
 | `addRelationship`    | ✅   | the three built-in edge types; written as an anonymous edge with an explicit `id`                                        |
-| `updateRelationship` | ✅   | standalone edges; directed ↔ bidirectional type changes; role order must stay expressible                                |
-| `removeRelationship` | ✅   | standalone edges; a chain is removed only when every link is removed                                                     |
+| `updateRelationship` | ✅   | standalone edges and chain links; directed ↔ bidirectional type changes; role order must stay expressible                |
+| `removeRelationship` | ✅   | standalone edges and chain links; a chain is removed as a statement only when every link is removed                      |
 | `transaction`        | ✅   | sequential and atomic                                                                                                    |
 | `moveElement`        | ✅   | declared, non-group element without children; writes `id:` and rewrites its endpoints                                    |
 | `annotate`           | ✅   | one declared element target; a motivation is required; ids and order are positional                                      |
@@ -125,7 +125,6 @@ Explicitly rejected projections:
 - the reserved top-level property `id`, invalid property keys, and non-finite numbers;
 - relationship end roles or orders that the built-in operators cannot express;
 - custom relationship types;
-- updating or partially removing a chain member;
 - updating an implicit element (an element with no declaration);
 - adding a group with an explicit id that its alias path cannot reproduce;
 - moving a group, an implicit element, or an element that still has children;
@@ -169,7 +168,7 @@ Anonymous relationship ids are positional: `~e:a->b`, then `~e:a->b#1`. Removing
 2. for each base, takes the smallest affected index;
 3. materializes an explicit `id:` on surviving anonymous relationships with a larger index, so their original ids survive.
 
-Updating an anonymous edge always writes its explicit id. Stabilizing a chain link is not possible without splitting the chain, so such a projection is `unsupported`.
+Updating an anonymous edge always writes its explicit id. A chain link cannot carry one, so stabilizing it splits its statement and the id lands on a standalone edge.
 
 ### 7.3 Moves rewrite references
 
@@ -182,6 +181,16 @@ A moved declaration keeps its identity through the explicit `id:`, but the path 
 The path is written in full (`backend.api`), which resolves from the root and therefore from every scope.
 
 A forced container removal promotes its children, and the projection treats each promoted declaration as a move.
+
+### 7.4 Chain-link rewriting
+
+A chain statement cannot express a per-link alias, label, trait or property, so touching one link rewrites the whole statement:
+
+1. removed links disappear;
+2. untouched runs between them stay chain expressions, keeping the operator and endpoint order they were written with, because an anonymous id's base follows that order;
+3. an updated link, or one whose positional id would shift, becomes a standalone edge with an explicit `id:`.
+
+Links keep their original order, so untouched runs keep their anonymous counts. A chain whose every link is removed is a deletion, not a split.
 
 ## 8. Failure model
 
@@ -233,7 +242,7 @@ The implementation is covered by:
 
 - source-map tests for elements, implicit nodes, named/anonymous edges and chain links;
 - one success test per supported operation and per cascading removal;
-- move and annotate success cases, reference rewriting in named edges and chains, annotation order after a move, and one atomic failure test per rejection;
+- move, annotate and chain-link success cases, reference rewriting in named edges and chains, annotation order after a move, and one atomic failure test per rejection;
 - property tests that reconstruct the text from `edits`, prove untouched bytes are unchanged, and compare the recompiled revision with the normalized operation result;
 - atomicity tests for every unsupported category;
 - CRLF, comment, semicolon, one-line graph and deterministic-output tests;
@@ -246,5 +255,6 @@ The implementation is covered by:
 - Inserted statements use canonical two-space indentation even when the source uses another style.
 - A moved statement is appended to the end of its target block; the order of statements inside a block is not preserved.
 - A group cannot move: its declaration has no property block, so it cannot carry an explicit `id:`.
-- Annotations on relationships, and chain-link rewriting, are the next projection steps.
+- Annotations on relationships are the next projection step.
+- A touched chain is rewritten in canonical form: untouched runs keep their chain shape, and the touched link always becomes a standalone edge.
 - Text projection is not incremental compilation: it still recompiles the whole document for verification.

@@ -123,6 +123,7 @@
 | E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）                                    |
 | E-015 | 移动元素时把声明带显式 `id:` 写进目标容器，并重写所有解析到它的端点                        | Accepted | Done                                                |
 | E-016 | annotation id 与数组顺序由文本决定；投影只对齐，不写入 id                                  | Accepted | Done                                                |
+| E-017 | 链语句按需拆分：未改动段保留为链，被改动或需要固定 id 的链接单独成边并写显式 id            | Accepted | Done                                                |
 
 ## V · 仓库初始化决策
 

@@ -123,6 +123,7 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 | E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                                                    | Accepted | Done (conflict diagnostics)                                                    |
 | E-015 | Moving an element rewrites its declaration into the target container with an explicit `id:`, and rewrites every endpoint that resolved to it | Accepted | Done                                                                           |
 | E-016 | Annotation ids and array order are decided by the text; projection aligns them instead of writing an id                                      | Accepted | Done                                                                           |
+| E-017 | A chain statement is split only as far as needed: untouched runs stay chains, a touched or shifting link becomes an edge with an explicit id | Accepted | Done                                                                           |
 
 ## V · Repository initialization decisions
 

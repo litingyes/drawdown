@@ -21,11 +21,11 @@
 ## M1 · 语言与编译器硬化（V1.1）
 
 - [x] 无损 CST（保留全部 trivia 与 span）
-- [ ] 语义操作 → 文本投影（只改目标语句）
+- [x] 语义操作 → 文本投影（只改目标语句）
   - [x] 结构操作：add / update / remove element 与独立 relationship
   - [x] `moveElement` 与端点引用重写
   - [x] `annotate` 与注解 id / 顺序对齐
-  - [ ] chain link 改写
+  - [x] chain link 改写
 - [ ] 增量解析与增量编译（Lezer 评估）
 - [ ] JSON Schema 属性校验
 - [ ] 跨文件 import 与多模型

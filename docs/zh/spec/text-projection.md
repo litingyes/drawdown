@@ -106,17 +106,17 @@ interface TextEdit {
 
 ## 5. 操作支持矩阵
 
-| 操作                 | V1.1 | 说明                                                             |
-| -------------------- | ---- | ---------------------------------------------------------------- |
-| `addElement`         | ✅   | node；`graph:group` 可建空组或有内容组；父级必须是 group 或 null |
-| `updateElement`      | ✅   | type、name、traits、properties；group 仅支持 name                |
-| `removeElement`      | ✅   | 声明及级联关系；子树可整体删除；隐式元素无需删除声明             |
-| `addRelationship`    | ✅   | 三种内置边类型；写成匿名边 + 显式 `id`                           |
-| `updateRelationship` | ✅   | 仅独立 edge；directed ↔ bidirectional；角色顺序必须可表达        |
-| `removeRelationship` | ✅   | 独立 edge；chain 仅在全部 link 都删除时删除整条语句              |
-| `transaction`        | ✅   | 顺序执行、整体原子                                               |
-| `moveElement`        | ✅   | 已声明、非 group、无子元素；写显式 `id:` 并重写端点引用          |
-| `annotate`           | ✅   | 单个已声明元素目标；必须有 motivation；id 与顺序由位置决定       |
+| 操作                 | V1.1 | 说明                                                                  |
+| -------------------- | ---- | --------------------------------------------------------------------- |
+| `addElement`         | ✅   | node；`graph:group` 可建空组或有内容组；父级必须是 group 或 null      |
+| `updateElement`      | ✅   | type、name、traits、properties；group 仅支持 name                     |
+| `removeElement`      | ✅   | 声明及级联关系；子树可整体删除；隐式元素无需删除声明                  |
+| `addRelationship`    | ✅   | 三种内置边类型；写成匿名边 + 显式 `id`                                |
+| `updateRelationship` | ✅   | 独立 edge 与 chain link；directed ↔ bidirectional；角色顺序必须可表达 |
+| `removeRelationship` | ✅   | 独立 edge 与 chain link；chain 仅在全部 link 都删除时删除整条语句     |
+| `transaction`        | ✅   | 顺序执行、整体原子                                                    |
+| `moveElement`        | ✅   | 已声明、非 group、无子元素；写显式 `id:` 并重写端点引用               |
+| `annotate`           | ✅   | 单个已声明元素目标；必须有 motivation；id 与顺序由位置决定            |
 
 明确拒绝的投影：
 
@@ -125,7 +125,6 @@ interface TextEdit {
 - 顶层保留属性 `id`、非法属性键、非有限数字；
 - 内置操作符无法表达的关系 end 角色/顺序；
 - 自定义关系类型；
-- 更新或部分删除 chain 成员；
 - 更新隐式元素（没有声明）；
 - 新增 group 的显式 id 无法由 alias 路径复现；
 - 移动 group、隐式元素，或仍有子元素的元素；
@@ -169,7 +168,7 @@ alias 会避开目标作用域已有符号、保留字，以及所有解析到**
 2. 对每个 base 取最小受影响 index；
 3. 给 after 中同 base、index 更大的存活匿名关系补显式 `id:`，保持原 id。
 
-更新匿名边时一律写入显式 id。若需要稳定化的是 chain link，则无法在不拆分 chain 的情况下补 id，返回 `unsupported`。
+更新匿名边时一律写入显式 id。chain link 无法就地补 id，因此会拆分所在语句，把 id 落到独立边上。
 
 ### 7.3 移动会重写引用
 
@@ -182,6 +181,16 @@ alias 会避开目标作用域已有符号、保留字，以及所有解析到**
 路径写成完整的点分形式（`backend.api`），它从根作用域解析，因此在任何作用域都有效。
 
 `force` 删除容器会上提其子元素，投影把每个被上提的声明当作一次移动。
+
+### 7.4 chain link 改写
+
+chain 语句无法给单段表达到 alias、标签、trait 或属性，因此改动其中一段会重写整条语句：
+
+1. 被删除的 link 消失；
+2. 它们之间的未改动连续段仍保留为 chain，沿用原有的操作符与端点顺序，因为匿名 id 的基取决于这个顺序；
+3. 被改动的 link、或位置 id 会漂移的 link 变成带显式 `id:` 的独立边。
+
+所有 link 保持原有顺序，因此未改动段的匿名计数不变。全部 link 都被删除时按删除整条语句处理，而不是拆分。
 
 ## 8. 失败模型
 

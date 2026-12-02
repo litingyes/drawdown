@@ -270,15 +270,15 @@ graph {
 
 ## 6. V1 与设计稿的差距
 
-| 设计稿                         | V1                                          |
-| ------------------------------ | ------------------------------------------- |
-| 显式 `model { }` 块            | 隐式 model                                  |
-| 多模型 / 跨文件 import         | 仅解析 import                               |
-| View 过滤、View-level grouping | 全部展示 + direction                        |
-| Theme DSL 生效                 | 仅解析                                      |
-| 参数化 Trait                   | 无参数 Trait                                |
-| 通用表达式 / 宏                | 不支持                                      |
-| 无损 CST / 文本投影            | CST 与文本投影已实现；chain link 改写未实现 |
+| 设计稿                         | V1                   |
+| ------------------------------ | -------------------- |
+| 显式 `model { }` 块            | 隐式 model           |
+| 多模型 / 跨文件 import         | 仅解析 import        |
+| View 过滤、View-level grouping | 全部展示 + direction |
+| Theme DSL 生效                 | 仅解析               |
+| 参数化 Trait                   | 无参数 Trait         |
+| 通用表达式 / 宏                | 不支持               |
+| 无损 CST / 文本投影            | CST 与文本投影已实现 |
 
 ## 7. 兼容性
 

@@ -92,7 +92,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 - `.draw` → parse → Typed IR → layout → SVG
 - lossless CST with a byte-exact round trip (`parse().cst`, `printCst`)
-- semantic operations → local text projection (`add` / `update` / `remove` / move / annotate), verified by recompiling
+- semantic operations → local text projection (`add` / `update` / `remove` / move / annotate / chain rewrite), verified by recompiling
 - compiler source map from object id to declaring statement, and from every endpoint to the object it resolved to
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
 - four relationship operators, traits, types, properties, `@metadata` annotations
@@ -104,7 +104,6 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 ## What does not work yet
 
-- chain-link text projection
 - incremental compilation, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
