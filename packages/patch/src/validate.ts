@@ -1,14 +1,23 @@
 import {
+  type Annotation,
   type Element,
+  type GraphModel,
   type Relationship,
   type SemanticDocument,
 } from "@drawdown/core";
+import { type CompileResult } from "@drawdown/compiler";
+import { canonicalizeTypeRef } from "@drawdown/schema";
 import { UnsupportedPatch } from "./errors.ts";
 import { type DocumentDiff } from "./diff.ts";
 import { type Plan } from "./plan.ts";
 import { propertyProblem } from "./render/properties.ts";
 import { operatorForRelationship } from "./render/relationship.ts";
-import { naturalId, typeRefSyntax } from "./render/syntax.ts";
+import {
+  isIdentifier,
+  isReservedAlias,
+  naturalId,
+  typeRefSyntax,
+} from "./render/syntax.ts";
 
 const reject: (message: string) => never = (message) => {
   throw new UnsupportedPatch(message);
@@ -19,6 +28,7 @@ export function validateDiff(
   after: SemanticDocument,
   plan: Plan,
   modelId: string,
+  compiled: CompileResult,
 ) {
   const afterModel = after.models[modelId];
 
@@ -32,9 +42,7 @@ export function validateDiff(
     if (
       (before.parent?.elementId ?? null) !== (next.parent?.elementId ?? null)
     ) {
-      reject(
-        `moving element \`${next.id}\` between containers is not supported yet`,
-      );
+      validateMove(next, diff, afterModel, compiled, reject);
     }
 
     if ((before.description ?? null) !== (next.description ?? null)) {
@@ -118,6 +126,151 @@ export function validateDiff(
         `removing \`${element.id}\` would promote its surviving children; remove them first`,
       );
     }
+  }
+}
+
+export function validateAnnotations(
+  added: readonly Annotation[],
+  missing: readonly Annotation[],
+  after: SemanticDocument,
+  modelId: string,
+  compiled: CompileResult,
+) {
+  const afterModel = after.models[modelId];
+
+  if (!afterModel) {
+    throw new UnsupportedPatch(`model \`${modelId}\` does not exist`);
+  }
+
+  for (const annotation of missing) {
+    const alive = annotation.targets.some(
+      (target) =>
+        afterModel.elements[target.elementId] !== undefined ||
+        afterModel.relationships[target.elementId] !== undefined,
+    );
+
+    if (alive) {
+      reject(
+        `removing annotation \`${annotation.id}\` from a surviving object has no text form`,
+      );
+    }
+  }
+
+  for (const annotation of added) {
+    if (annotation.targets.length !== 1) {
+      reject(
+        `annotation \`${annotation.id}\` needs exactly one target to be written as text`,
+      );
+    }
+
+    const target = annotation.targets[0];
+
+    if (!target) {
+      reject(`annotation \`${annotation.id}\` has no target`);
+    }
+
+    if (target.modelId !== modelId) {
+      reject(
+        `annotation \`${annotation.id}\` targets another model, which text cannot express`,
+      );
+    }
+
+    if (afterModel.relationships[target.elementId]) {
+      reject(
+        `annotating relationship \`${target.elementId}\` is not supported yet`,
+      );
+    }
+
+    if (!afterModel.elements[target.elementId]) {
+      reject(`annotation target \`${target.elementId}\` does not exist`);
+    }
+
+    if (canonicalizeTypeRef(annotation.type) !== "core:annotation") {
+      reject(
+        `annotation type \`${annotation.type}\` cannot be written as text`,
+      );
+    }
+
+    const motivation = annotation.motivation;
+
+    if (
+      motivation === undefined ||
+      !isIdentifier(motivation) ||
+      isReservedAlias(motivation)
+    ) {
+      reject(
+        `annotation \`${annotation.id}\` needs a motivation that is a plain identifier`,
+      );
+    }
+
+    const body = annotation.body;
+
+    if (body?.type !== "text" || typeof body.value !== "string") {
+      reject(`annotation \`${annotation.id}\` can only carry a text body`);
+    }
+
+    const location = compiled.locations.get(target.elementId);
+
+    if (location === undefined) continue;
+
+    if (
+      location.kind !== "element" ||
+      location.declarationKind === "implicit" ||
+      location.statementSpan === undefined
+    ) {
+      reject(
+        `annotation target \`${target.elementId}\` has no declaration to attach to`,
+      );
+    }
+  }
+}
+
+function validateMove(
+  element: Element,
+  diff: DocumentDiff,
+  afterModel: GraphModel,
+  compiled: CompileResult,
+  unsupported: (message: string) => never,
+) {
+  if (element.type === "graph:group") {
+    unsupported(
+      `moving group \`${element.id}\` is not supported: a group declaration cannot persist an explicit id`,
+    );
+  }
+
+  const location = compiled.locations.get(element.id);
+
+  if (
+    !location ||
+    location.kind !== "element" ||
+    location.declarationKind === "implicit" ||
+    location.statementSpan === undefined
+  ) {
+    unsupported(`moving \`${element.id}\` needs a declaration to move`);
+  }
+
+  const parentId = element.parent?.elementId ?? null;
+
+  if (parentId !== null) {
+    if (diff.addedElements.some((added) => added.id === parentId)) {
+      unsupported(
+        `moving \`${element.id}\` into \`${parentId}\` added by the same batch is not supported yet`,
+      );
+    }
+
+    if (afterModel.elements[parentId]?.type !== "graph:group") {
+      unsupported(`parent \`${parentId}\` is not a group`);
+    }
+  }
+
+  const children = Object.values(afterModel.elements).filter(
+    (child) => child.parent?.elementId === element.id,
+  );
+
+  if (children.length > 0) {
+    unsupported(
+      `moving \`${element.id}\` would keep ${children.length} child element(s) in place; move them first`,
+    );
   }
 }
 

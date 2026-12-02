@@ -142,3 +142,79 @@ void test("locations are attached to every relationship in the document", () => 
     assert.ok(result.locations.get(id), `missing location for ${id}`);
   }
 });
+
+void test("references map every endpoint to the object it resolved to", () => {
+  const result = locationsOf();
+
+  const references = result.references.map((reference) => ({
+    text: SOURCE.slice(reference.span.start, reference.span.end),
+    targetId: reference.targetId,
+    statement: SOURCE.slice(
+      reference.statementSpan.start,
+      reference.statementSpan.end,
+    ),
+  }));
+
+  assert.deepEqual(references, [
+    { text: "api", targetId: "api-id", statement: "api -> root" },
+    { text: "root", targetId: "root", statement: "api -> root" },
+    {
+      text: "start",
+      targetId: "start",
+      statement: "start -> backend.api",
+    },
+    {
+      text: "backend.api",
+      targetId: "api-id",
+      statement: "start -> backend.api",
+    },
+    {
+      text: "start",
+      targetId: "start",
+      statement: "start -> mid -> backend.api",
+    },
+    {
+      text: "mid",
+      targetId: "mid",
+      statement: "start -> mid -> backend.api",
+    },
+    {
+      text: "backend.api",
+      targetId: "api-id",
+      statement: "start -> mid -> backend.api",
+    },
+    {
+      text: "start",
+      targetId: "start",
+      statement: 'flow = start -> root: "flow"',
+    },
+    {
+      text: "root",
+      targetId: "root",
+      statement: 'flow = start -> root: "flow"',
+    },
+    {
+      text: "start",
+      targetId: "start",
+      statement: 'start -> root { id: "explicit-rel" }',
+    },
+    {
+      text: "root",
+      targetId: "root",
+      statement: 'start -> root { id: "explicit-rel" }',
+    },
+  ]);
+});
+
+void test("unresolved dotted references are not recorded", () => {
+  const result = compileText('graph {\n  a: service "A"\n  a -> b.c\n}\n', {
+    path: "draft.draw",
+  });
+
+  assert.equal(result.state.status, "incomplete");
+
+  assert.deepEqual(
+    result.references.map((reference) => reference.targetId),
+    ["a"],
+  );
+});

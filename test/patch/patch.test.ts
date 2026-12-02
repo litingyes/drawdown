@@ -259,11 +259,9 @@ void test("renaming a group changes only its label", () => {
 });
 
 void test("an unsupported operation leaves the text untouched", () => {
-  const source = 'graph {\n  a: service "A"\n}\n';
+  const source = 'graph {\n  g: group "G" {\n  }\n  h: group "H" {\n  }\n}\n';
 
-  const result = patch(source, [
-    { op: "moveElement", id: "a", parentId: null },
-  ]);
+  const result = patch(source, [{ op: "moveElement", id: "g", parentId: "h" }]);
 
   assert.equal(result.status, "unsupported");
 

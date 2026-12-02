@@ -36,7 +36,11 @@ import {
 } from "./draft.ts";
 import { operatorType, resolveEdges } from "./edges.ts";
 import { propertyRecord } from "./properties.ts";
-import { createSourceMapBuilder, type SourceLocation } from "./source-map.ts";
+import {
+  createSourceMapBuilder,
+  type ReferenceLocation,
+  type SourceLocation,
+} from "./source-map.ts";
 import { qualify, Scope, type EdgeSite, type SymbolEntry } from "./symbols.ts";
 
 export interface ViewSpec {
@@ -60,6 +64,7 @@ export interface ResolveResult {
   readonly diagnostics: readonly Diagnostic[];
   readonly entries: readonly SymbolEntry[];
   readonly locations: ReadonlyMap<Id, SourceLocation>;
+  readonly references: readonly ReferenceLocation[];
 }
 
 const DIRECTIONS = new Set(["right", "left", "up", "down"]);
@@ -103,6 +108,7 @@ class Resolver {
       claimAnonymousId: (id, span) => this.claimAnonymousId(id, span),
       traitOf: (raw, span) => this.traitOf(raw, span),
       recordRelationship: (input) => this.sourceMap.recordRelationship(input),
+      recordReference: (input) => this.sourceMap.recordReference(input),
     });
 
     const elements = this.buildElements();
@@ -122,6 +128,7 @@ class Resolver {
       diagnostics: this.diagnostics,
       entries: this.entries,
       locations: this.sourceMap.build(this.entries, this.ignored),
+      references: this.sourceMap.references(),
     };
   }
 

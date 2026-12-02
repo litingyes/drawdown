@@ -32,6 +32,7 @@ compile(source) → {
   cst,
   source,
   locations: ReadonlyMap<Id, SourceLocation>,
+  references: readonly ReferenceLocation[],
   views,
   themes,
   imports,
@@ -57,6 +58,18 @@ interface SourceLocation {
 - `anonymous` records the positional base and index used for `~e:<from>-><to>[#n]` ids.
 - A location without `statementSpan` is implicit: it has no statement to edit.
 
+Endpoints are the only way text refers to another object, so the source map records them too:
+
+```ts
+interface ReferenceLocation {
+  span: SourceSpan; // the endpoint's qualified name, exactly as written
+  targetId: Id;
+  statementSpan: SourceSpan; // the edge or chain statement that owns it
+}
+```
+
+A reference is recorded only when it resolved; an unresolved dotted name in Draft mode has no target to point at.
+
 ## 3. Pipeline
 
 ```txt
@@ -64,12 +77,13 @@ text + operations
   → compile(text)                         must be valid
   → applyOperations(document, operations) conflict / invalid returned as-is
   → diff(before, after)
-  → plan aliases and scopes for added elements
+  → plan aliases and scopes for added and moved elements
   → normalize the target document
   → diff(before, normalized)
   → validate that the diff is expressible as text
   → build TextEdit list
   → recompile the patched text
+  → align annotation order and ids
   → compare revisions
   → applied / conflict / invalid / unsupported / unverified
 ```
@@ -101,8 +115,8 @@ interface TextEdit {
 | `updateRelationship` | ✅   | standalone edges; directed ↔ bidirectional type changes; role order must stay expressible                                |
 | `removeRelationship` | ✅   | standalone edges; a chain is removed only when every link is removed                                                     |
 | `transaction`        | ✅   | sequential and atomic                                                                                                    |
-| `moveElement`        | ❌   | requires endpoint reference rewriting                                                                                    |
-| `annotate`           | ❌   | requires annotation id and order alignment                                                                               |
+| `moveElement`        | ✅   | declared, non-group element without children; writes `id:` and rewrites its endpoints                                    |
+| `annotate`           | ✅   | one declared element target; a motivation is required; ids and order are positional                                      |
 
 Explicitly rejected projections:
 
@@ -112,9 +126,13 @@ Explicitly rejected projections:
 - relationship end roles or orders that the built-in operators cannot express;
 - custom relationship types;
 - updating or partially removing a chain member;
-- `force` removal that promotes surviving children;
 - updating an implicit element (an element with no declaration);
-- adding a group with an explicit id that its alias path cannot reproduce.
+- adding a group with an explicit id that its alias path cannot reproduce;
+- moving a group, an implicit element, or an element that still has children;
+- moving an element into a group that the same batch adds;
+- annotating a relationship, an implicit element, or more than one target;
+- annotating without a motivation that is a plain identifier;
+- removing or rewriting an existing annotation.
 
 ## 6. Identity and normalization
 
@@ -126,6 +144,8 @@ The projection normalizes the operation result so that text can reproduce it exa
 - **New relationships.** Always anonymous with an explicit `id`; adding a named relationship would introduce a new symbol that could shadow an existing reference.
 - **Empty annotations.** An empty annotation list is omitted, matching the compiler.
 - **Group ids.** A group has no property block, so a new group can only persist an id equal to its scope-qualified alias.
+- **Moved elements.** A move writes an explicit `id:` even when the alias stays the same, because the natural id at the new scope differs. The alias is reused when the target scope is free, otherwise a fresh one is planned; every reference to the element is rewritten to its new path.
+- **Annotations.** An annotation id is never written: it is `~ann:<targetId>#<index>`, where the index is the clause's position in the target's metadata list, and the annotation array follows declaration order. A supplied id is therefore not persisted, and an annotation without a body becomes an empty text body. Verification aligns the expected annotations with the recompiled order before comparing revisions.
 
 Alias planning for new elements:
 
@@ -133,9 +153,9 @@ Alias planning for new elements:
 2. a slug of the name;
 3. `element`.
 
-The alias skips existing symbols in the target scope, reserved words, and every single-name endpoint used anywhere in the document. The last rule prevents a new alias from changing how an existing unqualified reference resolves.
+The alias skips existing symbols in the target scope, reserved words, and every single-name endpoint that resolves to another object. The last rule prevents a new alias from changing how an existing unqualified reference resolves; a moved element may keep an alias that only its own references use.
 
-## 7. Two semantic normalizations
+## 7. Semantic normalizations
 
 ### 7.1 Implicit element garbage collection
 
@@ -150,6 +170,18 @@ Anonymous relationship ids are positional: `~e:a->b`, then `~e:a->b#1`. Removing
 3. materializes an explicit `id:` on surviving anonymous relationships with a larger index, so their original ids survive.
 
 Updating an anonymous edge always writes its explicit id. Stabilizing a chain link is not possible without splitting the chain, so such a projection is `unsupported`.
+
+### 7.3 Moves rewrite references
+
+A moved declaration keeps its identity through the explicit `id:`, but the path that reaches it changes. Projection therefore:
+
+1. deletes the old statement, leading comments included, and appends the re-rendered statement to the target block;
+2. rewrites every endpoint in `references` whose target moved, using the new scope-qualified path;
+3. skips references inside statements that are rewritten or deleted, because those statements render the new path themselves.
+
+The path is written in full (`backend.api`), which resolves from the root and therefore from every scope.
+
+A forced container removal promotes its children, and the projection treats each promoted declaration as a move.
 
 ## 8. Failure model
 
@@ -201,6 +233,7 @@ The implementation is covered by:
 
 - source-map tests for elements, implicit nodes, named/anonymous edges and chain links;
 - one success test per supported operation and per cascading removal;
+- move and annotate success cases, reference rewriting in named edges and chains, annotation order after a move, and one atomic failure test per rejection;
 - property tests that reconstruct the text from `edits`, prove untouched bytes are unchanged, and compare the recompiled revision with the normalized operation result;
 - atomicity tests for every unsupported category;
 - CRLF, comment, semicolon, one-line graph and deterministic-output tests;
@@ -211,5 +244,7 @@ The implementation is covered by:
 - Comments inside a replaced statement are not preserved; comments before it are.
 - A replaced statement is re-rendered in the canonical formatter style, so bare-word property values become quoted even when only the name changed.
 - Inserted statements use canonical two-space indentation even when the source uses another style.
-- `moveElement`, `annotate`, and chain-link rewriting are the next projection steps. They need endpoint reference rewriting and annotation id/order alignment respectively.
+- A moved statement is appended to the end of its target block; the order of statements inside a block is not preserved.
+- A group cannot move: its declaration has no property block, so it cannot carry an explicit `id:`.
+- Annotations on relationships, and chain-link rewriting, are the next projection steps.
 - Text projection is not incremental compilation: it still recompiles the whole document for verification.

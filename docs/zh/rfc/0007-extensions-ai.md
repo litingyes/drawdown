@@ -161,7 +161,7 @@ applyOperations(document, operations, { baseRevision })
 4. 未修改字节与 leading comments 保留；身份无法由 alias 推导时持久化显式 `id:`。
 5. 重编译 patch 后文本并比较文档 revision，通过后才返回成功。
 
-V1.1 对结构操作（`addElement`、`updateElement`、`removeElement`、`addRelationship`、`updateRelationship`、`removeRelationship`、transaction）实现该层；`moveElement`、`annotate` 与 chain link 改写仍推迟。CLI `drawdown apply` 暴露该能力。完整契约见[文本投影规范](../spec/text-projection.md)。
+V1.1 除 chain link 改写外已覆盖全部操作：结构操作（`addElement`、`updateElement`、`removeElement`、`addRelationship`、`updateRelationship`、`removeRelationship`、transaction），以及 `moveElement`（声明带显式 `id:` 移动到目标容器，并重写所有指向它的端点）与 `annotate`（写成目标语句上的 `@name(value)` 子句）。chain link 改写仍推迟。CLI `drawdown apply` 暴露该能力。完整契约见[文本投影规范](../spec/text-projection.md)。
 
 ### 2.6 MCP 表面（设计）
 
@@ -235,22 +235,22 @@ interface ViewState {
 
 ## 5. 决策记录
 
-| ID    | 决策                                                                                       | 状态                                      |
-| ----- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed                                  |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed                                  |
-| E-003 | 类型命名空间 `prefix:name`，内置 `core` / `graph`，冲突为注册错误                          | Accepted（内置部分已实现）                |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数、不动态 import 扩展                               | Accepted                                  |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted（已实现）                        |
-| E-006 | 清单版本 `apiVersion` + `engines`；不兼容扩展跳过并诊断                                    | Proposed                                  |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted（内存操作 + 结构文本投影已实现） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化返回、不半写                                   | Accepted（已实现）                        |
-| E-009 | AI 发现通过 `drawdown schema --json` 与 MCP 工具                                           | Accepted（CLI 清单已实现）                |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed                                  |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed                                  |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 输出净化                                   | Proposed                                  |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed                                  |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted                                  |
+| ID    | 决策                                                                                       | 状态                                                       |
+| ----- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed                                                   |
+| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed                                                   |
+| E-003 | 类型命名空间 `prefix:name`，内置 `core` / `graph`，冲突为注册错误                          | Accepted（内置部分已实现）                                 |
+| E-004 | 能力注册表由宿主注入，编译核心保持纯函数、不动态 import 扩展                               | Accepted                                                   |
+| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted（已实现）                                         |
+| E-006 | 清单版本 `apiVersion` + `engines`；不兼容扩展跳过并诊断                                    | Proposed                                                   |
+| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted（内存操作 + 文本投影已实现，chain link 改写待做） |
+| E-008 | Revision 内容哈希 + baseRevision，冲突结构化返回、不半写                                   | Accepted（已实现）                                         |
+| E-009 | AI 发现通过 `drawdown schema --json` 与 MCP 工具                                           | Accepted（CLI 清单已实现）                                 |
+| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed                                                   |
+| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed                                                   |
+| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 输出净化                                   | Proposed                                                   |
+| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed                                                   |
+| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted                                                   |
 
 ## 6. 开放问题
 

@@ -23,8 +23,9 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 - [x] Lossless CST (preserving all trivia and spans)
 - [ ] Semantic Operation → text projection (touching only the target statement)
   - [x] Structural operations: add / update / remove element and standalone relationship
-  - [ ] `moveElement` and endpoint reference rewriting
-  - [ ] `annotate` and chain-link rewriting
+  - [x] `moveElement` and endpoint reference rewriting
+  - [x] `annotate` and annotation id/order alignment
+  - [ ] Chain-link rewriting
 - [ ] Incremental parsing and incremental compilation (Lezer evaluation)
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models

@@ -105,22 +105,24 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## E · Extensions and AI protocol (Phase 7, added in this round)
 
-| ID    | Decision                                                                                                  | Status   | Implementation                                              |
-| ----- | --------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
-| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                         | Proposed | Not started                                                 |
-| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter         | Proposed | Not started                                                 |
-| E-003 | Type namespace `prefix:name`, built-in core / graph, conflicts are registration errors                    | Accepted | Done (built-in)                                             |
-| E-004 | The capability registry is injected by the host, the compilation core stays a pure function               | Accepted | Done                                                        |
-| E-005 | Unknown Type / Trait: warning in Draft, error in Strict                                                   | Accepted | Done                                                        |
-| E-006 | Manifest version apiVersion + engines; incompatible extensions are skipped with diagnostics               | Proposed | Not started                                                 |
-| E-007 | Semantic Operations are the only mutation entry point for AI / canvas, text is a projection               | Accepted | Partial (in-memory operations + structural text projection) |
-| E-008 | Revision content hash + baseRevision, conflicts are structured and never half-written                     | Accepted | Done                                                        |
-| E-009 | AI discovery: `drawdown schema --json` + MCP                                                              | Accepted | Partial (CLI manifest)                                      |
-| E-010 | Layout overrides belong to ViewState, they do not enter DSL / IR                                          | Proposed | Not started                                                 |
-| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                | Proposed | Not started                                                 |
-| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG is sanitized | Proposed | Not started                                                 |
-| E-013 | Undo/Redo = operation transaction log, shared by text and canvas                                          | Proposed | Not started                                                 |
-| E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                 | Accepted | Done (conflict diagnostics)                                 |
+| ID    | Decision                                                                                                                                     | Status   | Implementation                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                            | Proposed | Not started                                                                    |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                            | Proposed | Not started                                                                    |
+| E-003 | Type namespace `prefix:name`, built-in core / graph, conflicts are registration errors                                                       | Accepted | Done (built-in)                                                                |
+| E-004 | The capability registry is injected by the host, the compilation core stays a pure function                                                  | Accepted | Done                                                                           |
+| E-005 | Unknown Type / Trait: warning in Draft, error in Strict                                                                                      | Accepted | Done                                                                           |
+| E-006 | Manifest version apiVersion + engines; incompatible extensions are skipped with diagnostics                                                  | Proposed | Not started                                                                    |
+| E-007 | Semantic Operations are the only mutation entry point for AI / canvas, text is a projection                                                  | Accepted | Partial (in-memory operations + text projection; chain-link rewriting pending) |
+| E-008 | Revision content hash + baseRevision, conflicts are structured and never half-written                                                        | Accepted | Done                                                                           |
+| E-009 | AI discovery: `drawdown schema --json` + MCP                                                                                                 | Accepted | Partial (CLI manifest)                                                         |
+| E-010 | Layout overrides belong to ViewState, they do not enter DSL / IR                                                                             | Proposed | Not started                                                                    |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                                   | Proposed | Not started                                                                    |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG is sanitized                                    | Proposed | Not started                                                                    |
+| E-013 | Undo/Redo = operation transaction log, shared by text and canvas                                                                             | Proposed | Not started                                                                    |
+| E-014 | V1 does not do CRDT, conflicts are exposed as diagnostics                                                                                    | Accepted | Done (conflict diagnostics)                                                    |
+| E-015 | Moving an element rewrites its declaration into the target container with an explicit `id:`, and rewrites every endpoint that resolved to it | Accepted | Done                                                                           |
+| E-016 | Annotation ids and array order are decided by the text; projection aligns them instead of writing an id                                      | Accepted | Done                                                                           |
 
 ## V · Repository initialization decisions
 

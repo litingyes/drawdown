@@ -11,6 +11,7 @@ import { extractExplicitId } from "./draft.ts";
 import { propertyRecord } from "./properties.ts";
 import {
   nextAnonymousId,
+  type ReferenceLocation,
   type RelationshipLocationInput,
 } from "./source-map.ts";
 import { type EdgeSite, type SymbolEntry } from "./symbols.ts";
@@ -36,6 +37,7 @@ export interface EdgeServices {
   claimAnonymousId(id: string, span: SourceSpan): boolean;
   traitOf(raw: string, span: SourceSpan): string;
   recordRelationship(input: RelationshipLocationInput): void;
+  recordReference(input: ReferenceLocation): void;
 }
 
 export function resolveEdges(services: EdgeServices) {
@@ -64,6 +66,19 @@ export function resolveEdges(services: EdgeServices) {
   for (const site of edges) {
     const statement = site.statement;
 
+    const recordReference = (
+      name: QualifiedName,
+      resolution: EdgeResolution,
+    ) => {
+      if (resolution.ref.status !== "resolved") return;
+
+      services.recordReference({
+        span: name.span,
+        targetId: resolution.id,
+        statementSpan: statement.span,
+      });
+    };
+
     if (statement.kind === "edge") {
       const symbol = statement.alias
         ? site.scope.symbols.get(statement.alias)
@@ -77,6 +92,11 @@ export function resolveEdges(services: EdgeServices) {
 
       const source = services.resolveEndpoint(statement.from, site.scope);
       const target = services.resolveEndpoint(statement.to, site.scope);
+
+      recordReference(statement.from, source);
+
+      recordReference(statement.to, target);
+
       const properties = propertyRecord(statement.properties);
       const explicit = extractExplicitId(properties);
       let id: string;
@@ -130,8 +150,12 @@ export function resolveEdges(services: EdgeServices) {
     } else {
       let previous = services.resolveEndpoint(statement.from, site.scope);
 
+      recordReference(statement.from, previous);
+
       for (const [linkIndex, link] of statement.links.entries()) {
         const target = services.resolveEndpoint(link.to, site.scope);
+
+        recordReference(link.to, target);
 
         const anonymous = nextAnonymousId(
           previous.id,

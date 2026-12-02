@@ -105,22 +105,24 @@
 
 ## E · 扩展与 AI 协议（第七阶段，本次新增）
 
-| ID    | 决策                                                                                       | 状态     | 实现                               |
-| ----- | ------------------------------------------------------------------------------------------ | -------- | ---------------------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现                             |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现                             |
-| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）                       |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                               |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                               |
-| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现                             |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作 + 结构文本投影） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                               |
-| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单）                |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现                             |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现                             |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现                             |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现                             |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）                   |
+| ID    | 决策                                                                                       | 状态     | 实现                                                |
+| ----- | ------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------- |
+| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现                                              |
+| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现                                              |
+| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）                                        |
+| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                                                |
+| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                                                |
+| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现                                              |
+| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作 + 文本投影；chain link 改写待做） |
+| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                                                |
+| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单）                                 |
+| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现                                              |
+| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现                                              |
+| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现                                              |
+| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现                                              |
+| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）                                    |
+| E-015 | 移动元素时把声明带显式 `id:` 写进目标容器，并重写所有解析到它的端点                        | Accepted | Done                                                |
+| E-016 | annotation id 与数组顺序由文本决定；投影只对齐，不写入 id                                  | Accepted | Done                                                |
 
 ## V · 仓库初始化决策
 

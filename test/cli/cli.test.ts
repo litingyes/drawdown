@@ -261,3 +261,41 @@ void test("apply accepts inline operations and rejects malformed input", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+void test("apply projects moves and annotations", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-move-"));
+
+  try {
+    const input = join(directory, "document.draw");
+
+    const source =
+      'graph {\n  a: service "A"\n  g: group "G" {\n  }\n  a -> g\n}\n';
+
+    writeFileSync(input, source, "utf8");
+
+    const operations = JSON.stringify([
+      { op: "moveElement", id: "a", parentId: "g" },
+      {
+        op: "annotate",
+        annotation: { text: "inner", motivation: "note", targetIds: ["a"] },
+      },
+    ]);
+
+    const applied = run(["apply", input, "--ops", operations, "--write"]);
+
+    assert.equal(applied.code, 0);
+
+    const text = readFileSync(input, "utf8");
+
+    assert.match(
+      text,
+      /g: group "G" \{\n {4}a: service "A" @note\("inner"\) \{/,
+    );
+
+    assert.match(text, /g\.a -> g/);
+
+    assert.equal(run(["check", input]).code, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

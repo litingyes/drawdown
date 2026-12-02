@@ -15,6 +15,8 @@ import { type Plan } from "./plan.ts";
  *   cannot declare an element that no statement mentions;
  * - new elements always have a name (their alias);
  * - type and trait references are canonicalized;
+ * - an annotation body is always text, because `@name(value)` cannot express
+ *   anything else; a missing body becomes an empty one;
  * - an empty annotation list is omitted, matching the compiler.
  */
 export function normalizeDocument(
@@ -76,9 +78,17 @@ export function normalizeDocument(
 
   const { annotations, ...rest } = after;
 
+  const normalizedAnnotations = annotations?.map((annotation) => ({
+    ...annotation,
+    type: canonicalizeTypeRef(annotation.type),
+    body: annotation.body ?? { type: "text" as const, value: "" },
+  }));
+
   return {
     ...rest,
-    ...(annotations && annotations.length > 0 ? { annotations } : {}),
+    ...(normalizedAnnotations && normalizedAnnotations.length > 0
+      ? { annotations: normalizedAnnotations }
+      : {}),
     models: {
       ...after.models,
       [modelId]: {

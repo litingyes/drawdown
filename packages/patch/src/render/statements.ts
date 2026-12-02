@@ -21,6 +21,7 @@ interface NodeRenderInput {
   readonly metadata: readonly MetaClause[];
   readonly properties: Readonly<Record<string, Value>>;
   readonly explicitId?: string;
+  readonly leadingComments?: readonly string[];
 }
 
 export function nodeStatement(input: NodeRenderInput) {
@@ -44,7 +45,7 @@ export function nodeStatement(input: NodeRenderInput) {
     metadata: input.metadata,
     ...(properties === undefined ? {} : { properties }),
     span: { start: 0, end: 0 },
-    leadingComments: [],
+    leadingComments: input.leadingComments ?? [],
   } satisfies NodeDeclaration;
 }
 

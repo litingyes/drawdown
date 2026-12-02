@@ -61,7 +61,7 @@ function formatComments(comments: readonly string[], depth: number) {
   return lines;
 }
 
-function formatMeta(meta: MetaClause) {
+export function formatMeta(meta: MetaClause) {
   if (meta.value === undefined) return `@${meta.name}`;
 
   return `@${meta.name}(${formatValue(meta.value)})`;

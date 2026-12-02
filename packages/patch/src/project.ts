@@ -17,14 +17,19 @@ import {
   type Operation,
 } from "@drawdown/operations";
 import { type CapabilityRegistry } from "@drawdown/schema";
+import {
+  alignAnnotations,
+  collectAddedAnnotations,
+  missingAnnotations,
+} from "./annotations.ts";
 import { buildEdits } from "./edit/build.ts";
 import { buildSyntaxIndex } from "./cst.ts";
-import { diffDocuments } from "./diff.ts";
+import { diffDocuments, movedElements } from "./diff.ts";
 import { applyTextEdits, lineEndingOf, type TextEdit } from "./edits.ts";
 import { PatchVerificationFailure, UnsupportedPatch } from "./errors.ts";
 import { normalizeDocument } from "./normalize.ts";
-import { planAddedElements } from "./plan.ts";
-import { validateDiff } from "./validate.ts";
+import { planElements, type Plan } from "./plan.ts";
+import { validateAnnotations, validateDiff } from "./validate.ts";
 
 export type TextProjectionStatus =
   | "applied"
@@ -130,14 +135,6 @@ export function applyOperationsToText(
       );
     }
 
-    const unsupported = findUnsupportedOperation(operations);
-
-    if (unsupported) {
-      throw new UnsupportedPatch(
-        `operation ${unsupported.path} (\`${unsupported.op}\`) cannot be projected to text yet`,
-      );
-    }
-
     const after = applied.document;
     const afterModel = after.models[modelId];
 
@@ -147,8 +144,9 @@ export function applyOperationsToText(
 
     const rawDiff = diffDocuments(beforeDocument, after, modelId);
 
-    const plan = planAddedElements(
+    const plan: Plan = planElements(
       rawDiff.addedElements,
+      movedElements(rawDiff),
       after,
       compiled,
       modelId,
@@ -156,8 +154,17 @@ export function applyOperationsToText(
 
     const normalized = normalizeDocument(after, compiled, plan, modelId);
     const diff = diffDocuments(beforeDocument, normalized, modelId);
+    const annotations = collectAddedAnnotations(beforeDocument, normalized);
 
-    validateDiff(diff, normalized, plan, modelId);
+    validateDiff(diff, normalized, plan, modelId, compiled);
+
+    validateAnnotations(
+      annotations.all,
+      missingAnnotations(beforeDocument, normalized),
+      normalized,
+      modelId,
+      compiled,
+    );
 
     const syntax = buildSyntaxIndex(compiled.ast, compiled.cst);
 
@@ -168,6 +175,8 @@ export function applyOperationsToText(
       syntax,
       modelId,
       eol: lineEndingOf(text),
+      moved: movedElements(diff),
+      addedAnnotations: annotations.byTarget,
     });
 
     const patchedText = applyTextEdits(text, edits);
@@ -188,7 +197,19 @@ export function applyOperationsToText(
       ]);
     }
 
-    const targetRevision = computeRevision(normalized);
+    const aligned = alignAnnotations(normalized, recompiled.state.document);
+
+    if (aligned === undefined) {
+      return makeResult("unverified", text, beforeDocument, beforeRevision, [
+        patchDiagnostic(
+          DIAGNOSTIC_CODES.patchUnverified,
+          "the projected text does not reproduce the annotations",
+          source.path,
+        ),
+      ]);
+    }
+
+    const targetRevision = computeRevision(aligned);
     const actualRevision = computeRevision(recompiled.state.document);
 
     if (targetRevision !== actualRevision) {
@@ -243,27 +264,6 @@ export function applyOperationsToText(
 
     throw failure;
   }
-}
-
-function findUnsupportedOperation(
-  operations: readonly Operation[],
-  prefix = "",
-): { path: string; op: string } | undefined {
-  for (const [index, operation] of operations.entries()) {
-    const path = `${prefix}${index}`;
-
-    if (operation.op === "moveElement" || operation.op === "annotate") {
-      return { path, op: operation.op };
-    }
-
-    if (operation.op === "transaction") {
-      const nested = findUnsupportedOperation(operation.operations, `${path}.`);
-
-      if (nested) return nested;
-    }
-  }
-
-  return undefined;
 }
 
 function applyDiagnostic(

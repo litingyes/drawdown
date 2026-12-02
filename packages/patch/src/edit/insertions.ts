@@ -16,6 +16,7 @@ import {
   renderEdge,
 } from "../render/statements.ts";
 import { INDENT, naturalId } from "../render/syntax.ts";
+import { metadataFor } from "./metadata.ts";
 
 export interface Insertion {
   readonly anchor: number;
@@ -142,7 +143,7 @@ const addedElementStatement: (
     return groupStatement({
       alias: planned.alias,
       ...(element.name === undefined ? {} : { name: element.name }),
-      metadata: [],
+      metadata: metadataFor(element.id, ctx),
       body: children.map((child) => addedElementStatement(child, diff, ctx)),
     });
   }
@@ -154,7 +155,7 @@ const addedElementStatement: (
     type: element.type,
     ...(element.name === undefined ? {} : { name: element.name }),
     traits: element.traits,
-    metadata: [],
+    metadata: metadataFor(element.id, ctx),
     properties: element.properties,
     ...(element.id === natural ? {} : { explicitId: element.id }),
   });
@@ -196,7 +197,7 @@ function addedRelationshipText(relationship: Relationship, ctx: EditContext) {
   );
 }
 
-function addChunk(
+export function addChunk(
   insertions: Map<number, Insertion>,
   block: CstNode,
   closeIndent: string,

@@ -15,7 +15,7 @@ import {
 } from "@drawdown/schema";
 import { createEmptyDraft } from "./draft.ts";
 import { resolveGraph, type ViewSpec } from "./resolver.ts";
-import { type SourceLocation } from "./source-map.ts";
+import { type ReferenceLocation, type SourceLocation } from "./source-map.ts";
 import { validateDraft } from "./validator.ts";
 
 export interface CompileOptions {
@@ -30,6 +30,7 @@ export interface CompileResult {
   readonly cst: CstNode;
   readonly source: SourceFile;
   readonly locations: ReadonlyMap<Id, SourceLocation>;
+  readonly references: readonly ReferenceLocation[];
   readonly views: readonly ViewSpec[];
   readonly themes: readonly string[];
   readonly imports: readonly string[];
@@ -56,6 +57,7 @@ export function compile(
       cst: parsed.cst,
       source,
       locations: new Map<Id, SourceLocation>(),
+      references: [],
       views: [],
       themes: [],
       imports: [],
@@ -102,6 +104,7 @@ export function compile(
     cst: parsed.cst,
     source,
     locations: resolved.locations,
+    references: resolved.references,
     views: resolved.views,
     themes: resolved.themes,
     imports: resolved.imports,

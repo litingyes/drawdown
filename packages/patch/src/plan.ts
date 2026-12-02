@@ -1,6 +1,11 @@
-import { type Element, type Id, type SemanticDocument } from "@drawdown/core";
+import {
+  type Element,
+  type Id,
+  type SemanticDocument,
+  type SourceSpan,
+} from "@drawdown/core";
 import { type CompileResult } from "@drawdown/compiler";
-import { type Statement } from "@drawdown/language";
+import { type QualifiedName, type Statement } from "@drawdown/language";
 import { UnsupportedPatch } from "./errors.ts";
 import { isIdentifier, isReservedAlias, toAlias } from "./render/syntax.ts";
 
@@ -12,13 +17,19 @@ export interface PlannedElement {
 export type Plan = ReadonlyMap<Id, PlannedElement>;
 
 /**
- * Choose aliases and scopes for elements added by the operation batch.
+ * Choose aliases and scopes for the elements whose declaration the projection
+ * writes: newly added elements, and existing elements moved to a new container.
  *
  * New relationships never get an alias: they are written as anonymous edges
  * with an explicit `id`, so no new symbol can shadow an existing reference.
+ *
+ * A moved element prefers its current alias, because every reference to it is
+ * rewritten anyway; the alias only changes when the target scope already uses
+ * it. Identity survives through the explicit `id` the projection writes.
  */
-export function planAddedElements(
+export function planElements(
   added: readonly Element[],
+  moved: readonly Element[],
   after: SemanticDocument,
   compiled: CompileResult,
   modelId: string,
@@ -50,10 +61,33 @@ export function planAddedElements(
     }
   }
 
-  const reserved = new Set<string>();
+  const nameTargets = collectSingleNameRefs(compiled);
+  const reservedByElement = new Map<Id, ReadonlySet<string>>();
 
-  collectSingleNameRefs(compiled.ast.graph?.body ?? [], reserved);
+  const reservedFor: (id: Id) => ReadonlySet<string> = (id) => {
+    const existing = reservedByElement.get(id);
 
+    if (existing) return existing;
+
+    const names = new Set<string>();
+
+    for (const [name, targets] of nameTargets) {
+      for (const target of targets) {
+        if (target === id) continue;
+
+        names.add(name);
+
+        break;
+      }
+    }
+
+    reservedByElement.set(id, names);
+
+    return names;
+  };
+
+  const addedIds = new Set(added.map((element) => element.id));
+  const movedIds = new Set(moved.map((element) => element.id));
   const addedById = new Map(added.map((element) => [element.id, element]));
   const planned = new Map<Id, PlannedElement>();
   const visiting = new Set<Id>();
@@ -70,6 +104,17 @@ export function planAddedElements(
     visiting.add(element.id);
 
     const parentId = element.parent?.elementId;
+
+    if (
+      parentId !== undefined &&
+      movedIds.has(element.id) &&
+      addedIds.has(parentId)
+    ) {
+      throw new UnsupportedPatch(
+        `moving \`${element.id}\` into \`${parentId}\` added by the same batch is not supported yet`,
+      );
+    }
+
     let scope: readonly string[] = [];
 
     if (parentId !== undefined) {
@@ -103,6 +148,11 @@ export function planAddedElements(
     }
 
     const candidates: string[] = [];
+    const previousAlias = compiled.locations.get(element.id)?.alias;
+
+    if (previousAlias !== undefined && previousAlias.length > 0) {
+      candidates.push(previousAlias);
+    }
 
     if (isIdentifier(element.id) && !isReservedAlias(element.id)) {
       candidates.push(element.id);
@@ -110,7 +160,11 @@ export function planAddedElements(
 
     candidates.push(toAlias(element.name ?? ""), "element");
 
-    const alias = uniqueAlias(candidates, aliasesIn(scope), reserved);
+    const alias = uniqueAlias(
+      candidates,
+      aliasesIn(scope),
+      reservedFor(element.id),
+    );
 
     const result = { alias, scope };
 
@@ -124,6 +178,8 @@ export function planAddedElements(
   };
 
   for (const element of added) plan(element);
+
+  for (const element of moved) plan(element);
 
   return planned;
 }
@@ -152,29 +208,50 @@ function uniqueAlias(
   }
 }
 
-function collectSingleNameRefs(
-  statements: readonly Statement[],
-  target: Set<string>,
-) {
-  for (const statement of statements) {
-    if (statement.kind === "edge") {
-      addSingle(statement.from.parts, target);
+function collectSingleNameRefs(compiled: CompileResult) {
+  const targetBySpan = new Map<string, Id>();
 
-      addSingle(statement.to.parts, target);
-    } else if (statement.kind === "chain") {
-      addSingle(statement.from.parts, target);
+  for (const reference of compiled.references) {
+    targetBySpan.set(spanKey(reference.span), reference.targetId);
+  }
 
-      for (const link of statement.links) addSingle(link.to.parts, target);
-    } else if (statement.kind === "group") {
-      collectSingleNameRefs(statement.body, target);
+  const result = new Map<string, Set<Id>>();
+
+  visit(compiled.ast.graph?.body ?? []);
+
+  return result;
+
+  function visit(statements: readonly Statement[]) {
+    for (const statement of statements) {
+      if (statement.kind === "edge") {
+        note(statement.from);
+
+        note(statement.to);
+      } else if (statement.kind === "chain") {
+        note(statement.from);
+
+        for (const link of statement.links) note(link.to);
+      } else if (statement.kind === "group") {
+        visit(statement.body);
+      }
     }
+  }
+
+  function note(name: QualifiedName) {
+    if (name.parts.length !== 1) return;
+
+    const targetId = targetBySpan.get(spanKey(name.span));
+    const alias = name.parts[0];
+
+    if (targetId === undefined || alias === undefined) return;
+
+    const targets = result.get(alias);
+
+    if (targets) targets.add(targetId);
+    else result.set(alias, new Set([targetId]));
   }
 }
 
-function addSingle(parts: readonly string[], target: Set<string>) {
-  if (parts.length === 1) {
-    const [part] = parts;
-
-    if (part !== undefined) target.add(part);
-  }
+function spanKey(span: SourceSpan) {
+  return `${span.start}:${span.end}`;
 }

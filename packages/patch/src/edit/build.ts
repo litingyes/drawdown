@@ -12,6 +12,12 @@ import {
   insertionEditsOf,
   type Insertion,
 } from "./insertions.ts";
+import { groupAnnotationEdits } from "./metadata.ts";
+import {
+  addMovedDeletions,
+  addMovedInsertions,
+  referenceEdits,
+} from "./moves.ts";
 import {
   deletionOf,
   elementEdit,
@@ -31,6 +37,7 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
   const deletions = new Map<string, TextEdit>();
   const insertions = new Map<number, Insertion>();
   const chainSiblings = collectChainSiblings(ctx);
+  const moved = new Set(ctx.moved.map((element) => element.id));
 
   const removedRelationshipIds = new Set(
     diff.removedRelationships.map((relationship) => relationship.id),
@@ -40,6 +47,9 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
 
   for (const change of diff.updatedElements) {
     const element = change.after;
+
+    if (moved.has(element.id)) continue;
+
     const location = ctx.compiled.locations.get(element.id);
 
     if (!location || location.kind !== "element") {
@@ -68,6 +78,32 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
       rewrites,
       statementKey(site.node.span),
       elementEdit(element.id, location, site, ctx),
+    );
+  }
+
+  for (const targetId of ctx.addedAnnotations.keys()) {
+    if (moved.has(targetId)) continue;
+
+    const element = afterModel.elements[targetId];
+
+    if (!element || element.type === "graph:group") continue;
+
+    const location = ctx.compiled.locations.get(targetId);
+
+    if (!location) continue;
+
+    if (location.kind !== "element") {
+      throw new PatchVerificationFailure(
+        `missing source location for element \`${targetId}\``,
+      );
+    }
+
+    const site = requireSite(ctx, location.statementSpan, targetId);
+
+    setRewrite(
+      rewrites,
+      statementKey(site.node.span),
+      elementEdit(targetId, location, site, ctx),
     );
   }
 
@@ -185,14 +221,23 @@ export function buildEdits(diff: DocumentDiff, ctx: EditContext) {
     setDeletion(deletions, statementKey(site.node.span), deletionOf(site));
   }
 
+  addMovedDeletions(ctx, deletions);
+
+  const headerEdits = groupAnnotationEdits(ctx);
+
   addInsertions(diff, ctx, insertions);
+
+  addMovedInsertions(ctx, insertions);
 
   const deletionEdits = dedupeDeletions([...deletions.values()]);
   const insertionEdits = insertionEditsOf(insertions, ctx.eol);
+  const references = referenceEdits(ctx, moved, rewrites, deletions);
 
   return sortEdits([
     ...rewrites.values(),
     ...labelEdits,
+    ...headerEdits,
+    ...references,
     ...deletionEdits,
     ...insertionEdits,
   ]);

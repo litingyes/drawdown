@@ -3,6 +3,7 @@ import { tokensOf } from "@drawdown/language";
 import { leadingStartOf, separatorEndAfter } from "../blocks.ts";
 import { type StatementSite } from "../cst.ts";
 import { metadataOf, pathOf, requireSite, withEol } from "./helpers.ts";
+import { metadataFor } from "./metadata.ts";
 import { type EditContext } from "./context.ts";
 import { PatchVerificationFailure, UnsupportedPatch } from "../errors.ts";
 import { operatorForRelationship } from "../render/relationship.ts";
@@ -43,7 +44,7 @@ export function elementEdit(
           type: element.type,
           ...(element.name === undefined ? {} : { name: element.name }),
           traits: element.traits,
-          metadata: metadataOf(site),
+          metadata: metadataFor(id, ctx, site),
           properties: element.properties,
           ...(explicitId === undefined ? {} : { explicitId }),
         },

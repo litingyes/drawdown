@@ -161,7 +161,7 @@ After a semantic operation succeeds, the `.draw` text is updated by a projection
 4. Unmodified bytes and leading comments are preserved; an explicit `id:` is persisted whenever identity cannot be derived from the alias.
 5. It recompiles the patched text and compares the document revision before returning success.
 
-V1.1 implements this for structural operations (`addElement`, `updateElement`, `removeElement`, `addRelationship`, `updateRelationship`, `removeRelationship`, transactions). `moveElement`, `annotate` and chain-link rewriting remain deferred. The CLI `drawdown apply` exposes the layer. The full contract is in the [text projection specification](../spec/text-projection.md).
+V1.1 implements this for every operation except chain-link rewriting: the structural operations (`addElement`, `updateElement`, `removeElement`, `addRelationship`, `updateRelationship`, `removeRelationship`, transactions), plus `moveElement` (the declaration moves to the target container with an explicit `id:` and every endpoint that pointed at it is rewritten) and `annotate` (written as a `@name(value)` clause on the target statement). Chain-link rewriting remains deferred. The CLI `drawdown apply` exposes the layer. The full contract is in the [text projection specification](../spec/text-projection.md).
 
 ### 2.6 MCP surface (design)
 

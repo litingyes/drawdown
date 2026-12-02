@@ -37,6 +37,18 @@ export interface SourceLocation {
   };
 }
 
+/**
+ * A resolved endpoint reference. Text projection needs this to rewrite the
+ * references that point at an element whose declaration moved.
+ */
+export interface ReferenceLocation {
+  /** The endpoint's qualified name, exactly as written. */
+  readonly span: SourceSpan;
+  readonly targetId: Id;
+  /** The edge or chain statement that owns the reference. */
+  readonly statementSpan: SourceSpan;
+}
+
 interface RelationshipStatement {
   readonly kind: "edge" | "chain";
   readonly span: SourceSpan;
@@ -61,6 +73,7 @@ export interface RelationshipLocationInput {
 
 export function createSourceMapBuilder() {
   const relationships: SourceLocation[] = [];
+  const references: ReferenceLocation[] = [];
 
   return {
     recordRelationship(input: RelationshipLocationInput) {
@@ -87,6 +100,14 @@ export function createSourceMapBuilder() {
           ? {}
           : { anonymous: input.anonymous }),
       });
+    },
+
+    recordReference(input: ReferenceLocation) {
+      references.push(input);
+    },
+
+    references() {
+      return references;
     },
 
     build(entries: readonly SymbolEntry[], ignored: ReadonlySet<SymbolEntry>) {

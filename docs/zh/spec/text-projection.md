@@ -32,6 +32,7 @@ compile(source) → {
   cst,
   source,
   locations: ReadonlyMap<Id, SourceLocation>,
+  references: readonly ReferenceLocation[],
   views,
   themes,
   imports,
@@ -57,6 +58,18 @@ interface SourceLocation {
 - `anonymous` 记录 `~e:<from>-><to>[#n]` 的位置基与序号。
 - 没有 `statementSpan` 的位置是隐式元素，没有语句可改。
 
+端点是文本指向其他对象的唯一方式，因此 source map 也会记录它们：
+
+```ts
+interface ReferenceLocation {
+  span: SourceSpan; // 端点限定名，按源码原样
+  targetId: Id;
+  statementSpan: SourceSpan; // 拥有该引用的 edge / chain 语句
+}
+```
+
+只有解析成功的引用才会被记录；Draft 模式下未解析的点分名没有目标可指向。
+
 ## 3. 管线
 
 ```txt
@@ -64,12 +77,13 @@ text + operations
   → compile(text)                         必须 valid
   → applyOperations(document, operations) conflict / invalid 原样返回
   → diff(before, after)
-  → 为新增元素规划 alias 与作用域
+  → 为新增/移动元素规划 alias 与作用域
   → 归一化目标文档
   → diff(before, normalized)
   → 校验 diff 是否能写成文本
   → 生成 TextEdit 列表
   → 重新编译 patch 后文本
+  → 对齐 annotation 顺序与位置 id
   → 比较 revision
   → applied / conflict / invalid / unsupported / unverified
 ```
@@ -101,8 +115,8 @@ interface TextEdit {
 | `updateRelationship` | ✅   | 仅独立 edge；directed ↔ bidirectional；角色顺序必须可表达        |
 | `removeRelationship` | ✅   | 独立 edge；chain 仅在全部 link 都删除时删除整条语句              |
 | `transaction`        | ✅   | 顺序执行、整体原子                                               |
-| `moveElement`        | ❌   | 需要重写端点引用                                                 |
-| `annotate`           | ❌   | 需要对齐 annotation id 与顺序                                    |
+| `moveElement`        | ✅   | 已声明、非 group、无子元素；写显式 `id:` 并重写端点引用          |
+| `annotate`           | ✅   | 单个已声明元素目标；必须有 motivation；id 与顺序由位置决定       |
 
 明确拒绝的投影：
 
@@ -112,9 +126,13 @@ interface TextEdit {
 - 内置操作符无法表达的关系 end 角色/顺序；
 - 自定义关系类型；
 - 更新或部分删除 chain 成员；
-- `force` 删除导致存活子元素被上提；
 - 更新隐式元素（没有声明）；
-- 新增 group 的显式 id 无法由 alias 路径复现。
+- 新增 group 的显式 id 无法由 alias 路径复现；
+- 移动 group、隐式元素，或仍有子元素的元素；
+- 移动元素到同批次新增的 group；
+- 注解 relationship、隐式元素，或一次注解多个目标；
+- 没有合法 motivation 的注解；
+- 删除或改写已存在的注解。
 
 ## 6. 身份与归一化
 
@@ -126,6 +144,8 @@ interface TextEdit {
 - **新增关系。** 一律写成匿名边 + 显式 `id`，避免引入新的关系符号 alias 改变既有引用的解析。
 - **空 annotations。** 空列表省略，与编译器产物保持一致。
 - **Group id。** group 没有属性块，因此新增 group 只能持久化等于「作用域限定 alias」的 id。
+- **移动元素。** 即使 alias 不变也要写显式 `id:`，因为新作用域下的自然 id 已经不同。目标作用域未被占用时沿用原 alias，否则重新规划；指向该元素的所有引用都会改写到新路径。
+- **Annotation。** annotation id 从不写入：它是 `~ann:<targetId>#<index>`，index 是该子句在目标元数据列表中的位置，数组顺序跟随声明顺序。因此调用方传入的 id 不会被持久化，没有 body 的注解会归一化为空文本 body。验证阶段先把期望注解对齐到重编译后的顺序，再比较 revision。
 
 新增元素的 alias 规划顺序：
 
@@ -133,9 +153,9 @@ interface TextEdit {
 2. name 的 slug；
 3. `element`。
 
-alias 会避开目标作用域已有符号、保留字，以及文档中所有单段端点名。最后一条避免新 alias 改变既有未限定引用的解析。
+alias 会避开目标作用域已有符号、保留字，以及所有解析到**其他对象**的单段端点名。最后一条避免新 alias 改变既有未限定引用的解析；移动元素可以保留只被它自己引用的别名。
 
-## 7. 两个语义归一化
+## 7. 语义归一化
 
 ### 7.1 隐式元素回收
 
@@ -150,6 +170,18 @@ alias 会避开目标作用域已有符号、保留字，以及文档中所有�
 3. 给 after 中同 base、index 更大的存活匿名关系补显式 `id:`，保持原 id。
 
 更新匿名边时一律写入显式 id。若需要稳定化的是 chain link，则无法在不拆分 chain 的情况下补 id，返回 `unsupported`。
+
+### 7.3 移动会重写引用
+
+被移动的声明通过显式 `id:` 保持身份，但抵达它的路径变了。投影因此：
+
+1. 删除旧语句（含 leading comments），把重渲染后的语句追加到目标块；
+2. 对 `references` 中目标被移动的每个端点，改写成新的「作用域限定路径」；
+3. 跳过将被重写或删除的语句里的引用，因为那些语句自己会渲染新路径。
+
+路径写成完整的点分形式（`backend.api`），它从根作用域解析，因此在任何作用域都有效。
+
+`force` 删除容器会上提其子元素，投影把每个被上提的声明当作一次移动。
 
 ## 8. 失败模型
 

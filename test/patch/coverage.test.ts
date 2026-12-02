@@ -86,11 +86,13 @@ function assertAtomicUnsupported(
 void test("operations that cannot be written as text fail atomically", () => {
   const source = 'graph {\n  a: service "A"\n  b: service "B"\n}\n';
 
-  assertAtomicUnsupported("move", source, [
-    { op: "moveElement", id: "a", parentId: null },
-  ]);
+  assertAtomicUnsupported(
+    "move a group",
+    'graph {\n  g: group "G" {\n  }\n  h: group "H" {\n  }\n}\n',
+    [{ op: "moveElement", id: "g", parentId: "h" }],
+  );
 
-  assertAtomicUnsupported("annotate", source, [
+  assertAtomicUnsupported("annotate without motivation", source, [
     { op: "annotate", annotation: { text: "x", targetIds: ["a"] } },
   ]);
 
@@ -164,12 +166,6 @@ void test("operations that cannot be written as text fail atomically", () => {
     "partial chain removal",
     "graph {\n  a -> b -> c\n}\n",
     [{ op: "removeRelationship", id: "~e:a->b" }],
-  );
-
-  assertAtomicUnsupported(
-    "force promotion",
-    'graph {\n  g: group "G" {\n    a: service "A"\n  }\n}\n',
-    [{ op: "removeElement", id: "g", force: true }],
   );
 
   assertAtomicUnsupported("implicit update", "graph {\n  a -> b\n}\n", [

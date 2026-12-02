@@ -92,6 +92,17 @@ export function diffDocuments(
   } satisfies DocumentDiff;
 }
 
+/** Elements whose parent changed, in id order. */
+export function movedElements(diff: DocumentDiff) {
+  return diff.updatedElements
+    .filter(
+      (change) =>
+        (change.before.parent?.elementId ?? null) !==
+        (change.after.parent?.elementId ?? null),
+    )
+    .map((change) => change.after);
+}
+
 function same(first: unknown, second: unknown) {
   return canonicalJson(first) === canonicalJson(second);
 }
