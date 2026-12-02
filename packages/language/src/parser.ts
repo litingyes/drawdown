@@ -47,6 +47,16 @@ export interface ParseResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+/** A parse of a complete run of top-level statements, without a graph wrapper. */
+export interface StatementSlice {
+  readonly statements: readonly Statement[];
+  readonly elements: readonly CstElement[];
+  readonly diagnostics: readonly Diagnostic[];
+
+  /** Number of slice tokens the parser consumed; less than the slice means recovery stopped early. */
+  readonly consumed: number;
+}
+
 export function parse(file: SourceFile) {
   const lexed = lex(file);
   const parser = new Parser(file, lexed.tokens, lexed.diagnostics);
@@ -107,6 +117,10 @@ class CstBuilder {
 
   token(token: Token) {
     this.elements.push(token);
+  }
+
+  take(mark: number) {
+    return this.elements.splice(mark);
   }
 
   finish(start: number, kind: CstKind) {
@@ -247,6 +261,17 @@ class Parser {
       `\`${token.text}\` is a reserved word and cannot be used as a name`,
       token.span,
     );
+  }
+
+  parseStatementSlice() {
+    const mark = this.cst.mark();
+    const statements = this.parseStatements();
+
+    return {
+      statements,
+      elements: this.cst.take(mark),
+      consumed: this.index,
+    };
   }
 
   parseDocument() {
@@ -1013,4 +1038,40 @@ class Parser {
 
     return result;
   }
+}
+
+/**
+ * Parse a complete run of top-level statements without a graph wrapper.
+ *
+ * The input tokens must start at a statement boundary and cover whole
+ * statements. A synthetic EOF is appended so recovery cannot run past the
+ * slice; callers must reject a result whose `consumed` count is short or whose
+ * diagnostics are non-empty.
+ */
+export function parseStatementSlice(
+  file: SourceFile,
+  tokens: readonly Token[],
+) {
+  const last = tokens[tokens.length - 1];
+
+  if (last === undefined) {
+    return { statements: [], elements: [], diagnostics: [], consumed: 0 };
+  }
+
+  const eof: Token = {
+    kind: "eof",
+    text: "",
+    span: { start: last.span.end, end: last.span.end },
+    leadingTrivia: [],
+  };
+
+  const parser = new Parser(file, [...tokens, eof], []);
+  const parsed = parser.parseStatementSlice();
+
+  return {
+    statements: parsed.statements,
+    elements: parsed.elements,
+    diagnostics: parser.diagnostics,
+    consumed: parsed.consumed,
+  };
 }

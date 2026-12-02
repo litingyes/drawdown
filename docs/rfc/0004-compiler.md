@@ -46,7 +46,7 @@ V1.1 trade-offs:
 
 - The parser now builds a **lossless CST** alongside the AST: every token, comment, whitespace run and span is kept, and `printCst(parse(x).cst) === x` (decision C-015).
 - Semantic analysis still runs on the AST; the CST is the syntax-fidelity layer, not the semantic source.
-- Text projection (“change one node and leave every other byte alone”) is implemented for structural operations (C-016); `moveElement`, `annotate` and chain-link rewriting are still deferred. Incremental parsing remains Deferred (C-008).
+- Text projection (“change one node and leave every other byte alone”) is implemented for structural operations (C-016). Incremental parsing and compilation landed as conservative sessions in V1.1 (C-008, C-009); see the [incremental specification](../spec/incremental.md).
 
 ## 3. Multi-pass symbol resolution
 
@@ -114,21 +114,23 @@ Design points:
 - Unclosed blocks, missing ends, and similar cases should be recovered and continued where possible, rather than aborting the whole file.
 - In Draft, unresolved references are warnings, and placeholder/unresolved nodes are produced.
 
-## 6. Incremental compilation (design, not implemented)
+## 6. Incremental parsing and compilation
 
-Goal: editing one node recomputes only the affected semantics and layout.
+Goal: editing one node recomputes only the affected syntax and semantics.
 
-Three-layer design:
+V1.1 implements a conservative session layer in front of the existing pure-function pipeline:
 
-1. **Incremental parsing**: re-parse syntax units based on the edited range (Lezer style).
-2. **Dependency graph**: element → relationship → view → layout node, with reverse dependencies recorded.
-3. **Dirty-region propagation**: recompute only marked nodes; use a Revision Hash to avoid wasted recomputation.
+1. **Incremental parsing** (`IncrementalParser`): re-lex the whole document, then re-parse only the smallest window of top-level statements that overlaps the edit. Unchanged statements are spliced back with fresh tokens and recursively shifted spans; a full parse is used whenever the window cannot be proven safe.
+2. **Incremental compilation** (`CompilerSession`): reuse the previous semantic result when the syntax is clean and the semantic AST is unchanged (`cached`), patch topology-stable declarations and relationships and revalidate (`patched`), or run the full resolve (`full`).
+3. **Deferred**: a declaration → edge → view dependency graph with dirty-region assembly and incremental layout. Structural edits therefore still run the full resolve.
 
 Properties that must hold:
 
-> The semantic result of incremental compilation must be equivalent to a full compile.
+> The result of every incremental path must be equivalent to a full parse and a full compile, including AST, CST, tokens, diagnostics, source map, views, themes and imports.
 
-V1 does not implement incremental compilation yet; every compile is a full compile. The interfaces (`compile` returning a Revision, the operation protocol carrying baseRevision) are already reserved for incrementality.
+Lezer was evaluated and is not adopted in this round: the hand-written parser owns the lossless CST and trivia contracts, while a generated grammar would add a build step and a different position model without covering the byte-exact replay requirement. The rejection is recorded in decision C-008; it should be revisited if the grammar grows substantially.
+
+The test suite compares every incremental result with a full run after each update, including deterministic fuzz sequences. See the [incremental specification](../spec/incremental.md).
 
 ## 7. Bidirectional editing and the operation protocol
 
@@ -155,6 +157,7 @@ V1 already provides:
 - `drawdown schema --json`: capability manifest.
 - `drawdown ir <file>`: IR JSON.
 - `applyOperations()`: in-memory semantic operations.
+- `IncrementalParser` / `CompilerSession`: text-change-driven parse and compile sessions with a full fallback.
 
 The LSP and MCP server are Deferred.
 
@@ -187,21 +190,22 @@ Test suites:
 
 Three property tests are hard requirements:
 
-1. Incremental compile ≡ full compile (V1.1)
+1. Incremental compile ≡ full compile (V1.1, implemented)
 2. `format(format(x)) === format(x)`
 3. A Source Edit must not break unrelated content (V1.1)
 
 ## 10. Implementation status
 
-| Item                                           | Status                                     |
-| ---------------------------------------------- | ------------------------------------------ |
-| Parse / Declare / Resolve / Validate / Promote | Implemented                                |
-| Error recovery and Draft/Strict                | Implemented                                |
-| Type and Trait Registry                        | Implemented (property schema not wired up) |
-| Diagnostic codes and format                    | Implemented                                |
-| Lossless CST                                   | Implemented                                |
-| Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)             |
-| Text projection (move/annotate/chain rewrite)  | Deferred                                   |
-| Incremental compilation                        | Deferred                                   |
-| LSP / MCP server                               | Deferred                                   |
-| Semantic operations + Revision                 | Implemented (in-memory layer)              |
+| Item                                           | Status                                            |
+| ---------------------------------------------- | ------------------------------------------------- |
+| Parse / Declare / Resolve / Validate / Promote | Implemented                                       |
+| Error recovery and Draft/Strict                | Implemented                                       |
+| Type and Trait Registry                        | Implemented (property schema not wired up)        |
+| Diagnostic codes and format                    | Implemented                                       |
+| Lossless CST                                   | Implemented                                       |
+| Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)                    |
+| Text projection (move/annotate/chain rewrite)  | Deferred                                          |
+| Incremental parsing                            | Implemented (`IncrementalParser`)                 |
+| Incremental compilation                        | Partial (`CompilerSession`; dirty graph deferred) |
+| LSP / MCP server                               | Deferred                                          |
+| Semantic operations + Revision                 | Implemented (in-memory layer)                     |

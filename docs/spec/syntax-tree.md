@@ -115,6 +115,8 @@ verifyCst(result.cst, source.text); // [] means all invariants hold
 
 `compile()` exposes the same tree as `cst`, next to `ast` and `source`. `verifyCst` is a debugging and test helper; it returns a list of problems and is not run by `parse()`.
 
+For long-lived editor sessions, `IncrementalParser` re-parses only a top-level statement window and rebases the remaining nodes against a fresh token stream. It returns the same `ParseResult` as a full parse and falls back to `parse` when reuse cannot be proven safe; see the [incremental specification](incremental.md).
+
 ## 6. Error recovery
 
 The CST remains lossless even when parsing recovers. For example:
@@ -142,6 +144,7 @@ A statement that fails before producing an AST statement may not get a statement
 - The AST remains the input of symbol resolution and validation. The CST does not change diagnostics, IR or rendering.
 - The formatter still produces canonical output; it does not use the CST to preserve layout.
 - The next layer builds on this tree: the [text projection specification](text-projection.md) uses a compiler source map and the CST to replace only the target statement, keep unmodified bytes and comments, then recompile and compare the IR. Text projection is **not** part of this specification; this document stops at syntax fidelity.
+- The [incremental specification](incremental.md) defines how `IncrementalParser` reuses whole statement units while keeping the same CST invariants and a safe full-parse fallback.
 
 ## 9. Testing
 
@@ -151,4 +154,5 @@ The implementation is covered by:
 - round-trip tests for empty, one-line and malformed input;
 - token completeness against the lexer stream;
 - AST/CST statement span parity;
-- a negative test proving `verifyCst` rejects a tree that loses source.
+- a negative test proving `verifyCst` rejects a tree that loses source;
+- incremental parser equivalence and CST replay tests (see the [incremental specification](incremental.md)).

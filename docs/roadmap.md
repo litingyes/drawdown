@@ -26,7 +26,9 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
   - [x] `moveElement` and endpoint reference rewriting
   - [x] `annotate` and annotation id/order alignment
   - [x] Chain-link rewriting
-- [ ] Incremental parsing and incremental compilation (Lezer evaluation)
+- [x] Incremental parsing (top-level statement windows, lossless splice, safe full-parse fallback; Lezer evaluated and not adopted)
+- [x] Incremental compiler session (`cached` / `patched` / `full`; structural edits fall back to a full resolve)
+- [ ] Dependency graph and dirty-region semantic assembly
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models
 - [ ] View filtering and view-level grouping

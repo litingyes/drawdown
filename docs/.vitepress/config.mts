@@ -95,6 +95,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 text projection specification",
         zh: "V1.1 文本投影规范",
       },
+      {
+        link: "/spec/incremental",
+        en: "V1.1 incremental parsing and compilation specification",
+        zh: "V1.1 增量解析与增量编译规范",
+      },
     ],
   },
 ];

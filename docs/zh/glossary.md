@@ -25,6 +25,10 @@
 | 类型化中间表示 | Typed IR                   | 编译后的语义数据结构，系统核心资产。                                      |
 | 无损 CST       | Lossless CST               | 保留全部原文、注释与空白的语法树。V1.1 已实现。                           |
 | 文本投影       | Text Projection            | 把语义操作结果写回局部 `.draw` 编辑，并通过重编译验证。                   |
+| 增量解析       | Incremental Parsing        | 只重新解析受编辑影响的语法窗口，复用未变化的语句。                        |
+| 增量编译       | Incremental Compilation    | 复用或补丁上一版语义结果，使编辑结果与全量编译等价而无需总是全量执行。    |
+| 语法窗口       | Syntax Window              | 为一次文本变更而重新解析的连续顶层语句区间。                              |
+| 拓扑键         | Topology Key               | 稳定身份与结构的指纹，决定语义结果能否原地补丁。                          |
 | 源码映射       | Source Map                 | 编译器输出，把对象 id 映射到声明语句、作用域、alias 以及 chain/匿名位置。 |
 | 文本编辑       | Text Edit                  | 针对原文的互不重叠 `{ start, end, newText }` 替换。                       |
 | 隐式元素回收   | Implicit GC                | 删除不再被引用的隐式元素，因为文本无法声明它们。                          |

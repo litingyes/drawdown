@@ -26,7 +26,9 @@
   - [x] `moveElement` 与端点引用重写
   - [x] `annotate` 与注解 id / 顺序对齐
   - [x] chain link 改写
-- [ ] 增量解析与增量编译（Lezer 评估）
+- [x] 增量解析（顶层语句窗口、无损拼接、全量解析安全回退；评估后本轮未采用 Lezer）
+- [x] 增量编译 session（`cached` / `patched` / `full`；结构变化回退全量语义装配）
+- [ ] 依赖图与脏区语义装配
 - [ ] JSON Schema 属性校验
 - [ ] 跨文件 import 与多模型
 - [ ] View 过滤与 view-level grouping

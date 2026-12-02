@@ -46,7 +46,7 @@ V1.1 的取舍：
 
 - parser 现在同时构建**无损 CST**：保留全部 token、注释、空白与 span，且 `printCst(parse(x).cst) === x`（决策 C-015）。
 - 语义分析仍然读取 AST；CST 是语法保真层，不是语义来源。
-- 文本投影（「只改一个节点、其他字节不动」）已对结构操作实现（C-016）；`moveElement`、`annotate` 与 chain link 改写仍推迟。增量解析仍为 Deferred（C-008）。
+- 文本投影（「只改一个节点、其他字节不动」）已对结构操作实现（C-016）。增量解析与增量编译以保守 session 的形式在 V1.1 落地（C-008、C-009）；见[增量规范](../spec/incremental.md)。
 
 ## 3. 多趟符号解析
 
@@ -114,21 +114,23 @@ interface Diagnostic {
 - 未闭合块、缺失端点等应尽量恢复并继续，而不是中断整个文件。
 - 未解析引用在 Draft 中是警告，并生成占位/未解析节点。
 
-## 6. 增量编译（设计，未实现）
+## 6. 增量解析与增量编译
 
-目标：修改一个节点只重算受影响的语义与布局。
+目标：修改一个节点只重算受影响的语法与语义。
 
-三层设计：
+V1.1 在现有纯函数管线前实现了一个保守的 session 层：
 
-1. **增量解析**：基于修改区间重新解析语法单元（Lezer 风格）。
-2. **依赖图**：元素 → 关系 → 视图 → 布局节点，记录反向依赖。
-3. **脏区传播**：只重算被标记的节点；用 Revision Hash 防止无效重算。
+1. **增量解析**（`IncrementalParser`）：每次仍整篇词法分析，但只重新解析与变更重叠的最小顶层语句窗口。未变化的语句用新 token 重新绑定并递归平移 span 后拼回；无法证明安全时直接全量解析。
+2. **增量编译**（`CompilerSession`）：语法干净且语义 AST 未变化时复用上一版结果（`cached`）；拓扑稳定的声明与关系原地补丁并重新校验（`patched`）；其他情况执行完整 resolve（`full`）。
+3. **推迟**：声明 → 边 → 视图的依赖图、脏区装配与增量布局。因此结构变化仍执行完整语义装配。
 
 必须满足的性质：
 
-> 增量编译的语义结果必须与全量编译等价。
+> 每条增量路径的结果必须与全量解析、全量编译等价，包括 AST、CST、token、诊断、source map、views、themes 与 imports。
 
-V1 尚未实现增量编译，所有编译都是全量；接口（`compile` 返回 Revision、操作协议携带 baseRevision）已为增量预留。
+本轮评估了 Lezer 并决定不采用：现有手写 parser 持有无损 CST 与 trivia 契约，而生成式 grammar 会引入额外构建步骤和不同的位置模型，也无法直接满足字节级回放要求。该结论记录在决策 C-008；语法规模显著增长时应重新评估。
+
+测试套件在每次更新后把增量结果与全量运行逐字段对比，并包含确定性 fuzz 序列。见[增量规范](../spec/incremental.md)。
 
 ## 7. 双向编辑与操作协议
 
@@ -155,6 +157,7 @@ V1 已提供：
 - `drawdown schema --json`：能力清单。
 - `drawdown ir <file>`：IR JSON。
 - `applyOperations()`：内存语义操作。
+- `IncrementalParser` / `CompilerSession`：由文本变更驱动的解析与编译 session，并提供全量回退。
 
 LSP 与 MCP server 为 Deferred。
 
@@ -187,21 +190,22 @@ Monorepo 按演进速度拆包：
 
 三条性质测试是硬要求：
 
-1. 增量编译 ≡ 全量编译（V1.1）
+1. 增量编译 ≡ 全量编译（V1.1，已实现）
 2. `format(format(x)) === format(x)`
 3. Source Edit 不得破坏无关内容（V1.1）
 
 ## 10. 实现状态
 
-| 项目                                           | 状态                         |
-| ---------------------------------------------- | ---------------------------- |
-| Parse / Declare / Resolve / Validate / Promote | 已实现                       |
-| 错误恢复与 Draft/Strict                        | 已实现                       |
-| 类型与 Trait Registry                          | 已实现（属性 Schema 未接入） |
-| 诊断码与格式                                   | 已实现                       |
-| 无损 CST                                       | 已实现                       |
-| 文本投影（add/update/remove + edge）           | 已实现（`packages/patch`）   |
-| 文本投影（move/annotate/chain 改写）           | Deferred                     |
-| 增量编译                                       | Deferred                     |
-| LSP / MCP server                               | Deferred                     |
-| 语义操作 + Revision                            | 已实现（内存层）             |
+| 项目                                           | 状态                                      |
+| ---------------------------------------------- | ----------------------------------------- |
+| Parse / Declare / Resolve / Validate / Promote | 已实现                                    |
+| 错误恢复与 Draft/Strict                        | 已实现                                    |
+| 类型与 Trait Registry                          | 已实现（属性 Schema 未接入）              |
+| 诊断码与格式                                   | 已实现                                    |
+| 无损 CST                                       | 已实现                                    |
+| 文本投影（add/update/remove + edge）           | 已实现（`packages/patch`）                |
+| 文本投影（move/annotate/chain 改写）           | Deferred                                  |
+| 增量解析                                       | 已实现（`IncrementalParser`）             |
+| 增量编译                                       | 部分实现（`CompilerSession`；脏区图待做） |
+| LSP / MCP server                               | Deferred                                  |
+| 语义操作 + Revision                            | 已实现（内存层）                          |

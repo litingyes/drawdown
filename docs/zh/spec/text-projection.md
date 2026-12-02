@@ -253,4 +253,4 @@ drawdown apply <file> --ops <file|inline-json> \
 - 被替换语句会按 formatter 规范重新渲染，因此即使只改了 name，裸词属性值也会被加上引号。
 - 插入语句统一使用两空格缩进，即使源文件使用其他缩进风格。
 - `moveElement`、`annotate`、chain link 改写是下一步；分别需要端点引用重写与 annotation id/顺序对齐。
-- 文本投影不是增量编译：它仍然全量重编译来验证结果。
+- 文本投影仍然全量重编译来验证结果，不使用增量的 `CompilerSession`；见[增量规范](incremental.md)。

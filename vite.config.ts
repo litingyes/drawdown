@@ -42,6 +42,10 @@ export default defineConfig({
         rules: { "typescript/no-unsafe-type-assertion": "off" },
       },
       {
+        files: ["packages/language/src/incremental-ast.ts"],
+        rules: { "landmines/no-explicit-return-types": "off" },
+      },
+      {
         files: ["packages/cli/src/commands/apply.ts"],
         rules: { "typescript/no-unsafe-type-assertion": "off" },
       },
@@ -83,12 +87,14 @@ export default defineConfig({
             "packages/core/src/source.ts": 9,
             "packages/language/src/ast.ts": 23,
             "packages/language/src/cst.ts": 7,
+            "packages/language/src/index.ts": 7,
             "packages/layout/src/geometry.ts": 10,
             "packages/layout/src/graph.ts": 11,
             "packages/layout/src/index.ts": 7,
             "packages/operations/src/ops.ts": 9,
             "packages/renderer/src/scene.ts": 7,
             "packages/renderer/src/theme.ts": 7,
+            "packages/compiler/src/index.ts": 10,
             "packages/schema/src/registry.ts": 11,
             "packages/view/src/projection.ts": 9,
           },
@@ -99,7 +105,7 @@ export default defineConfig({
         {
           allow: {
             "packages/compiler/src/resolver.ts": 711,
-            "packages/language/src/parser.ts": 1016,
+            "packages/language/src/parser.ts": 1100,
             "packages/layout/src/layered.ts": 503,
           },
         },

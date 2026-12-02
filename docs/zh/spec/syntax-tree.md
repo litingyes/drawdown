@@ -115,6 +115,8 @@ verifyCst(result.cst, source.text); // 返回 [] 表示全部不变量成立
 
 `compile()` 在 `ast`、`source` 之外以 `cst` 暴露同一棵树。`verifyCst` 是调试与测试辅助函数，返回问题列表；`parse()` 不会调用它。
 
+面向长期持有的编辑器 session，`IncrementalParser` 只重新解析一个顶层语句窗口，并把其余节点重绑定到新的 token 流。它返回与全量解析相同的 `ParseResult`；无法证明可安全复用时回退到 `parse`。见[增量规范](incremental.md)。
+
 ## 6. 错误恢复
 
 即使解析发生恢复，CST 仍然无损。例如：
@@ -142,6 +144,7 @@ graph {
 - AST 仍是符号解析与校验的输入；CST 不改变诊断、IR 或渲染结果。
 - Formatter 仍产出规范化文本，不利用 CST 保留排版。
 - 下一层建立在这棵树之上：[文本投影规范](text-projection.md)借助编译器 source map 与 CST，只替换目标语句、保留未修改字节与注释，再重新编译并比对 IR。
+- [增量规范](incremental.md)定义 `IncrementalParser` 如何复用整条语句单元，同时保持相同的 CST 不变量与安全的全局回退。
 
 文本投影**不属于**本规范；本文止于语法保真。
 
@@ -153,4 +156,5 @@ graph {
 - 空输入、单行输入与畸形输入的回放；
 - 对照 lexer token 流的完整性与顺序；
 - AST/CST 语句 span 对账；
-- 一个负例，证明 `verifyCst` 会拒绝丢失源码的树。
+- 一个负例，证明 `verifyCst` 会拒绝丢失源码的树；
+- 增量解析等价性与 CST 回放测试（见[增量规范](incremental.md)）。

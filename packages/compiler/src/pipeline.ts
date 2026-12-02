@@ -4,10 +4,17 @@ import {
   hasErrors,
   type CompilationState,
   type Diagnostic,
+  type DraftDocument,
   type Id,
   type SourceFile,
+  type SourceSpan,
 } from "@drawdown/core";
-import { parse, type CstNode, type DocumentAst } from "@drawdown/language";
+import {
+  parse,
+  type CstNode,
+  type DocumentAst,
+  type ParseResult,
+} from "@drawdown/language";
 import {
   builtinVocabularies,
   createRegistry,
@@ -36,21 +43,29 @@ export interface CompileResult {
   readonly imports: readonly string[];
 }
 
-export function compile(
-  input: SourceFile | string,
+export interface CompileDetails extends CompileResult {
+  readonly draft: DraftDocument;
+  readonly spanById: ReadonlyMap<Id, SourceSpan>;
+  readonly resolvedDiagnostics: readonly Diagnostic[];
+  readonly validatedDiagnostics: readonly Diagnostic[];
+}
+
+export function compileParsed(
+  source: SourceFile,
+  parsed: ParseResult,
   options: CompileOptions = {},
 ) {
-  const source = typeof input === "string" ? createSourceFile(input) : input;
   const strict = options.strict ?? false;
   const documentId = options.documentId ?? DEFAULT_DOCUMENT_ID;
   const registry = options.registry ?? createRegistry(builtinVocabularies());
-  const parsed = parse(source);
 
   if (!parsed.ast.graph) {
+    const draft = createEmptyDraft(documentId);
+
     return {
       state: {
         status: "invalid",
-        draft: createEmptyDraft(documentId),
+        draft,
         diagnostics: parsed.diagnostics,
       } satisfies CompilationState,
       ast: parsed.ast,
@@ -61,6 +76,10 @@ export function compile(
       views: [],
       themes: [],
       imports: [],
+      draft,
+      spanById: new Map<Id, SourceSpan>(),
+      resolvedDiagnostics: [],
+      validatedDiagnostics: [],
     };
   }
 
@@ -71,7 +90,7 @@ export function compile(
     path: source.path,
   });
 
-  const spans = new Map(
+  const spanById = new Map(
     resolved.entries.map((entry) => [entry.id, entry.span] as const),
   );
 
@@ -79,7 +98,7 @@ export function compile(
     strict,
     registry,
     path: source.path,
-    spans,
+    spans: spanById,
   });
 
   const diagnostics: Diagnostic[] = [
@@ -108,7 +127,20 @@ export function compile(
     views: resolved.views,
     themes: resolved.themes,
     imports: resolved.imports,
+    draft: resolved.draft,
+    spanById,
+    resolvedDiagnostics: resolved.diagnostics,
+    validatedDiagnostics: validated.diagnostics,
   };
+}
+
+export function compile(
+  input: SourceFile | string,
+  options: CompileOptions = {},
+) {
+  const source = typeof input === "string" ? createSourceFile(input) : input;
+
+  return toCompileResult(compileParsed(source, parse(source), options));
 }
 
 export function compileText(
@@ -116,4 +148,18 @@ export function compileText(
   options: CompileOptions & { path?: string } = {},
 ) {
   return compile(createSourceFile(text, options.path), options);
+}
+
+function toCompileResult(details: CompileDetails) {
+  return {
+    state: details.state,
+    ast: details.ast,
+    cst: details.cst,
+    source: details.source,
+    locations: details.locations,
+    references: details.references,
+    views: details.views,
+    themes: details.themes,
+    imports: details.imports,
+  };
 }

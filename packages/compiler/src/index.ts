@@ -8,4 +8,11 @@ export * from "./resolver.ts";
 
 export * from "./validator.ts";
 
-export * from "./pipeline.ts";
+export {
+  compile,
+  compileText,
+  type CompileOptions,
+  type CompileResult,
+} from "./pipeline.ts";
+
+export * from "./session/index.ts";

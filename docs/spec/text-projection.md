@@ -257,4 +257,4 @@ The implementation is covered by:
 - A group cannot move: its declaration has no property block, so it cannot carry an explicit `id:`.
 - Annotations on relationships are the next projection step.
 - A touched chain is rewritten in canonical form: untouched runs keep their chain shape, and the touched link always becomes a standalone edge.
-- Text projection is not incremental compilation: it still recompiles the whole document for verification.
+- Text projection still recompiles the whole document for verification. It does not use the incremental `CompilerSession`; see the [incremental specification](incremental.md).

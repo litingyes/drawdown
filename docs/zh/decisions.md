@@ -41,24 +41,25 @@
 
 ## C · 编译器（第四阶段）
 
-| ID    | 决策                                                                           | 状态     | 实现                                  |
-| ----- | ------------------------------------------------------------------------------ | -------- | ------------------------------------- |
-| C-001 | 编译器模式：Long-lived Language Service                                        | Accepted | Partial（纯函数 compile）             |
-| C-002 | 编译结构：CST → AST → Typed IR                                                 | Accepted | Partial（无损 CST；IR 仍由 AST 构建） |
-| C-003 | 源代码保存：Source Text + Source Map                                           | Accepted | Done（CST + `compile().locations`）   |
-| C-004 | 语义解析：Multi-pass Compiler                                                  | Accepted | Done                                  |
-| C-005 | 引用解析：Scoped Symbol Table                                                  | Accepted | Done                                  |
-| C-006 | 容错模式：Draft / Strict                                                       | Accepted | Done                                  |
-| C-007 | 属性校验：JSON Schema + Semantic Validator                                     | Accepted | Partial（无 JSON Schema）             |
-| C-008 | 增量解析：Lezer 优先评估                                                       | Deferred | 未实现                                |
-| C-009 | 依赖更新：Dependency Graph + Dirty Flags                                       | Deferred | 未实现                                |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                     | Accepted | Done（adapter + 独立 IR）             |
-| C-011 | 编辑接口：Transactional Semantic Operations                                    | Accepted | Done（内存 + 结构文本投影）           |
-| C-012 | 编辑器协议：LSP Compatibility                                                  | Deferred | 未实现                                |
-| C-013 | AI 接口：Structured Diagram Operations                                         | Accepted | Done（操作 + schema --json）          |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence                           | Accepted | Partial（全量编译 + 投影验证）        |
-| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树          | Accepted | Done（`printCst` 回放测试）           |
-| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败 | Accepted | Partial（结构操作）                   |
+| ID    | 决策                                                                           | 状态     | 实现                                              |
+| ----- | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------- |
+| C-001 | 编译器模式：长期持有的 Language Service                                        | Accepted | Partial（session 已实现；LSP 推迟）               |
+| C-002 | 编译结构：CST → AST → Typed IR                                                 | Accepted | Partial（无损 CST；IR 仍由 AST 构建）             |
+| C-003 | 源代码保存：Source Text + Source Map                                           | Accepted | Done（CST + `compile().locations`）               |
+| C-004 | 语义解析：Multi-pass Compiler                                                  | Accepted | Done                                              |
+| C-005 | 引用解析：Scoped Symbol Table                                                  | Accepted | Done                                              |
+| C-006 | 容错模式：Draft / Strict                                                       | Accepted | Done                                              |
+| C-007 | 属性校验：JSON Schema + Semantic Validator                                     | Accepted | Partial（无 JSON Schema）                         |
+| C-008 | 增量解析：手写语句窗口；评估后未采用 Lezer                                     | Accepted | 已实现（`IncrementalParser`）                     |
+| C-009 | 依赖更新：语义复用 + 拓扑稳定的局部补丁；依赖图推迟                            | Partial  | 干净有效文档已实现；脏区图待做                    |
+| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                     | Accepted | Done（adapter + 独立 IR）                         |
+| C-011 | 编辑接口：Transactional Semantic Operations                                    | Accepted | Done（内存 + 结构文本投影）                       |
+| C-012 | 编辑器协议：LSP Compatibility                                                  | Deferred | 未实现                                            |
+| C-013 | AI 接口：Structured Diagram Operations                                         | Accepted | Done（操作 + schema --json）                      |
+| C-014 | 测试标准：Incremental / Full Compilation Equivalence                           | Accepted | 已实现（parser/compiler fuzz + 字段等价）         |
+| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树          | Accepted | Done（`printCst` 回放测试）                       |
+| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败 | Accepted | Partial（结构操作）                               |
+| C-017 | 增量 session：单次连续变更、span 安全复用、显式全量回退、不返回陈旧结果        | Accepted | 已实现（`IncrementalParser` + `CompilerSession`） |
 
 ## L · View 与布局（第五阶段）
 

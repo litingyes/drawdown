@@ -41,24 +41,25 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## C · Compiler (Phase 4)
 
-| ID    | Decision                                                                                                                      | Status   | Implementation                                   |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------ |
-| C-001 | Compiler mode: Long-lived Language Service                                                                                    | Accepted | Partial (pure-function compile)                  |
-| C-002 | Compilation structure: CST → AST → Typed IR                                                                                   | Accepted | Partial (lossless CST; IR still from AST)        |
-| C-003 | Source retention: Source Text + Source Map                                                                                    | Accepted | Done (CST + `compile().locations`)               |
-| C-004 | Semantic resolution: Multi-pass Compiler                                                                                      | Accepted | Done                                             |
-| C-005 | Reference resolution: Scoped Symbol Table                                                                                     | Accepted | Done                                             |
-| C-006 | Error tolerance mode: Draft / Strict                                                                                          | Accepted | Done                                             |
-| C-007 | Property validation: JSON Schema + Semantic Validator                                                                         | Accepted | Partial (no JSON Schema)                         |
-| C-008 | Incremental parsing: Lezer evaluated first                                                                                    | Deferred | Not started                                      |
-| C-009 | Dependency updates: Dependency Graph + Dirty Flags                                                                            | Deferred | Not started                                      |
-| C-010 | Layout: Layout Adapter, forbidden from polluting Semantic IR                                                                  | Accepted | Done (adapter + separate IR)                     |
-| C-011 | Edit interface: Transactional Semantic Operations                                                                             | Accepted | Done (in memory + structural text projection)    |
-| C-012 | Editor protocol: LSP Compatibility                                                                                            | Deferred | Not started                                      |
-| C-013 | AI interface: Structured Diagram Operations                                                                                   | Accepted | Done (operations + schema --json)                |
-| C-014 | Test standard: Incremental / Full Compilation Equivalence                                                                     | Accepted | Partial (full-compile + projection verification) |
-| C-015 | Lossless CST: token leaves keep leading trivia; the parser wraps token ranges into a tree                                     | Accepted | Done (`printCst` round-trip tests)               |
-| C-016 | Text projection = semantic diff + local statement rewrite; recompile and compare the revision; unsupported changes are atomic | Accepted | Partial (structural operations)                  |
+| ID    | Decision                                                                                                                      | Status   | Implementation                                       |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------- |
+| C-001 | Compiler mode: Long-lived Language Service                                                                                    | Accepted | Partial (sessions; LSP deferred)                     |
+| C-002 | Compilation structure: CST → AST → Typed IR                                                                                   | Accepted | Partial (lossless CST; IR still from AST)            |
+| C-003 | Source retention: Source Text + Source Map                                                                                    | Accepted | Done (CST + `compile().locations`)                   |
+| C-004 | Semantic resolution: Multi-pass Compiler                                                                                      | Accepted | Done                                                 |
+| C-005 | Reference resolution: Scoped Symbol Table                                                                                     | Accepted | Done                                                 |
+| C-006 | Error tolerance mode: Draft / Strict                                                                                          | Accepted | Done                                                 |
+| C-007 | Property validation: JSON Schema + Semantic Validator                                                                         | Accepted | Partial (no JSON Schema)                             |
+| C-008 | Incremental parsing: hand-written statement windows; Lezer evaluated and not adopted                                          | Accepted | Done (`IncrementalParser`)                           |
+| C-009 | Dependency updates: semantic reuse and topology-stable local patches; dependency graph deferred                               | Partial  | Done for clean valid documents; dirty graph deferred |
+| C-010 | Layout: Layout Adapter, forbidden from polluting Semantic IR                                                                  | Accepted | Done (adapter + separate IR)                         |
+| C-011 | Edit interface: Transactional Semantic Operations                                                                             | Accepted | Done (in memory + structural text projection)        |
+| C-012 | Editor protocol: LSP Compatibility                                                                                            | Deferred | Not started                                          |
+| C-013 | AI interface: Structured Diagram Operations                                                                                   | Accepted | Done (operations + schema --json)                    |
+| C-014 | Test standard: Incremental / Full Compilation Equivalence                                                                     | Accepted | Done (parser/compiler fuzz + field equality)         |
+| C-015 | Lossless CST: token leaves keep leading trivia; the parser wraps token ranges into a tree                                     | Accepted | Done (`printCst` round-trip tests)                   |
+| C-016 | Text projection = semantic diff + local statement rewrite; recompile and compare the revision; unsupported changes are atomic | Accepted | Partial (structural operations)                      |
+| C-017 | Incremental session: one contiguous change, span-safe reuse, explicit full fallback, never stale results                      | Accepted | Done (`IncrementalParser` + `CompilerSession`)       |
 
 ## L · View and layout (Phase 5)
 

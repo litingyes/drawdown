@@ -25,6 +25,10 @@
 | 类型化中间表示 | Typed IR                   | The compiled semantic data structure, and the core asset of the system.                                         |
 | 无损 CST       | Lossless CST               | A syntax tree that preserves all source text, comments and whitespace. Implemented in V1.1.                     |
 | 文本投影       | Text Projection            | Turning a semantic operation result back into local `.draw` edits and verifying it by recompiling.              |
+| 增量解析       | Incremental Parsing        | Re-parsing only the syntax window affected by an edit and reusing the unchanged statements.                     |
+| 增量编译       | Incremental Compilation    | Reusing or patching the previous semantic result so an edit equals a full compile without always running it.    |
+| 语法窗口       | Syntax Window              | The contiguous run of top-level statements re-parsed for one text change.                                       |
+| 拓扑键         | Topology Key               | A fingerprint of stable identity and structure; it decides whether semantic results can be patched in place.    |
 | 源码映射       | Source Map                 | Compiler output that maps an object id to its declaring statement, scope, alias and chain/anonymous position.   |
 | 文本编辑       | Text Edit                  | A non-overlapping `{ start, end, newText }` replacement against the original text.                              |
 | 隐式元素回收   | Implicit GC                | Removing implicit elements that no longer have any reference, because text cannot declare them.                 |
