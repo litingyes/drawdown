@@ -47,6 +47,11 @@ pnpm exec drawdown build examples/order-system.draw --out examples/out/order-sys
 
 The repository already includes the rendered result: see [order-system.svg](https://github.com/litingyes/drawdown/blob/release/examples/expected/order-system.svg) and [order-system.draw](https://github.com/litingyes/drawdown/blob/release/examples/order-system.draw). More examples under [examples/](https://github.com/litingyes/drawdown/tree/release/examples).
 
+You can also skip the CLI for a moment and open the [Playground](/playground):
+it runs the same compiler in the browser and shows the IR, Layout, Scene and
+incremental session stats. The [examples](/examples/) section has a page for
+each layer.
+
 ## CLI commands
 
 | Command                                        | What it does                                                      |
@@ -68,6 +73,8 @@ pnpm typecheck   # tsc --noEmit, as a cross-check for tsrs
 
 ## Next steps
 
+- [Examples](/examples/): a compiled example for every landed feature
+- [Playground](/playground): edit and inspect a document in the browser
 - [Documentation guide](/guide/): the full design corpus and its reading order
 - [V1 grammar spec](/spec/grammar)
 - [V1.1 text projection spec](/spec/text-projection)

@@ -88,6 +88,19 @@ graph "Order System" {
 
 No coordinates, colors or shapes. The engine decides layout and theme.
 
+## Examples and playground
+
+Every landed feature has a compiled example: [docs/examples](docs/examples/index.md).
+The [Playground](docs/playground.md) runs the same compiler, View projection,
+layout engine and SVG renderer in the browser, and exposes the IR, Layout,
+Scene and incremental session stats. Examples are rendered during the docs
+build; invalid examples are intentional and verified by tests.
+
+```bash
+pnpm dev          # docs site, including /playground and /examples
+pnpm build        # static build; dead links fail the build
+```
+
 ## What works today
 
 - `.draw` → parse → Typed IR → layout → SVG
@@ -131,7 +144,7 @@ packages/
   patch/      text projection, local edits, recompile verification
   pipeline/   incremental presentation session: compile → view → layout → scene
   cli/        build / check / fmt / ir / schema
-docs/         design corpus and the VitePress site (English entry: docs/guide/index.md)
+docs/         design corpus, examples and the VitePress site (English entry: docs/guide/index.md)
 examples/     .draw samples, benchmark, golden SVG
 test/         syntax, compiler, layout, renderer, operations, CLI tests
 ```

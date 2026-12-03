@@ -6,6 +6,10 @@ Drawdown 是一套面向人类与 AI 的语义化图形描述语言。这里是�
 
 > 想先上手？从[快速开始](/zh/guide/getting-started)开始；想了解项目全貌，可以回到[首页](/zh/)。
 
+## 示例与 Playground
+
+RFC 与规范解释「为什么这样设计」；[示例](/zh/examples/)一节展示「实际长什么样」：每个已落地功能都有文档、渲染出的 SVG 和简短说明。[Playground](/zh/playground) 在浏览器里运行编译器，可以改源码并检查 IR、Layout、Scene 与增量会话统计。
+
 ## 阅读顺序
 
 | 顺序 | 文档                                                              | 回答的问题                                                 |
@@ -50,6 +54,6 @@ Drawdown 是一套面向人类与 AI 的语义化图形描述语言。这里是�
 - 本地预览：`pnpm dev`；构建校验：`pnpm build`（会检查死链）；预览产物：`pnpm preview`。
 - 新增页面：同时在 `docs/` 与 `docs/zh/` 下创建同路径 Markdown，H1 即页面标题；并在 `docs/.vitepress/config.mts` 的页面清单中登记，导航与侧边栏会按两种语言自动生成。
 - 链接：Markdown 之间推荐使用相对路径并保留 `.md` 后缀；中文页面内的根绝对链接必须带 `/zh/` 前缀。
-- 代码块：`.draw` 示例使用 `draw` 代码块标记，当前按纯文本渲染；TypeScript、JSON 等使用对应语言标记。
+- 代码块：静态 `.draw` 片段使用 `draw` 代码块标记，按纯文本渲染；交互示例是 Vue 组件（`<ExampleCard>`、`<ExampleGallery>`），由构建期 data loader 提供数据。TypeScript、JSON 等使用对应语言标记。
 - 标题锚点由 VitePress 生成（数字开头的标题会加 `_` 前缀）；跨页引用优先链接到页面本身，避免锚点在 GitHub 与站点间不一致。
 - 两种语言同属一等公民：内容变更必须在同一次改动内更新两边，避免中英文漂移。

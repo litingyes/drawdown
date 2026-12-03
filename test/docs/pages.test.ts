@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { EXAMPLE_PAGES } from "../../docs/.vitepress/examples/catalog/types.ts";
+
+const docs = fileURLToPath(new URL("../../docs/", import.meta.url));
+
+void test("every examples page exists in both locales", () => {
+  for (const page of EXAMPLE_PAGES) {
+    assert.ok(
+      existsSync(`${docs}examples/${page.slug}.md`),
+      `missing docs/examples/${page.slug}.md`,
+    );
+
+    assert.ok(
+      existsSync(`${docs}zh/examples/${page.slug}.md`),
+      `missing docs/zh/examples/${page.slug}.md`,
+    );
+  }
+});
+
+void test("the playground exists in both locales", () => {
+  assert.ok(existsSync(`${docs}playground.md`));
+
+  assert.ok(existsSync(`${docs}zh/playground.md`));
+});

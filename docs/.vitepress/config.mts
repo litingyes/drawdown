@@ -1,7 +1,33 @@
 import { defineConfig, type DefaultTheme } from "vitepress";
+import { fileURLToPath } from "node:url";
 import taskLists from "markdown-it-task-lists";
 
 const REPO = "https://github.com/litingyes/drawdown";
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+const WORKSPACE_PACKAGES = [
+  "core",
+  "language",
+  "schema",
+  "compiler",
+  "view",
+  "layout",
+  "renderer",
+  "pipeline",
+] as const;
+
+const WORKSPACE_SPECIFIERS = WORKSPACE_PACKAGES.map(
+  (name) => `@drawdown/${name}`,
+);
+
+const WORKSPACE_ALIAS = Object.fromEntries(
+  WORKSPACE_PACKAGES.map((name) => [
+    `@drawdown/${name}`,
+    fileURLToPath(
+      new URL(`../../packages/${name}/src/index.ts`, import.meta.url),
+    ),
+  ]),
+);
 
 type Locale = "en" | "zh";
 
@@ -18,6 +44,12 @@ interface DocSection {
   readonly zh: string;
   readonly items: readonly DocLink[];
 }
+
+const PLAYGROUND: DocLink = {
+  link: "/playground",
+  en: "Playground",
+  zh: "Playground",
+};
 
 const SECTIONS: readonly DocSection[] = [
   {
@@ -117,6 +149,47 @@ const SECTIONS: readonly DocSection[] = [
       },
     ],
   },
+  {
+    match: "/examples/",
+    landing: "/examples/",
+    en: "Examples",
+    zh: "示例",
+    items: [
+      { link: "/examples/", en: "Overview", zh: "总览" },
+      { link: "/examples/model", en: "Model", zh: "模型" },
+      {
+        link: "/examples/relationships",
+        en: "Relationships",
+        zh: "关系",
+      },
+      {
+        link: "/examples/views",
+        en: "View and layout",
+        zh: "视图与布局",
+      },
+      {
+        link: "/examples/themes",
+        en: "Theme and rendering",
+        zh: "主题与渲染",
+      },
+      {
+        link: "/examples/compiler",
+        en: "Compiler and diagnostics",
+        zh: "编译器与诊断",
+      },
+      {
+        link: "/examples/operations",
+        en: "Semantic operations",
+        zh: "语义操作",
+      },
+      {
+        link: "/examples/incremental",
+        en: "Incremental sessions",
+        zh: "增量会话",
+      },
+      { link: "/examples/tooling", en: "Tooling", zh: "工具链" },
+    ],
+  },
 ];
 
 const REFERENCE: readonly DocLink[] = [
@@ -187,6 +260,11 @@ function navFor(locale: Locale) {
       link: localized(locale, section.landing),
       activeMatch: localized(locale, section.match),
     })),
+    {
+      text: PLAYGROUND[locale],
+      link: localized(locale, PLAYGROUND.link),
+      activeMatch: localized(locale, "/playground"),
+    },
     {
       text: LABELS[locale].reference,
       items: REFERENCE.map((item) => ({
@@ -283,6 +361,50 @@ export default defineConfig({
 
         return highlight?.(code, mapped, attrs) ?? "";
       };
+    },
+  },
+
+  vite: {
+    esbuild: {
+      target: "es2022",
+      tsconfigRaw: {
+        compilerOptions: {
+          target: "ES2022",
+        },
+      },
+    },
+    build: {
+      target: "es2022",
+      rollupOptions: {
+        output: {
+          hoistTransitiveImports: false,
+          manualChunks(id: string) {
+            if (
+              id.includes("/packages/") ||
+              id.includes("/.vitepress/lib/drawdown.ts") ||
+              id.includes("/.vitepress/lib/themes.ts")
+            ) {
+              return "drawdown-engine";
+            }
+
+            return undefined;
+          },
+        },
+      },
+    },
+    resolve: {
+      alias: WORKSPACE_ALIAS,
+    },
+    optimizeDeps: {
+      exclude: WORKSPACE_SPECIFIERS,
+    },
+    ssr: {
+      noExternal: WORKSPACE_SPECIFIERS,
+    },
+    server: {
+      fs: {
+        allow: [ROOT],
+      },
     },
   },
 

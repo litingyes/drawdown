@@ -47,6 +47,8 @@ pnpm exec drawdown build examples/order-system.draw --out examples/out/order-sys
 
 仓库里已经包含渲染结果：查看 [order-system.svg](https://github.com/litingyes/drawdown/blob/release/examples/expected/order-system.svg) 与 [order-system.draw](https://github.com/litingyes/drawdown/blob/release/examples/order-system.draw)。更多示例见 [examples/](https://github.com/litingyes/drawdown/tree/release/examples)。
 
+也可以先跳过 CLI，打开 [Playground](/zh/playground)：它在浏览器里运行同一个编译器，并显示 IR、Layout、Scene 与增量会话统计。[示例](/zh/examples/)一节为每一层准备了一页。
+
 ## CLI 命令
 
 | 命令                                           | 作用                                       |
@@ -68,6 +70,8 @@ pnpm typecheck   # tsc --noEmit，作为 tsrs 的对照
 
 ## 下一步
 
+- [示例](/zh/examples/)：每个已落地功能都有可编译示例
+- [Playground](/zh/playground)：在浏览器里编辑并检查文档
 - [文档导读](/zh/guide/)：设计语料的全貌与阅读顺序
 - [V1 语法规范](/zh/spec/grammar)
 - [V1.1 文本投影规范](/zh/spec/text-projection)

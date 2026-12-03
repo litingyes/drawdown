@@ -10,6 +10,9 @@ hero:
       text: 快速开始
       link: /zh/guide/getting-started
     - theme: alt
+      text: Playground
+      link: /zh/playground
+    - theme: alt
       text: 设计文档
       link: /zh/rfc/0001-foundations
 
@@ -28,6 +31,14 @@ features:
     details: 稳定的对象身份与语义操作协议，让 AI 局部修改结构，而不是整段重写文本。
 ---
 
+## 先看效果
+
+每个已落地功能都有可编译的示例；Playground 在浏览器里运行同一个编译器、投影器、布局引擎和 SVG 渲染器。
+
+- [浏览示例](/zh/examples/)：模型、关系、视图与布局、主题与渲染、编译器诊断、语义操作、增量会话与工具链。
+- [打开 Playground](/zh/playground)：改文档、看 IR/Layout/Scene，观察增量会话模式的变化。
+- 想从一个具体起点读起：[模型页](/zh/examples/model)。
+
 ## 当前状态
 
 **v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行，结构文本投影已可用，增量 session 已覆盖解析、编译、View 投影、布局与 Scene 渲染；稳定布局与交互运行时仍在设计中，详见[路线图](/zh/roadmap)。
@@ -35,6 +46,7 @@ features:
 ## 从这里开始
 
 - 想先跑起来：[快速开始](/zh/guide/getting-started)
+- 想先看效果：[示例](/zh/examples/) 与 [Playground](/zh/playground)
 - 想理解设计：[RFC 0001 · 基础与架构](/zh/rfc/0001-foundations)
 - 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1.1 文本投影规范](/zh/spec/text-projection)、[V1.1 增量规范](/zh/spec/incremental)、[V1.1 依赖图规范](/zh/spec/dependency-graph)、[V1.1 增量视图投影与布局规范](/zh/spec/incremental-view-layout)、[V1.1 增量场景渲染规范](/zh/spec/incremental-rendering)、[V1 IR 规范](/zh/spec/ir)
 - 想了解文档全貌：[文档导读](/zh/guide/)

@@ -1,0 +1,116 @@
+import { dedent } from "../../lib/text.ts";
+import { type ExampleSpec } from "./types.ts";
+
+export const COMPILER_EXAMPLES: readonly ExampleSpec[] = [
+  {
+    id: "compile-valid",
+    page: "compiler",
+    level: "basic",
+    title: {
+      en: "A valid document and its IR",
+      zh: "有效文档与它的 IR",
+    },
+    summary: {
+      en: "The same source produces a Typed IR, a source map and a deterministic Scene.",
+      zh: "同一份源码产出 Typed IR、源位置映射与确定性的 Scene。",
+    },
+    source: dedent(`
+      graph "IR" {
+        api: service "API"
+        db: database "DB"
+
+        read = api -> db: "read"
+      }
+    `),
+    inspect: true,
+    gallery: true,
+  },
+  {
+    id: "compile-recover",
+    page: "compiler",
+    level: "intermediate",
+    title: {
+      en: "Recovery keeps a Draft",
+      zh: "错误恢复保留 Draft",
+    },
+    summary: {
+      en: "An unclosed block is invalid, but the parser keeps the declarations it already saw.",
+      zh: "未闭合的块是无效的，但解析器会保留已经读到的声明。",
+    },
+    source: dedent(`
+      graph "Recover" {
+        backend: group "Backend" {
+          api: service "API"
+    `),
+    expect: "invalid",
+    diagnosticCodes: ["E_UNCLOSED_BLOCK"],
+    inspect: true,
+    gallery: true,
+  },
+  {
+    id: "compile-incomplete",
+    page: "compiler",
+    level: "intermediate",
+    title: {
+      en: "Draft can be incomplete",
+      zh: "Draft 可以不完整",
+    },
+    summary: {
+      en: "An unresolved dotted reference keeps the Draft and warns; Strict turns it into an error.",
+      zh: "未解析的点引用会保留 Draft 并给出警告；Strict 把它升级为错误。",
+    },
+    source: dedent(`
+      graph "Incomplete" {
+        api -> unknown.node
+      }
+    `),
+    expect: "incomplete",
+    diagnosticCodes: ["W_UNRESOLVED_REFERENCE"],
+    variants: { strict: true },
+  },
+  {
+    id: "compile-unknown",
+    page: "compiler",
+    level: "intermediate",
+    title: {
+      en: "Unknown types are warnings in Draft",
+      zh: "未知类型在 Draft 里只是警告",
+    },
+    summary: {
+      en: "Unknown types and traits compile with warnings; Strict rejects them.",
+      zh: "未知类型与 Trait 在 Draft 下带警告通过；Strict 会拒绝。",
+    },
+    source: dedent(`
+      graph "Unknown" {
+        api: servce "API" with critcal
+      }
+    `),
+    diagnosticCodes: ["W_UNKNOWN_TYPE", "W_UNKNOWN_TRAIT"],
+    variants: { strict: true },
+  },
+  {
+    id: "compile-warnings",
+    page: "compiler",
+    level: "advanced",
+    title: {
+      en: "Parsed but not applied",
+      zh: "能解析，但暂不生效",
+    },
+    summary: {
+      en: "import and theme declarations parse and warn; neither is resolved or applied in V1.",
+      zh: "import 与 theme 声明可以解析并给出警告；V1 既不解析导入也不应用主题。",
+    },
+    source: dedent(`
+      graph "Warnings" {
+        import "base.draw"
+
+        theme "Dark" {
+          background: "#0f172a"
+        }
+
+        a: service "A"
+      }
+    `),
+    diagnosticCodes: ["W_IMPORT_UNSUPPORTED", "W_THEME_NOT_APPLIED"],
+  },
+];

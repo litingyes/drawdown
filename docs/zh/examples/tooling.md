@@ -1,0 +1,67 @@
+<script setup>
+import { data } from "../../.vitepress/examples/examples.data.ts";
+import {
+  CST_SAMPLE,
+  FORMAT_SAMPLE,
+} from "../../.vitepress/examples/tooling.ts";
+</script>
+
+# 工具链
+
+Drawdown 直接运行 TypeScript 源码，包没有构建步骤；文档站单独用 VitePress 构建。CLI 与 Playground 使用同一个编译器和渲染器。
+
+## CLI
+
+| 命令                                           | 作用                           |
+| ---------------------------------------------- | ------------------------------ |
+| `pnpm exec drawdown build <file> --out <path>` | 编译为 SVG                     |
+| `pnpm exec drawdown check <file>`              | 只校验                         |
+| `pnpm exec drawdown fmt <file> --write`        | 格式化源码                     |
+| `pnpm exec drawdown ir <file>`                 | 打印 Typed IR                  |
+| `pnpm exec drawdown apply <file> --ops <json>` | 应用语义操作并打印投影后的文本 |
+| `pnpm exec drawdown schema`                    | 打印能力清单                   |
+
+## 格式化
+
+格式化是规范且幂等的：两空格缩进、一条语句一行、固定子句顺序、双引号字符串。注释保留在语句之前。
+
+<FormatCompare
+  :before="FORMAT_SAMPLE.before"
+  :after="FORMAT_SAMPLE.after"
+/>
+
+`format(format(x)) === format(x)` 是测试不变量。有语法错误的文件会被拒绝，不会做部分格式化。
+
+## 无损 CST
+
+解析器暴露的 CST 保留每一个字节，包括注释、空白与分号。`printCst(parse(x).cst)` 逐字节返回原文。AST 是之上的语义视图；编辑器做局部拼接时用的是 CST。
+
+<CodeBlock :code="CST_SAMPLE" label="源码与 trivia" />
+
+所有示例与 benchmark 输入都检查这个往返，包括 CRLF、BOM 和畸形文档。这也是局部编辑安全的原因：没有变化的部分不会从 AST 重新打印。
+
+## 能力清单
+
+`drawdown schema` 打印机器可读的词汇表：类型、Trait、能力、形状与限制。Agent 可以读它，而不需要被提示整个语言参考。
+
+<TypeTable :manifest="data.manifest" />
+
+```bash
+pnpm exec drawdown schema
+```
+
+清单由编译器使用的同一个 registry 生成。清单里没有的类型，编译器里也没有。
+
+## 确定性与测试
+
+- 同一份源码的两次渲染逐字节相同。
+- 每个输入都满足 `printCst(parse(x).cst) === x`。
+- `format(format(x)) === format(x)`。
+- 有语法错误的文档会被 `fmt` 与 `build` 拒绝。
+- 这一节的示例在文档构建期编译。
+
+## 可以试什么
+
+1. 把一段源码复制成文件，运行 `drawdown fmt`。
+2. 运行 `drawdown schema`，找到 `graph:group` 的能力。`container` 就是让元素变成组的那个能力。
+3. 对同一份文件运行 `drawdown ir`，与 Playground 的 IR tab 对比。

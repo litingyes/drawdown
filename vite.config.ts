@@ -49,6 +49,10 @@ export default defineConfig({
         files: ["packages/cli/src/commands/apply.ts"],
         rules: { "typescript/no-unsafe-type-assertion": "off" },
       },
+      {
+        files: ["test/docs/**/*.test.ts"],
+        rules: { "landmines/test-dir-only-cross-functional": "off" },
+      },
     ],
     options: {
       denyWarnings: true,
@@ -96,6 +100,9 @@ export default defineConfig({
             "packages/renderer/src/theme.ts": 7,
             "packages/compiler/src/index.ts": 10,
             "packages/schema/src/registry.ts": 11,
+            "docs/.vitepress/examples/catalog/index.ts": 7,
+            "docs/.vitepress/examples/catalog/types.ts": 15,
+            "docs/.vitepress/lib/drawdown.ts": 8,
           },
         },
       ],

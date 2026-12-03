@@ -10,6 +10,9 @@ hero:
       text: Get started
       link: /guide/getting-started
     - theme: alt
+      text: Playground
+      link: /playground
+    - theme: alt
       text: Design documents
       link: /rfc/0001-foundations
 
@@ -28,6 +31,19 @@ features:
     details: Stable object identities and a Semantic Operation protocol let AI modify structure locally instead of rewriting whole blocks of text.
 ---
 
+## See it in action
+
+Every landed feature has a compiled example, and the Playground runs the same
+compiler, projector, layout engine and SVG renderer in your browser.
+
+- [Browse the examples](/examples/): model, relationships, view and layout,
+  theme and rendering, compiler diagnostics, operations, incremental sessions
+  and tooling.
+- [Open the Playground](/playground): edit a document, inspect the IR, Layout
+  and Scene, and watch the incremental session modes change.
+- [Read the model page](/examples/model) if you want one concrete starting
+  point.
+
 ## Current status
 
 **v0.1 · Experimental.** The language, IR, compiler and the SVG vertical slice already run; structural text projection is available, and incremental sessions now cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still in design. See the [roadmap](/roadmap) for details.
@@ -35,6 +51,7 @@ features:
 ## Start here
 
 - Want to run something first: [Get started](/guide/getting-started)
+- Want to see it working: [Examples](/examples/) and [Playground](/playground)
 - Want to understand the design: [RFC 0001 · Foundations and architecture](/rfc/0001-foundations)
 - Want syntax and data structures: [V1 grammar spec](/spec/grammar), [V1.1 syntax tree spec](/spec/syntax-tree), [V1.1 text projection spec](/spec/text-projection), [V1.1 incremental spec](/spec/incremental), [V1.1 dependency graph spec](/spec/dependency-graph), [V1.1 incremental view and layout spec](/spec/incremental-view-layout), [V1.1 incremental scene rendering spec](/spec/incremental-rendering), [V1 IR spec](/spec/ir)
 - Want the full picture of the docs: [Documentation guide](/guide/)

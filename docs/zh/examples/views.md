@@ -1,0 +1,63 @@
+<script setup>
+import { data } from "../../.vitepress/examples/examples.data.ts";
+</script>
+
+# 视图与布局
+
+View 回答「从模型里选什么、怎么组织」，它本身没有 SVG，也没有坐标。布局是另一层投影，把 View 变成节点矩形、组框和边的折线。
+
+V1 的 View 是「全部显示」：每个元素变成一个节点或一个组，节点之间的关系变成边。过滤与视图级分组仍未实现。
+
+## 方向是布局意图
+
+方向属于布局，不属于关系语法。`view` 块可以设置它，调用方可以覆盖它；Playground 可以比较四个值。
+
+<DirectionGallery id="view-direction" :example="data.examples['view-direction']" />
+
+源码里有：
+
+```draw
+view "Wide" {
+  direction: right
+}
+```
+
+`right` 和 `down` 不是两张不同的图，而是同一个 View 的两种布局意图。节点顺序、关系和标签完全一样；确定性的分层引擎沿选定轴排列层，再在层间路由边。
+
+在 [Playground 的方向示例](/zh/playground?example=view-direction)里切换 Direction 控件，可以交互地看到同样效果。
+
+## 容器框是派生的
+
+V1 使用扁平布局：
+
+1. 先把所有节点排好。
+2. 再围绕成员向外扩出每个组框。
+3. 最后在节点矩形之间路由边。
+
+组不是自己的坐标系。如果组成员分散在多个层，组框会横跨这些层，可能变得很宽，也可能和相邻组重叠。示例通过让相关成员靠近来规避，但这是已知简化，不是保证。
+
+<ExampleCard id="view-groups" :example="data.examples['view-groups']" />
+
+两个后果值得记住：
+
+- 空组没有成员，不会渲染。
+- 指向组的边不会进入投影，因为组不是布局节点；请连到组成员。
+
+## 确定性
+
+相同的源码、registry 和布局选项会产出相同的 View、Layout 与 SVG。没有随机数、没有时间相关排序、没有依赖 locale 的数字格式；数字统一保留两位小数。
+
+确定性让黄金 SVG 测试有意义：参考文档的两次渲染必须逐字节相同。浏览器 Playground 走同一条代码路径，所以相同输入与选项下 SVG 与 CLI 一致。
+
+## 限制
+
+V1 只应用 `direction`。`layout`、`spacing`、`align`、`after`、`pin` 是布局意图设计里的想法，还不是可用的 DSL。View filtering、view-level grouping 和 Compound Layout 都在[路线图](/zh/roadmap)上。编辑后的稳定重排没有承诺：几何输入变化时，会话会重算完整布局。
+
+## 可以试什么
+
+在 [Playground 的容器示例](/zh/playground?example=view-groups)里：
+
+1. 切换方向。组框会围绕新的节点位置重新派生。
+2. 往 `data` 里加一个节点。组框扩大，无关的边会重新路由。
+3. 删掉一个组的全部成员。组从 Layout 中消失。
+4. 只改一个标签，对比 Layout tab：几何会变；只改属性则不会。
