@@ -334,6 +334,9 @@ importers:
       '@drawdown/layout':
         specifier: workspace:*
         version: link:../layout
+      '@drawdown/renderer':
+        specifier: workspace:*
+        version: link:../renderer
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema

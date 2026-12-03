@@ -110,6 +110,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 incremental view and layout specification",
         zh: "V1.1 增量视图投影与布局规范",
       },
+      {
+        link: "/spec/incremental-rendering",
+        en: "V1.1 incremental scene rendering specification",
+        zh: "V1.1 增量场景渲染规范",
+      },
     ],
   },
 ];

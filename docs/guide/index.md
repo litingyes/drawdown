@@ -8,25 +8,26 @@ The documents come from a design conversation on 2026-11-30 (six phases), and we
 
 ## Reading order
 
-| Order | Document                                                                     | Question it answers                                                                     |
-| ----- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 1     | [0001 Foundations and architecture](../rfc/0001-foundations.md)              | What is this? Why not another Mermaid? What is the five-layer architecture?             |
-| 2     | [0002 Core semantic model](../rfc/0002-core-model.md)                        | What objects exist in the Model? How are ID, Relationship and Containment defined?      |
-| 3     | [0003 DSL syntax](../rfc/0003-dsl.md)                                        | How is the text written? Why that way?                                                  |
-| 4     | [0004 Compiler](../rfc/0004-compiler.md)                                     | How does text become a Typed IR? How does error recovery work?                          |
-| 5     | [0005 View and layout](../rfc/0005-view-layout.md)                           | How does one Model become several diagrams? Where do coordinates come from?             |
-| 6     | [0006 Theme and rendering](../rfc/0006-theme-renderer.md)                    | How is semantics mapped to visuals? How are renderer backends decoupled?                |
-| 7     | [0007 Extensions, AI protocol and interaction](../rfc/0007-extensions-ai.md) | How do third parties extend it? How does AI modify things locally and safely?           |
-| —     | [V1 grammar spec](../spec/grammar.md)                                        | Specification-level grammar, semantics and error recovery                               |
-| —     | [V1.1 syntax tree spec](../spec/syntax-tree.md)                              | How does the parser keep every byte, and what is the CST contract?                      |
-| —     | [V1.1 text projection spec](../spec/text-projection.md)                      | How do semantic operations become local text edits?                                     |
-| —     | [V1.1 incremental parsing and compilation spec](../spec/incremental.md)      | How do edits avoid full parses and recompiles while staying equivalent?                 |
-| —     | [V1.1 semantic dependency graph spec](../spec/dependency-graph.md)           | How do structural edits reuse resolution while staying equal to a full compile?         |
-| —     | [V1.1 incremental view and layout spec](../spec/incremental-view-layout.md)  | How do edits reuse View items and layout geometry while staying equal to a full render? |
-| —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                            |
-| —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                           |
-| —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                            |
-| —     | [Roadmap](../roadmap.md)                                                     | Delivered, next up, long-term backlog                                                   |
+| Order | Document                                                                     | Question it answers                                                                      |
+| ----- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1     | [0001 Foundations and architecture](../rfc/0001-foundations.md)              | What is this? Why not another Mermaid? What is the five-layer architecture?              |
+| 2     | [0002 Core semantic model](../rfc/0002-core-model.md)                        | What objects exist in the Model? How are ID, Relationship and Containment defined?       |
+| 3     | [0003 DSL syntax](../rfc/0003-dsl.md)                                        | How is the text written? Why that way?                                                   |
+| 4     | [0004 Compiler](../rfc/0004-compiler.md)                                     | How does text become a Typed IR? How does error recovery work?                           |
+| 5     | [0005 View and layout](../rfc/0005-view-layout.md)                           | How does one Model become several diagrams? Where do coordinates come from?              |
+| 6     | [0006 Theme and rendering](../rfc/0006-theme-renderer.md)                    | How is semantics mapped to visuals? How are renderer backends decoupled?                 |
+| 7     | [0007 Extensions, AI protocol and interaction](../rfc/0007-extensions-ai.md) | How do third parties extend it? How does AI modify things locally and safely?            |
+| —     | [V1 grammar spec](../spec/grammar.md)                                        | Specification-level grammar, semantics and error recovery                                |
+| —     | [V1.1 syntax tree spec](../spec/syntax-tree.md)                              | How does the parser keep every byte, and what is the CST contract?                       |
+| —     | [V1.1 text projection spec](../spec/text-projection.md)                      | How do semantic operations become local text edits?                                      |
+| —     | [V1.1 incremental parsing and compilation spec](../spec/incremental.md)      | How do edits avoid full parses and recompiles while staying equivalent?                  |
+| —     | [V1.1 semantic dependency graph spec](../spec/dependency-graph.md)           | How do structural edits reuse resolution while staying equal to a full compile?          |
+| —     | [V1.1 incremental view and layout spec](../spec/incremental-view-layout.md)  | How do edits reuse View items and layout geometry while staying equal to a full render?  |
+| —     | [V1.1 incremental scene rendering spec](../spec/incremental-rendering.md)    | How do edits reuse Scene objects and report a patch while staying equal to a cold build? |
+| —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                             |
+| —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                            |
+| —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                             |
+| —     | [Roadmap](../roadmap.md)                                                     | Delivered, next up, long-term backlog                                                    |
 
 ## Documentation status markers
 

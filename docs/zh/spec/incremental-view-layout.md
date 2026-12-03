@@ -3,7 +3,7 @@
 - 版本：0.1
 - 状态：Accepted（已在 `packages/view`、`packages/layout` 与 `packages/pipeline` 实现）
 - 对应 RFC：[0005 View 与布局](../rfc/0005-view-layout.md)
-- 相关：[V1.1 增量解析与增量编译](incremental.md)、[V1.1 语义依赖图](dependency-graph.md)
+- 相关：[V1.1 增量解析与增量编译](incremental.md)、[V1.1 语义依赖图](dependency-graph.md)、[V1.1 增量场景渲染](incremental-rendering.md)
 
 ## 1. 目的
 
@@ -38,12 +38,15 @@ const update = session.update({ start, end, newText: "Orders" });
 
 update.view; // ViewProjection | undefined
 update.layout; // LayoutResult | undefined
+update.scene; // SceneGraph | undefined
+update.scenePatch; // ScenePatch | undefined
 update.stats.mode; // "cached" | "projected" | "relaid" | "full" | "invalid"
 update.stats.layout; // "reused" | "recomputed" | "none"
+update.stats.scene; // "reused" | "patched" | "rebuilt" | "none"
 update.stats.compile.mode; // 编译器 session 的模式
 ```
 
-`setText(text)` 委托给 `CompilerSession.setText`，然后应用同一条呈现更新路径。会话保存上一版 `LayoutState`；无效或未完成的文档没有 View，也没有 Layout。
+`setText(text)` 委托给 `CompilerSession.setText`，然后应用同一条呈现更新路径。会话保存上一版 `LayoutState` 与 Scene；无效或未完成的文档没有 View、没有 Layout，也没有 Scene。Scene 复用与补丁见 [incremental-rendering.md](incremental-rendering.md)。
 
 一次性入口与 CLI 行为一致：
 
@@ -191,7 +194,7 @@ V1.1 有意停在几何复用：
 - 词法仍是全文档，语法窗口仍是顶层语句（见 [incremental.md](incremental.md)）；
 - View 投影仍遍历所有元素与关系：它复用对象，但不跳过遍历；
 - 布局只做“复用或全量重算”，不做增量重排：没有上一版布局引导、没有位移上界，也没有 `ViewState`；
-- 渲染没有增量路径；Scene Graph 与 SVG 仍然由新 Layout 全量重建；
+- Scene Graph 保持增量，但 SVG 后端仍整体序列化 Scene；见 [incremental-rendering.md](incremental-rendering.md)；
 - 没有 View 过滤、view-level grouping、跨文件 import 或 JSON Schema 校验；
 - 会话是同步的，不对并发调用者安全。
 
@@ -203,5 +206,6 @@ V1.1 有意停在几何复用：
 - 对带引号的标签与属性值做确定性值编辑 fuzz，每次更新都与全量链路比较；
 - 确定性结构 fuzz：破坏文档、在无效状态上断言等价，再恢复到最后一个有效文本；
 - 复用断言：未变 View 条目保持对象 identity；只改元数据时几何不变；标签与结构变化时几何重算；
+- Scene 补丁断言：每次更新都等于冷构建的 `buildScene`，未变化的 Scene 对象保持 identity；
 - 选项变化（`nodeGap`、显式方向）绝不能被陈旧的 `LayoutState` 掩盖；
 - 现有 formatter、CST、编译器与 golden SVG 测试保持不变。

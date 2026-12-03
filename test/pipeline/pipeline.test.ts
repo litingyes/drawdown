@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { compileText } from "@drawdown/compiler";
 import { layout } from "@drawdown/layout";
 import { PipelineSession, present } from "@drawdown/pipeline";
+import { buildScene, defaultTheme, type Theme } from "@drawdown/renderer";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { isDirection, project, type Direction } from "@drawdown/view";
 
@@ -38,11 +39,16 @@ function directionOf(result: ReturnType<typeof compileText>) {
   return isDirection(value) ? value : "down";
 }
 
-function expected(text: string, direction?: Direction) {
+function expected(
+  text: string,
+  direction?: Direction,
+  theme: Theme = defaultTheme,
+  title?: string,
+) {
   const result = compileText(text, { path: PATH });
 
   if (result.state.status !== "valid") {
-    return { view: undefined, layout: undefined };
+    return { view: undefined, layout: undefined, scene: undefined };
   }
 
   const view = project(result.state.document, {
@@ -50,15 +56,33 @@ function expected(text: string, direction?: Direction) {
     direction: direction ?? directionOf(result),
   });
 
-  return { view, layout: layout(view) };
+  const layoutResult = layout(view);
+  const sceneTitle = title ?? result.ast.graph?.name;
+
+  return {
+    view,
+    layout: layoutResult,
+    scene: buildScene(
+      layoutResult,
+      theme,
+      sceneTitle === undefined ? {} : { title: sceneTitle },
+    ),
+  };
 }
 
-function assertSameChain(session: PipelineSession, direction?: Direction) {
-  const expectedResult = expected(session.text, direction);
+function assertSameChain(
+  session: PipelineSession,
+  direction?: Direction,
+  theme: Theme = defaultTheme,
+  title?: string,
+) {
+  const expectedResult = expected(session.text, direction, theme, title);
 
   assert.deepEqual(session.result.view, expectedResult.view);
 
   assert.deepEqual(session.result.layout, expectedResult.layout);
+
+  assert.deepEqual(session.result.scene, expectedResult.scene);
 }
 
 function update(
@@ -109,6 +133,18 @@ void test("a comment edit reuses the whole presentation", () => {
   assert.equal(result.stats.rebuiltViewItems, 0);
 
   assert.equal(result.stats.removedViewItems, 0);
+
+  assert.equal(result.stats.scene, "reused");
+
+  assert.equal(result.stats.reusedSceneObjects, result.scene?.objects.length);
+
+  assert.equal(result.stats.rebuiltSceneObjects, 0);
+
+  assert.equal(result.stats.removedSceneObjects, 0);
+
+  assert.equal(result.scenePatch?.mode, "reused");
+
+  assert.deepEqual(result.scenePatch?.added, []);
 });
 
 void test("a property edit reuses the whole presentation", () => {
@@ -120,6 +156,10 @@ void test("a property edit reuses the whole presentation", () => {
   assert.equal(result.stats.mode, "cached");
 
   assert.equal(result.stats.layout, "reused");
+
+  assert.equal(result.stats.scene, "reused");
+
+  assert.equal(result.stats.reusedSceneObjects, result.scene?.objects.length);
 });
 
 void test("a trait edit reprojects without moving geometry", () => {
@@ -133,6 +173,12 @@ void test("a trait edit reprojects without moving geometry", () => {
   assert.equal(result.stats.rebuiltViewItems, 1);
 
   assert.equal(result.stats.removedViewItems, 0);
+
+  assert.equal(result.stats.scene, "patched");
+
+  assert.deepEqual(result.scenePatch?.updated, ["node:b"]);
+
+  assert.equal(result.stats.rebuiltSceneObjects, 1);
 });
 
 void test("a type edit reprojects without moving geometry", () => {
@@ -142,6 +188,10 @@ void test("a type edit reprojects without moving geometry", () => {
   assert.equal(result.stats.mode, "projected");
 
   assert.equal(result.stats.layout, "reused");
+
+  assert.equal(result.stats.scene, "patched");
+
+  assert.deepEqual(result.scenePatch?.updated, ["node:b"]);
 });
 
 void test("an edge label edit reprojects without moving geometry", () => {
@@ -151,6 +201,12 @@ void test("an edge label edit reprojects without moving geometry", () => {
   assert.equal(result.stats.mode, "projected");
 
   assert.equal(result.stats.layout, "reused");
+
+  assert.equal(result.stats.scene, "patched");
+
+  assert.equal(result.scenePatch?.updated.length, 2);
+
+  assert.equal(result.stats.rebuiltSceneObjects, 2);
 });
 
 void test("renaming a node recomputes the layout", () => {
@@ -162,6 +218,8 @@ void test("renaming a node recomputes the layout", () => {
   assert.equal(result.stats.layout, "recomputed");
 
   assert.equal(result.stats.rebuiltViewItems, 1);
+
+  assert.equal(result.stats.scene, "patched");
 });
 
 void test("adding a node recomputes the layout", () => {
@@ -176,6 +234,12 @@ void test("adding a node recomputes the layout", () => {
   assert.equal(result.stats.mode, "relaid");
 
   assert.equal(result.stats.layout, "recomputed");
+
+  assert.equal(result.stats.scene, "patched");
+
+  assert.ok(result.scenePatch?.added.includes("node:x"));
+
+  assert.ok(result.scenePatch?.added.includes("label:x"));
 });
 
 void test("a direction change recomputes the layout", () => {
@@ -190,6 +254,8 @@ void test("a direction change recomputes the layout", () => {
   assert.equal(session.result.view?.direction, "down");
 
   assert.equal(session.result.layout?.direction, "down");
+
+  assert.equal(result.stats.scene, "patched");
 });
 
 void test("setText with the same text reuses the presentation", () => {
@@ -199,6 +265,8 @@ void test("setText with the same text reuses the presentation", () => {
   assert.equal(result.stats.mode, "cached");
 
   assert.equal(result.stats.layout, "reused");
+
+  assert.equal(result.stats.scene, "reused");
 
   assertSameChain(session);
 });
@@ -222,6 +290,45 @@ void test("an explicit direction overrides the view declaration", () => {
   assertSameChain(session, "left");
 });
 
+void test("a graph rename updates the scene header only", () => {
+  const session = new PipelineSession(BASE, { path: PATH });
+  const before = session.result.scene;
+
+  assert.ok(before);
+
+  const result = update(session, 'graph "G"', 'graph "H"');
+
+  assert.equal(result.stats.mode, "cached");
+
+  assert.equal(result.stats.layout, "reused");
+
+  assert.equal(result.stats.scene, "patched");
+
+  assert.equal(result.scenePatch?.header, "updated");
+
+  assert.deepEqual(result.scenePatch?.updated, []);
+
+  assert.equal(result.stats.reusedSceneObjects, before.objects.length);
+
+  assert.equal(session.result.scene?.title, "H");
+});
+
+void test("theme and title options reach the scene", () => {
+  const theme = { ...defaultTheme, background: "#010203" };
+
+  const session = new PipelineSession(BASE, {
+    path: PATH,
+    theme,
+    title: "Custom",
+  });
+
+  assertSameChain(session, undefined, theme, "Custom");
+
+  assert.equal(session.result.scene?.background, "#010203");
+
+  assert.equal(session.result.scene?.title, "Custom");
+});
+
 void test("an invalid edit clears the presentation and recovery is full", () => {
   const session = new PipelineSession(BASE, { path: PATH });
   const invalid = session.setText('graph "G" {\n  a: service "A"\n');
@@ -230,24 +337,50 @@ void test("an invalid edit clears the presentation and recovery is full", () => 
 
   assert.equal(invalid.stats.layout, "none");
 
+  assert.equal(invalid.stats.scene, "none");
+
+  assert.equal(invalid.stats.reusedSceneObjects, 0);
+
+  assert.equal(invalid.stats.rebuiltSceneObjects, 0);
+
+  assert.equal(invalid.stats.removedSceneObjects, 0);
+
+  assert.equal(invalid.scenePatch, undefined);
+
   assert.equal(session.result.view, undefined);
 
   assert.equal(session.result.layout, undefined);
 
+  assert.equal(session.result.scene, undefined);
+
   const recovered = session.setText(BASE);
 
   assert.equal(recovered.stats.mode, "full");
+
+  assert.equal(recovered.stats.scene, "rebuilt");
+
+  assert.equal(recovered.scenePatch?.mode, "rebuilt");
+
+  assert.equal(
+    recovered.scenePatch?.added.length,
+    recovered.scene?.objects.length,
+  );
 
   assertSameChain(session);
 });
 
 void test("an invalid range throws and leaves the presentation intact", () => {
   const session = new PipelineSession(BASE, { path: PATH });
+  const before = session.result.scene;
+
+  assert.ok(before);
 
   assert.throws(
     () => session.update({ start: 5, end: 2, newText: "x" }),
     RangeError,
   );
+
+  assert.deepEqual(session.result.scene, before);
 
   assertSameChain(session);
 });
@@ -268,6 +401,22 @@ void test("present reports unrenderable documents and resolves directions", () =
   assert.equal(rendered.view.direction, "right");
 
   assert.deepEqual(rendered.layout, layout(rendered.view));
+
+  assert.deepEqual(
+    rendered.scene,
+    buildScene(rendered.layout, defaultTheme, { title: "Platform" }),
+  );
+
+  const theme = { ...defaultTheme, background: "#010203" };
+  const custom = present(valid, { registry, theme, title: "Custom" });
+
+  assert.equal(custom.status, "rendered");
+
+  if (custom.status !== "rendered") throw new Error("unreachable");
+
+  assert.equal(custom.scene.background, "#010203");
+
+  assert.equal(custom.scene.title, "Custom");
 
   const override = present(valid, { registry, direction: "left" });
 
@@ -300,6 +449,8 @@ function valueFuzz(seed: number, base: string, steps: number) {
     invalid: 0,
   };
 
+  const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };
+
   for (let index = 0; index < steps; index += 1) {
     const matches = [...session.text.matchAll(quotes)].filter(
       (match) => match[0].length > 2,
@@ -322,10 +473,12 @@ function valueFuzz(seed: number, base: string, steps: number) {
 
     modes[result.stats.mode] += 1;
 
+    sceneModes[result.stats.scene] += 1;
+
     assertSameChain(session);
   }
 
-  return modes;
+  return { modes, sceneModes };
 }
 
 function structuralFuzz(seed: number, base: string, steps: number) {
@@ -366,6 +519,8 @@ function structuralFuzz(seed: number, base: string, steps: number) {
     invalid: 0,
   };
 
+  const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };
+
   for (let index = 0; index < steps; index += 1) {
     const text = session.text;
     const start = Math.floor(random() * (text.length + 1));
@@ -381,10 +536,14 @@ function structuralFuzz(seed: number, base: string, steps: number) {
 
     modes[result.stats.mode] += 1;
 
+    sceneModes[result.stats.scene] += 1;
+
     if (result.stats.mode === "invalid") {
       const recovered = session.setText(validText);
 
       modes[recovered.stats.mode] += 1;
+
+      sceneModes[recovered.stats.scene] += 1;
     } else {
       validText = session.text;
     }
@@ -392,12 +551,14 @@ function structuralFuzz(seed: number, base: string, steps: number) {
     assertSameChain(session);
   }
 
-  return modes;
+  return { modes, sceneModes };
 }
 
 void test("deterministic value edits equal a full presentation", () => {
   let cached = 0;
   let relaid = 0;
+  let reused = 0;
+  let patched = 0;
 
   for (const [index, name] of [
     "architecture.draw",
@@ -405,21 +566,35 @@ void test("deterministic value edits equal a full presentation", () => {
     "benchmark/02-complex-node.draw",
     "benchmark/04-relations.draw",
   ].entries()) {
-    const modes = valueFuzz(0x51ed_270b + index, readExample(name), 40);
+    const { modes, sceneModes } = valueFuzz(
+      0x51ed_270b + index,
+      readExample(name),
+      40,
+    );
 
     cached += modes.cached;
 
     relaid += modes.relaid;
+
+    reused += sceneModes.reused;
+
+    patched += sceneModes.patched;
   }
 
   assert.ok(cached > 0);
 
   assert.ok(relaid > 0);
+
+  assert.ok(reused > 0);
+
+  assert.ok(patched > 0);
 });
 
 void test("deterministic structural edits equal a full presentation", () => {
   let invalid = 0;
   let full = 0;
+  let rebuilt = 0;
+  let none = 0;
 
   for (const [index, name] of [
     "architecture.draw",
@@ -427,14 +602,26 @@ void test("deterministic structural edits equal a full presentation", () => {
     "benchmark/03-nested.draw",
     "benchmark/04-relations.draw",
   ].entries()) {
-    const modes = structuralFuzz(0x9e37_79b9 + index, readExample(name), 40);
+    const { modes, sceneModes } = structuralFuzz(
+      0x9e37_79b9 + index,
+      readExample(name),
+      40,
+    );
 
     invalid += modes.invalid;
 
     full += modes.full;
+
+    rebuilt += sceneModes.rebuilt;
+
+    none += sceneModes.none;
   }
 
   assert.ok(invalid > 0);
 
   assert.ok(full > 0);
+
+  assert.ok(rebuilt > 0);
+
+  assert.ok(none > 0);
 });

@@ -11,6 +11,13 @@ import {
   type LayoutState,
 } from "@drawdown/layout";
 import {
+  buildScene,
+  defaultTheme,
+  patchScene,
+  type SceneGraph,
+  type Theme,
+} from "@drawdown/renderer";
+import {
   builtinVocabularies,
   createRegistry,
   type CapabilityRegistry,
@@ -21,18 +28,23 @@ import { type PipelineResult, type PipelineUpdate } from "./types.ts";
 
 export interface PipelineSessionOptions extends CompileSessionOptions {
   readonly direction?: Direction;
+  readonly theme?: Theme;
+  readonly title?: string;
 }
 
 /**
  * A long-lived presentation session: it keeps the compiler, the View
- * projection and the layout in step with text edits.
+ * projection, the layout and the Scene Graph in step with text edits.
  */
 export class PipelineSession {
   private readonly compiler: CompilerSession;
   private readonly registry: CapabilityRegistry;
   private readonly direction: Direction | undefined;
   private readonly layoutOptions: LayoutOptions;
+  private readonly theme: Theme;
+  private readonly title: string | undefined;
   private layoutState: LayoutState | undefined;
+  private sceneState: SceneGraph | undefined;
   private current: PipelineResult;
 
   constructor(text: string, options: PipelineSessionOptions = {}) {
@@ -40,11 +52,14 @@ export class PipelineSession {
 
     this.registry = registry;
     this.direction = options.direction;
+    this.theme = options.theme ?? defaultTheme;
+    this.title = options.title;
 
     this.layoutOptions =
       options.direction === undefined ? {} : { direction: options.direction };
 
     this.layoutState = undefined;
+    this.sceneState = undefined;
 
     this.compiler = new CompilerSession(text, {
       strict: options.strict,
@@ -88,12 +103,20 @@ export class PipelineSession {
 
     const update = relayout(projection.view, undefined, this.layoutOptions);
 
+    const scene = buildScene(
+      update.state.layout,
+      this.theme,
+      this.sceneOptions(compileResult),
+    );
+
     this.layoutState = update.state;
+    this.sceneState = scene;
 
     return {
       ...compileResult,
       view: projection.view,
       layout: update.state.layout,
+      scene,
     } satisfies PipelineResult;
   }
 
@@ -102,10 +125,13 @@ export class PipelineSession {
 
     if (compileUpdate.state.status !== "valid") {
       this.layoutState = undefined;
+      this.sceneState = undefined;
       this.current = compileResult;
 
       return {
         ...compileResult,
+        scene: undefined,
+        scenePatch: undefined,
         stats: {
           mode: "invalid",
           compile: compileStats,
@@ -113,12 +139,17 @@ export class PipelineSession {
           rebuiltViewItems: 0,
           removedViewItems: 0,
           layout: "none",
+          scene: "none",
+          reusedSceneObjects: 0,
+          rebuiltSceneObjects: 0,
+          removedSceneObjects: 0,
         },
       } satisfies PipelineUpdate;
     }
 
     const direction = viewDirection(compileUpdate.views, this.direction);
     const previous = this.layoutState;
+    const previousScene = this.sceneState;
 
     const projection = reproject(
       compileUpdate.state.document,
@@ -128,6 +159,11 @@ export class PipelineSession {
 
     const update = relayout(projection.view, previous, this.layoutOptions);
 
+    const scene = patchScene(update.state.layout, this.theme, {
+      ...this.sceneOptions(compileResult),
+      ...(previousScene === undefined ? {} : { previous: previousScene }),
+    });
+
     const viewReused =
       previous !== undefined &&
       projection.rebuilt === 0 &&
@@ -135,15 +171,18 @@ export class PipelineSession {
       sameViewHeader(previous.view, projection.view);
 
     this.layoutState = update.state;
+    this.sceneState = scene.scene;
 
     this.current = {
       ...compileResult,
       view: projection.view,
       layout: update.state.layout,
+      scene: scene.scene,
     };
 
     return {
       ...this.current,
+      scenePatch: scene.patch,
       stats: {
         mode: pipelineMode(previous, update.geometry, viewReused),
         compile: compileStats,
@@ -151,8 +190,19 @@ export class PipelineSession {
         rebuiltViewItems: projection.rebuilt,
         removedViewItems: projection.removed,
         layout: update.geometry,
+        scene: scene.patch.mode,
+        reusedSceneObjects: scene.patch.reused,
+        rebuiltSceneObjects:
+          scene.patch.added.length + scene.patch.updated.length,
+        removedSceneObjects: scene.patch.removed.length,
       },
     } satisfies PipelineUpdate;
+  }
+
+  private sceneOptions(compileResult: CompileResult) {
+    const title = this.title ?? compileResult.ast.graph?.name;
+
+    return title === undefined ? {} : { title };
   }
 }
 

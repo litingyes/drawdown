@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, and incremental sessions cover parsing, compilation, View projection and layout. Stable layout and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -95,6 +95,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 - semantic operations → local text projection (`add` / `update` / `remove` / move / annotate / chain rewrite), verified by recompiling
 - incremental sessions: `IncrementalParser` reuses statement windows; `CompilerSession` supports `cached` / `patched` / `assembled` / `full`, with a safe full-compile fallback
 - incremental presentation: `PipelineSession` reuses unchanged View items and layout geometry when the geometry key is unchanged (`cached` / `projected` / `relaid` / `full`), with a full-layout fallback
+- incremental rendering: `patchScene` reuses unchanged Scene objects by identity and reports added, updated and removed ids plus the final z-order; `PipelineSession` exposes the Scene and its patch, and the SVG output stays byte-identical
 - session-level resolution graph: structural edits reuse clean endpoint resolutions (lookup probes + implicit-creator closure), and `session.graph` answers `dependenciesOf` / `dependentsOf` / `scopeOf`
 - compiler source map from object id to declaring statement, and from every endpoint to the object it resolved to
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
@@ -107,7 +108,7 @@ No coordinates, colors or shapes. The engine decides layout and theme.
 
 ## What does not work yet
 
-- incremental lexing, stable layout repositioning, incremental rendering (Scene patch), LSP, MCP server
+- incremental lexing, stable layout repositioning, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
 - View filtering, view-level grouping, cross-file import
@@ -125,10 +126,10 @@ packages/
   compiler/   symbol table, resolution, Draft, validation, pipeline, session, resolution graph
   view/       model → view projection
   layout/     layout graph, deterministic layered engine, geometry
-  renderer/   theme, Scene Graph, SVG backend
+  renderer/   theme, Scene Graph, incremental Scene patch, SVG backend
   operations/ semantic operations, Revision, conflicts
   patch/      text projection, local edits, recompile verification
-  pipeline/   incremental presentation session: compile → view → layout
+  pipeline/   incremental presentation session: compile → view → layout → scene
   cli/        build / check / fmt / ir / schema
 docs/         design corpus and the VitePress site (English entry: docs/guide/index.md)
 examples/     .draw samples, benchmark, golden SVG

@@ -48,6 +48,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## M3 · Visuals
 
+- [x] Incremental rendering: Scene Patch + stable Scene ID
 - [ ] Custom Theme DSL takes effect
 - [ ] Shape Registry extensions
 - [ ] Component / Slot / Asset
@@ -74,17 +75,19 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## Quality metrics
 
-| Metric                | Target                                                        |
-| --------------------- | ------------------------------------------------------------- |
-| Incremental ≡ full    | Semantics and diagnostics match on every incremental path     |
-| Presentation ≡ full   | View and Layout match a full project + layout on every update |
-| Layout reuse safety   | Geometry is reused only when the geometry key is unchanged    |
-| No stale presentation | An invalid document returns no View or Layout                 |
-| Formatter idempotence | `format(format(x)) === format(x)`                             |
-| CST round-trip        | `printCst(parse(x).cst) === x` for every input                |
-| Render determinism    | Byte-identical for the same input                             |
-| Syntax error recovery | Truncated input still yields Draft + diagnostics              |
-| AI editing            | A single-object change produces only local text changes       |
+| Metric                   | Target                                                              |
+| ------------------------ | ------------------------------------------------------------------- |
+| Incremental ≡ full       | Semantics and diagnostics match on every incremental path           |
+| Presentation ≡ full      | View and Layout match a full project + layout on every update       |
+| Layout reuse safety      | Geometry is reused only when the geometry key is unchanged          |
+| No stale presentation    | An invalid document returns no View or Layout                       |
+| Scene patch ≡ cold scene | Every update's Scene equals a cold `buildScene` of the final Layout |
+| Scene object identity    | Unchanged Scene objects are returned by identity                    |
+| Formatter idempotence    | `format(format(x)) === format(x)`                                   |
+| CST round-trip           | `printCst(parse(x).cst) === x` for every input                      |
+| Render determinism       | Byte-identical for the same input                                   |
+| Syntax error recovery    | Truncated input still yields Draft + diagnostics                    |
+| AI editing               | A single-object change produces only local text changes             |
 
 ## Non-goals
 

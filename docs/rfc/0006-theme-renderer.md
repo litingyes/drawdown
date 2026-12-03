@@ -2,7 +2,7 @@
 
 - Status: Accepted (V1 implements the built-in theme + SVG)
 - Stage: sixth stage of the design conversation
-- Corresponding decisions: T-001 … T-018
+- Corresponding decisions: T-001 … T-019
 - Implementation: `packages/renderer/src/*`
 
 ## 1. Theme is a semantic visual mapping
@@ -109,7 +109,7 @@ interface SceneObject {
 
 - Scene ID and Semantic ID are separate: `node:api` is the scene object, `api` is the semantic id.
 - A Scene carries no business semantics, only the information needed to draw.
-- Incremental rendering is done via Scene Patch + stable Scene ID (Deferred).
+- Incremental rendering is implemented with a Scene Patch and stable Scene IDs: the Scene is built deterministically, unchanged objects keep their identity, and the patch reports added, updated and removed ids plus the final z-order. The SVG backend still serializes the whole Scene. See the [incremental scene rendering specification](../spec/incremental-rendering.md).
 
 ## 7. Renderer backends
 
@@ -147,11 +147,12 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 | Type → Shape/color mapping                              | Implemented                                                        |
 | Trait emphasis (critical/deprecated/externally-visible) | Implemented (changes stroke/dash)                                  |
 | Scene Graph + semanticId + a11y                         | Implemented                                                        |
+| Incremental Scene Patch + stable Scene ID               | Implemented (`patchScene`, `PipelineSession.scene`)                |
 | SVG Renderer                                            | Implemented (including arrow markers, grouping, label backgrounds) |
 | Custom Theme DSL                                        | Deferred (parsed but not applied)                                  |
 | Component / Slot / Asset Registry                       | Deferred                                                           |
 | Canvas / HTML Renderer                                  | Deferred                                                           |
-| Export API, incremental rendering                       | Deferred                                                           |
+| Export API                                              | Deferred                                                           |
 
 ## 11. Known limitations
 

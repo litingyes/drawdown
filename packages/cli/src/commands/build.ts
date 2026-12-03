@@ -3,7 +3,7 @@ import { basename, dirname, resolve } from "node:path";
 import { createSourceFile } from "@drawdown/core";
 import { compile } from "@drawdown/compiler";
 import { present } from "@drawdown/pipeline";
-import { buildScene, defaultTheme, renderSvg } from "@drawdown/renderer";
+import { renderSvg } from "@drawdown/renderer";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
 import { type CliIo } from "../io.ts";
@@ -41,7 +41,8 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   }
 
   const registry = createRegistry(builtinVocabularies());
-  const presented = present(result, { registry });
+  const title = result.ast.graph?.name ?? basename(path);
+  const presented = present(result, { registry, title });
 
   if (presented.status !== "rendered") {
     io.err("error: cannot render the document\n");
@@ -49,11 +50,7 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
     return 1;
   }
 
-  const scene = buildScene(presented.layout, defaultTheme, {
-    title: result.ast.graph?.name ?? basename(path),
-  });
-
-  const svg = renderSvg(scene);
+  const svg = renderSvg(presented.scene);
 
   const output = flagValue(args, "-o", "--out");
 

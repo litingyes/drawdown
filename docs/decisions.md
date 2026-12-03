@@ -85,26 +85,27 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## T · Theme and rendering (Phase 6)
 
-| ID    | Decision                                                      | Status   | Implementation               |
-| ----- | ------------------------------------------------------------- | -------- | ---------------------------- |
-| T-001 | Theme role: Semantic Visual Mapping                           | Accepted | Partial (built-in theme)     |
-| T-002 | Token System is independent of CSS                            | Accepted | Partial (TS constants)       |
-| T-003 | Token categories: Primitive / Semantic / Component / Geometry | Accepted | Partial (built-in values)    |
-| T-004 | Style Resolution: deterministic precedence                    | Accepted | Partial (Type + Trait)       |
-| T-005 | Geometry / Paint as two independent style sets                | Accepted | Partial                      |
-| T-006 | Component Mapping: Semantic Type → Component                  | Accepted | Partial (Shape mapping)      |
-| T-007 | Trait Styling: independent, composable rules                  | Accepted | Done                         |
-| T-008 | Shape: separate Shape Registry                                | Accepted | Partial (6 built-in shapes)  |
-| T-009 | Rich Node: Component Recipe + Slots                           | Deferred | Not started                  |
-| T-010 | Visual IR: Renderer-independent Scene Graph                   | Accepted | Done                         |
-| T-011 | Renderer: Backend Plugin                                      | Accepted | Partial (single SVG backend) |
-| T-012 | V1 Renderer: SVG-first                                        | Accepted | Done                         |
-| T-013 | Interactive HTML: HTML Overlay                                | Deferred | Not started                  |
-| T-014 | Canvas: a later extension                                     | Deferred | Not started                  |
-| T-015 | Asset: separate Asset Registry                                | Deferred | Not started                  |
-| T-016 | Accessibility: native Scene Graph support                     | Accepted | Partial (role / aria-label)  |
-| T-017 | Export: separate Export API                                   | Accepted | Partial (build → SVG)        |
-| T-018 | Incremental Rendering: Scene Patch + Stable Scene ID          | Deferred | Not started                  |
+| ID    | Decision                                                                                                                                                                                                                    | Status   | Implementation                                    |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------- |
+| T-001 | Theme role: Semantic Visual Mapping                                                                                                                                                                                         | Accepted | Partial (built-in theme)                          |
+| T-002 | Token System is independent of CSS                                                                                                                                                                                          | Accepted | Partial (TS constants)                            |
+| T-003 | Token categories: Primitive / Semantic / Component / Geometry                                                                                                                                                               | Accepted | Partial (built-in values)                         |
+| T-004 | Style Resolution: deterministic precedence                                                                                                                                                                                  | Accepted | Partial (Type + Trait)                            |
+| T-005 | Geometry / Paint as two independent style sets                                                                                                                                                                              | Accepted | Partial                                           |
+| T-006 | Component Mapping: Semantic Type → Component                                                                                                                                                                                | Accepted | Partial (Shape mapping)                           |
+| T-007 | Trait Styling: independent, composable rules                                                                                                                                                                                | Accepted | Done                                              |
+| T-008 | Shape: separate Shape Registry                                                                                                                                                                                              | Accepted | Partial (6 built-in shapes)                       |
+| T-009 | Rich Node: Component Recipe + Slots                                                                                                                                                                                         | Deferred | Not started                                       |
+| T-010 | Visual IR: Renderer-independent Scene Graph                                                                                                                                                                                 | Accepted | Done                                              |
+| T-011 | Renderer: Backend Plugin                                                                                                                                                                                                    | Accepted | Partial (single SVG backend)                      |
+| T-012 | V1 Renderer: SVG-first                                                                                                                                                                                                      | Accepted | Done                                              |
+| T-013 | Interactive HTML: HTML Overlay                                                                                                                                                                                              | Deferred | Not started                                       |
+| T-014 | Canvas: a later extension                                                                                                                                                                                                   | Deferred | Not started                                       |
+| T-015 | Asset: separate Asset Registry                                                                                                                                                                                              | Deferred | Not started                                       |
+| T-016 | Accessibility: native Scene Graph support                                                                                                                                                                                   | Accepted | Partial (role / aria-label)                       |
+| T-017 | Export: separate Export API                                                                                                                                                                                                 | Accepted | Partial (build → SVG)                             |
+| T-018 | Incremental Rendering: Scene Patch + Stable Scene ID                                                                                                                                                                        | Accepted | Done (`patchScene`, `PipelineSession.scene`)      |
+| T-019 | Scene Patch contract: scene ids derive from semantic ids; a per-object value fingerprint decides reuse; unchanged objects keep identity; the header and z-order are compared separately; the SVG backend stays cold in V1.1 | Accepted | Done (`patchScene`, `PipelineSession.scenePatch`) |
 
 ## E · Extensions and AI protocol (Phase 7, added in this round)
 

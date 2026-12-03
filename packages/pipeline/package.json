@@ -10,6 +10,7 @@
     "@drawdown/compiler": "workspace:*",
     "@drawdown/language": "workspace:*",
     "@drawdown/layout": "workspace:*",
+    "@drawdown/renderer": "workspace:*",
     "@drawdown/schema": "workspace:*",
     "@drawdown/view": "workspace:*"
   }

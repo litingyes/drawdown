@@ -23,6 +23,7 @@ Drawdown 是一套面向人类与 AI 的语义化图形描述语言。这里是�
 | —    | [V1.1 增量解析与增量编译规范](../spec/incremental.md)             | 编辑如何避免全量解析与编译，同时保持等价？                 |
 | —    | [V1.1 语义依赖图规范](../spec/dependency-graph.md)                | 结构编辑如何复用解析，同时保持与全量编译等价？             |
 | —    | [V1.1 增量视图投影与布局规范](../spec/incremental-view-layout.md) | 编辑如何复用 View 条目与布局几何，同时保持与全量渲染等价？ |
+| —    | [V1.1 增量场景渲染规范](../spec/incremental-rendering.md)         | 编辑如何复用 Scene 对象并给出补丁，同时与冷构建等价？      |
 | —    | [V1 IR 规范](../spec/ir.md)                                       | 规范级数据结构、ID 规则与不变量                            |
 | —    | [决策日志](../decisions.md)                                       | 所有已定/暂缓决策及其实现状态                              |
 | —    | [术语表](../glossary.md)                                          | 中英术语对照                                               |

@@ -3,7 +3,7 @@
 - Version: 0.1
 - Status: Accepted (implemented in `packages/view`, `packages/layout` and `packages/pipeline`)
 - Corresponding RFC: [0005 view and layout](../rfc/0005-view-layout.md)
-- Related: [V1.1 incremental parsing and compilation](incremental.md), [V1.1 semantic dependency graph](dependency-graph.md)
+- Related: [V1.1 incremental parsing and compilation](incremental.md), [V1.1 semantic dependency graph](dependency-graph.md), [V1.1 incremental scene rendering](incremental-rendering.md)
 
 ## 1. Purpose
 
@@ -38,12 +38,15 @@ const update = session.update({ start, end, newText: "Orders" });
 
 update.view; // ViewProjection | undefined
 update.layout; // LayoutResult | undefined
+update.scene; // SceneGraph | undefined
+update.scenePatch; // ScenePatch | undefined
 update.stats.mode; // "cached" | "projected" | "relaid" | "full" | "invalid"
 update.stats.layout; // "reused" | "recomputed" | "none"
+update.stats.scene; // "reused" | "patched" | "rebuilt" | "none"
 update.stats.compile.mode; // the compiler session mode
 ```
 
-`setText(text)` delegates to `CompilerSession.setText` and then applies the same presentation update. The session keeps the last `LayoutState`; an invalid or incomplete document has no View and no Layout.
+`setText(text)` delegates to `CompilerSession.setText` and then applies the same presentation update. The session keeps the last `LayoutState` and Scene; an invalid or incomplete document has no View, no Layout and no Scene. Scene reuse and its patch are specified in [incremental-rendering.md](incremental-rendering.md).
 
 A one-shot entry point mirrors the CLI:
 
@@ -191,7 +194,7 @@ V1.1 intentionally stops at geometry reuse:
 - lexing is still whole-document and parse windows are top-level statements (see [incremental.md](incremental.md));
 - the View projection traverses every element and relationship; it reuses objects but not traversal;
 - layout is reused or recomputed, never incrementally repositioned: there is no previous-layout guidance, no movement bound and no `ViewState`;
-- rendering has no incremental path; the Scene Graph and SVG are rebuilt from the new Layout;
+- rendering keeps the Scene Graph incremental, but the SVG backend still serializes the whole Scene; see [incremental-rendering.md](incremental-rendering.md);
 - no View filtering, view-level grouping, cross-file import or JSON Schema validation;
 - the session is synchronous and not safe for concurrent callers.
 
@@ -203,5 +206,6 @@ Stable repositioning is the next layout milestone (M2, L-012). It needs a separa
 - a deterministic value-edit fuzz over quoted labels and property values, comparing every update against the full chain;
 - a deterministic structural fuzz that corrupts the document, asserts equivalence on invalid states, and recovers to the last valid text;
 - reuse assertions: unchanged View items keep object identity; metadata-only changes keep geometry; label and structural changes recompute it;
+- Scene patch assertions: every update equals a cold `buildScene`, and unchanged Scene objects keep their identity;
 - option changes (`nodeGap`, explicit direction) must never be hidden by a stale `LayoutState`;
 - existing formatter, CST, compiler and golden SVG tests remain unchanged.

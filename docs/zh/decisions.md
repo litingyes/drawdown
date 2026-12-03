@@ -85,26 +85,27 @@
 
 ## T · 主题与渲染（第六阶段）
 
-| ID    | 决策                                                    | 状态     | 实现                         |
-| ----- | ------------------------------------------------------- | -------- | ---------------------------- |
-| T-001 | Theme 定位：Semantic Visual Mapping                     | Accepted | Partial（内置主题）          |
-| T-002 | Token System 独立于 CSS                                 | Accepted | Partial（TS 常量）           |
-| T-003 | Token 分类：Primitive / Semantic / Component / Geometry | Accepted | Partial（内置值）            |
-| T-004 | Style Resolution：确定性优先级                          | Accepted | Partial（类型 + Trait）      |
-| T-005 | Geometry / Paint 两套独立样式                           | Accepted | Partial                      |
-| T-006 | Component Mapping：Semantic Type → Component            | Accepted | Partial（形状映射）          |
-| T-007 | Trait Styling：独立规则、可组合                         | Accepted | Done                         |
-| T-008 | Shape：独立 Shape Registry                              | Accepted | Partial（内置 6 形状）       |
-| T-009 | Rich Node：Component Recipe + Slots                     | Deferred | 未实现                       |
-| T-010 | Visual IR：Renderer-independent Scene Graph             | Accepted | Done                         |
-| T-011 | Renderer：Backend Plugin                                | Accepted | Partial（单 SVG 后端）       |
-| T-012 | V1 Renderer：SVG-first                                  | Accepted | Done                         |
-| T-013 | Interactive HTML：HTML Overlay                          | Deferred | 未实现                       |
-| T-014 | Canvas：后续扩展                                        | Deferred | 未实现                       |
-| T-015 | Asset：独立 Asset Registry                              | Deferred | 未实现                       |
-| T-016 | Accessibility：Scene Graph 原生支持                     | Accepted | Partial（role / aria-label） |
-| T-017 | Export：独立 Export API                                 | Accepted | Partial（build → SVG）       |
-| T-018 | Incremental Rendering：Scene Patch + Stable Scene ID    | Deferred | 未实现                       |
+| ID    | 决策                                                                                                                                        | 状态     | 实现                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| T-001 | Theme 定位：Semantic Visual Mapping                                                                                                         | Accepted | Partial（内置主题）                                |
+| T-002 | Token System 独立于 CSS                                                                                                                     | Accepted | Partial（TS 常量）                                 |
+| T-003 | Token 分类：Primitive / Semantic / Component / Geometry                                                                                     | Accepted | Partial（内置值）                                  |
+| T-004 | Style Resolution：确定性优先级                                                                                                              | Accepted | Partial（类型 + Trait）                            |
+| T-005 | Geometry / Paint 两套独立样式                                                                                                               | Accepted | Partial                                            |
+| T-006 | Component Mapping：Semantic Type → Component                                                                                                | Accepted | Partial（形状映射）                                |
+| T-007 | Trait Styling：独立规则、可组合                                                                                                             | Accepted | Done                                               |
+| T-008 | Shape：独立 Shape Registry                                                                                                                  | Accepted | Partial（内置 6 形状）                             |
+| T-009 | Rich Node：Component Recipe + Slots                                                                                                         | Deferred | 未实现                                             |
+| T-010 | Visual IR：Renderer-independent Scene Graph                                                                                                 | Accepted | Done                                               |
+| T-011 | Renderer：Backend Plugin                                                                                                                    | Accepted | Partial（单 SVG 后端）                             |
+| T-012 | V1 Renderer：SVG-first                                                                                                                      | Accepted | Done                                               |
+| T-013 | Interactive HTML：HTML Overlay                                                                                                              | Deferred | 未实现                                             |
+| T-014 | Canvas：后续扩展                                                                                                                            | Deferred | 未实现                                             |
+| T-015 | Asset：独立 Asset Registry                                                                                                                  | Deferred | 未实现                                             |
+| T-016 | Accessibility：Scene Graph 原生支持                                                                                                         | Accepted | Partial（role / aria-label）                       |
+| T-017 | Export：独立 Export API                                                                                                                     | Accepted | Partial（build → SVG）                             |
+| T-018 | Incremental Rendering：Scene Patch + Stable Scene ID                                                                                        | Accepted | Done（`patchScene`、`PipelineSession.scene`）      |
+| T-019 | Scene Patch 契约：scene id 由语义 id 派生；逐对象值指纹决定复用；未变化对象保持身份；header 与 z-order 单独比较；V1.1 的 SVG 后端保持冷渲染 | Accepted | Done（`patchScene`、`PipelineSession.scenePatch`） |
 
 ## E · 扩展与 AI 协议（第七阶段，本次新增）
 

@@ -118,6 +118,29 @@ void test("build writes an SVG file", () => {
   }
 });
 
+void test("build falls back to the file name for an unnamed graph", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-"));
+
+  try {
+    const output = join(directory, "simple.svg");
+
+    const result = run([
+      "build",
+      example("benchmark/01-simple.draw"),
+      "--out",
+      output,
+    ]);
+
+    assert.equal(result.code, 0);
+
+    const svg = readFileSync(output, "utf8");
+
+    assert.match(svg, /<title>01-simple\.draw<\/title>/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 void test("fmt --check accepts canonical files and rejects raw ones", () => {
   const directory = mkdtempSync(join(tmpdir(), "drawdown-"));
 

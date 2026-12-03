@@ -2,7 +2,7 @@
 
 - 状态：Accepted（V1 实现内置主题 + SVG）
 - 阶段：设计对话第六阶段
-- 对应决策：T-001 … T-018
+- 对应决策：T-001 … T-019
 - 实现：`packages/renderer/src/*`
 
 ## 1. Theme 是语义视觉映射
@@ -109,7 +109,7 @@ interface SceneObject {
 
 - Scene ID 与 Semantic ID 分开：`node:api` 是 scene object，`api` 是 semantic id。
 - Scene 不包含业务语义，只包含绘制所需信息。
-- 增量渲染通过 Scene Patch + 稳定 Scene ID 实现（Deferred）。
+- 增量渲染通过 Scene Patch + 稳定 Scene ID 实现：Scene 确定性构建，未变化的对象保持上一版身份，补丁报告新增、更新、删除的 id 与最终 z-order。SVG 后端仍整体序列化 Scene。见[增量场景渲染规范](../spec/incremental-rendering.md)。
 
 ## 7. Renderer 后端
 
@@ -141,17 +141,18 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 
 ## 10. V1 实现状态
 
-| 项目                                                 | 状态                                    |
-| ---------------------------------------------------- | --------------------------------------- |
-| 内置 `default` 主题                                  | 已实现                                  |
-| 类型 → 形状/颜色映射                                 | 已实现                                  |
-| Trait 强调（critical/deprecated/externally-visible） | 已实现（改描边/虚线）                   |
-| Scene Graph + semanticId + a11y                      | 已实现                                  |
-| SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景） |
-| 自定义 Theme DSL                                     | Deferred（解析但不应用）                |
-| Component / Slot / Asset Registry                    | Deferred                                |
-| Canvas / HTML Renderer                               | Deferred                                |
-| 导出 API、增量渲染                                   | Deferred                                |
+| 项目                                                 | 状态                                            |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| 内置 `default` 主题                                  | 已实现                                          |
+| 类型 → 形状/颜色映射                                 | 已实现                                          |
+| Trait 强调（critical/deprecated/externally-visible） | 已实现（改描边/虚线）                           |
+| Scene Graph + semanticId + a11y                      | 已实现                                          |
+| 增量 Scene Patch + 稳定 Scene ID                     | 已实现（`patchScene`、`PipelineSession.scene`） |
+| SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景）         |
+| 自定义 Theme DSL                                     | Deferred（解析但不应用）                        |
+| Component / Slot / Asset Registry                    | Deferred                                        |
+| Canvas / HTML Renderer                               | Deferred                                        |
+| 导出 API                                             | Deferred                                        |
 
 ## 11. 已知限制
 

@@ -3,6 +3,7 @@ import {
   type CompileSessionStats,
 } from "@drawdown/compiler";
 import { type LayoutResult } from "@drawdown/layout";
+import { type SceneGraph, type ScenePatch } from "@drawdown/renderer";
 import { type ViewProjection } from "@drawdown/view";
 
 export type PipelineMode =
@@ -17,6 +18,7 @@ export type LayoutReuse = "reused" | "recomputed" | "none";
 export interface PipelineResult extends CompileResult {
   readonly view?: ViewProjection;
   readonly layout?: LayoutResult;
+  readonly scene?: SceneGraph;
 }
 
 export interface PipelineStats {
@@ -26,8 +28,13 @@ export interface PipelineStats {
   readonly rebuiltViewItems: number;
   readonly removedViewItems: number;
   readonly layout: LayoutReuse;
+  readonly scene: "reused" | "patched" | "rebuilt" | "none";
+  readonly reusedSceneObjects: number;
+  readonly rebuiltSceneObjects: number;
+  readonly removedSceneObjects: number;
 }
 
 export interface PipelineUpdate extends PipelineResult {
   readonly stats: PipelineStats;
+  readonly scenePatch?: ScenePatch;
 }
