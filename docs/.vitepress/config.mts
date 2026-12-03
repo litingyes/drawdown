@@ -152,6 +152,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 property schema specification",
         zh: "V1.1 属性 Schema 规范",
       },
+      {
+        link: "/spec/view-selection",
+        en: "V1.2 view selection and grouping specification",
+        zh: "V1.2 视图选择与视图级分组规范",
+      },
     ],
   },
   {

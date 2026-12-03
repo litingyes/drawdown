@@ -107,3 +107,33 @@ void test("invalid syntax still formats what parsed", () => {
 
   assert.match(formatted, /a: service "A"/);
 });
+
+void test("formatter keeps view selectors and groups canonical", () => {
+  const source = [
+    'graph "G" {',
+    '  view "Layers" {',
+    "    direction: right",
+    "    include: [{ type: service }, { trait: critical }]",
+    '    groups: [{ name: "Core", members: [api] }]',
+    "  }",
+    '  api: service "API"',
+    "}",
+    "",
+  ].join("\n");
+
+  const formatted = formatText(source);
+
+  assert.match(
+    formatted,
+    /include: \[\{ type: "service" \}, \{ trait: "critical" \}\]/,
+  );
+
+  assert.match(formatted, /groups: \[\{ name: "Core", members: \["api"\] \}\]/);
+
+  assert.equal(formatText(formatted), formatted);
+
+  assert.deepEqual(
+    parse(createSourceFile(formatted, "formatted.draw")).diagnostics,
+    [],
+  );
+});

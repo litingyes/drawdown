@@ -83,6 +83,7 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
 - `import "..."` 会被解析并报 `W_IMPORT_UNSUPPORTED`；导入不会被解析。
 - `theme "..." { ... }` 会被解析并报 `W_THEME_NOT_APPLIED`；主题对象不会被使用。
 - 未知的 `view` 选项是 `W_UNSUPPORTED_VIEW_OPTION`。
+- 非法的视图选择器或分组是 `W_VIEW_INVALID`；Draft 保留合法部分，Strict 将警告升级为错误。
 
 警告不会让文档失效。它们是兼容性表面的一部分：后续版本可以实现行为，而不破坏语法。
 

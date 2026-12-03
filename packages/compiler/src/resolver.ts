@@ -11,7 +11,6 @@ import {
   type DraftElement,
   type Id,
   type SourceSpan,
-  type Value,
 } from "@drawdown/core";
 import {
   type EdgeDeclaration,
@@ -34,6 +33,7 @@ import {
   resolvedReference,
   unresolvedReference,
 } from "./draft.ts";
+import { collectViews, type ViewSpec } from "./views.ts";
 import { operatorType, resolveEdges } from "./edges.ts";
 import {
   type RecordedSite,
@@ -48,11 +48,7 @@ import {
 } from "./source-map.ts";
 import { qualify, Scope, type EdgeSite, type SymbolEntry } from "./symbols.ts";
 
-export interface ViewSpec {
-  readonly id: string;
-  readonly name: string;
-  readonly options: Readonly<Record<string, Value>>;
-}
+export type { ViewSpec } from "./views.ts";
 
 export interface ResolveOptions {
   readonly strict: boolean;
@@ -78,9 +74,6 @@ export interface ResolveResult {
   readonly graph?: ResolutionGraph;
 }
 
-const DIRECTIONS = new Set(["right", "left", "up", "down"]);
-const VIEW_OPTIONS = new Set(["direction"]);
-
 export function resolveGraph(
   graph: GraphDeclaration,
   options: ResolveOptions,
@@ -98,6 +91,10 @@ class Resolver {
   private readonly entries: SymbolEntry[] = [];
   private readonly sourceMap = createSourceMapBuilder();
   private readonly edges: EdgeSite[] = [];
+  private readonly pendingViews: {
+    readonly statement: ViewDeclaration;
+    readonly scope: Scope;
+  }[] = [];
   private readonly views: ViewSpec[] = [];
   private readonly themes: string[] = [];
   private readonly imports: string[] = [];
@@ -135,6 +132,16 @@ class Resolver {
     });
 
     this.sites = resolved.sites;
+
+    this.views.push(
+      ...collectViews(this.pendingViews, {
+        strict: this.options.strict,
+        registry: this.options.registry,
+        entries: this.entries,
+        report: (severity, code, message, span, related) =>
+          this.report(severity, code, message, span, related),
+      }),
+    );
 
     const elements = this.buildElements();
 
@@ -194,7 +201,7 @@ class Resolver {
 
           break;
         case "view":
-          this.collectView(statement);
+          this.pendingViews.push({ statement, scope });
 
           break;
         case "theme":
@@ -566,45 +573,6 @@ class Resolver {
 
   private sortedEntries() {
     return this.entries.toSorted((first, second) => first.order - second.order);
-  }
-
-  private collectView(statement: ViewDeclaration) {
-    const options: Record<string, Value> = {};
-
-    for (const entry of statement.properties.entries) {
-      options[entry.key] = entry.value;
-    }
-
-    for (const key of Object.keys(options)) {
-      if (!VIEW_OPTIONS.has(key)) {
-        this.report(
-          "warning",
-          DIAGNOSTIC_CODES.unsupportedViewOption,
-          `view option \`${key}\` is not supported in V1 and will be ignored`,
-          statement.span,
-        );
-      }
-    }
-
-    const direction = options["direction"];
-
-    if (
-      direction !== undefined &&
-      (typeof direction !== "string" || !DIRECTIONS.has(direction))
-    ) {
-      this.report(
-        "warning",
-        DIAGNOSTIC_CODES.unsupportedViewOption,
-        "view direction must be one of: right, left, up, down",
-        statement.span,
-      );
-    }
-
-    this.views.push({
-      id: `view-${this.views.length + 1}`,
-      name: statement.name,
-      options,
-    });
   }
 
   private typeOf(raw: string | undefined, span: SourceSpan) {

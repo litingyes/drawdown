@@ -58,6 +58,7 @@ export interface Labels {
     readonly draftMode: string;
     readonly strictMode: string;
     readonly preset: string;
+    readonly view: string;
   };
   readonly playground: {
     readonly title: string;
@@ -208,6 +209,7 @@ const EN: Labels = {
     strictMode: "Strict",
     theme: "Theme",
     up: "Up",
+    view: "View",
   },
   panel: {
     diagram: "Diagram",
@@ -340,6 +342,7 @@ const ZH: Labels = {
     strictMode: "Strict",
     theme: "主题",
     up: "向上",
+    view: "视图",
   },
   panel: {
     diagram: "图",

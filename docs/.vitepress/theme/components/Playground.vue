@@ -34,6 +34,8 @@ const { lang } = useData();
 const labels = computed(() => labelsFor(lang.value));
 const text = ref(defaultSource);
 const presetId = ref(PLAYGROUND_DEFAULT_ID);
+const viewName = ref("auto");
+const viewNames = ref<readonly string[]>([]);
 const direction = ref<"auto" | Direction>("auto");
 const theme = ref<ThemeKey>("default");
 const strict = ref(false);
@@ -68,16 +70,19 @@ onMounted(async () => {
   try {
     engine = await import("../../lib/drawdown.ts");
 
-    const requested = new URLSearchParams(window.location.search).get(
-      "example",
-    );
-
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("example");
+    const requestedView = params.get("view");
     const spec = requested === null ? undefined : EXAMPLES_BY_ID.get(requested);
 
     if (spec !== undefined) {
       presetId.value = spec.id;
 
       text.value = spec.source;
+
+      viewName.value = requestedView ?? "auto";
+    } else if (requestedView !== null) {
+      viewName.value = requestedView;
     }
 
     createSession(false);
@@ -99,6 +104,7 @@ function createSession(markRebuilt: boolean) {
 
   session = engine.createSession(text.value, {
     ...(direction.value === "auto" ? {} : { direction: direction.value }),
+    ...(viewName.value === "auto" ? {} : { view: viewName.value }),
     strict: strict.value,
     theme: theme.value,
   });
@@ -108,6 +114,22 @@ function createSession(markRebuilt: boolean) {
 
 function applyResult(result: PipelineResult | PipelineUpdate, isNew: boolean) {
   status.value = result.state.status;
+
+  viewNames.value = result.views.map((entry) => entry.name);
+
+  if (
+    result.state.status === "valid" &&
+    viewName.value !== "auto" &&
+    !viewNames.value.includes(viewName.value)
+  ) {
+    viewName.value = "auto";
+
+    createSession(true);
+
+    updateUrl(presetId.value);
+
+    return;
+  }
 
   diagnostics.value =
     engine === undefined
@@ -225,9 +247,13 @@ function onReset() {
 
   text.value = spec.source;
 
+  viewName.value = spec.view ?? "auto";
+
   error.value = "";
 
   createSession(true);
+
+  updateUrl(presetId.value);
 }
 
 function onPresetChange(event: Event) {
@@ -240,11 +266,21 @@ function onPresetChange(event: Event) {
 
   text.value = spec.source;
 
+  viewName.value = spec.view ?? "auto";
+
   error.value = "";
 
   createSession(true);
 
   updateUrl(id);
+}
+
+function onViewChange(event: Event) {
+  viewName.value = (event.target as HTMLSelectElement).value;
+
+  createSession(true);
+
+  updateUrl(presetId.value);
 }
 
 function onDirectionChange(event: Event) {
@@ -273,6 +309,9 @@ function updateUrl(id: string) {
   const url = new URL(window.location.href);
 
   url.searchParams.set("example", id);
+
+  if (viewName.value === "auto") url.searchParams.delete("view");
+  else url.searchParams.set("view", viewName.value);
 
   window.history.replaceState({}, "", url);
 }
@@ -317,6 +356,16 @@ function downloadSvg() {
                 {{ pickText(example.title, lang) }}
               </option>
             </optgroup>
+          </select>
+        </label>
+
+        <label class="dd-field">
+          <span>{{ labels.options.view }}</span>
+          <select :value="viewName" @change="onViewChange">
+            <option value="auto">{{ labels.options.auto }}</option>
+            <option v-for="name in viewNames" :key="name" :value="name">
+              {{ name }}
+            </option>
           </select>
         </label>
 

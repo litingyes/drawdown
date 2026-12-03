@@ -118,6 +118,8 @@ Some declarations are accepted by the grammar but have no effect in V1:
 - `theme "..." { ... }` is parsed and reported as `W_THEME_NOT_APPLIED`; the
   theme object is not used.
 - Unknown `view` options are `W_UNSUPPORTED_VIEW_OPTION`.
+- Malformed view selectors or groups are `W_VIEW_INVALID`; Draft keeps the
+  valid parts and Strict escalates the warning to an error.
 
 Warnings do not make a document invalid. They are part of the compatibility
 surface: a later version can implement the behaviour without breaking the

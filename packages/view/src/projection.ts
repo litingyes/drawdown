@@ -1,16 +1,22 @@
 import {
   DEFAULT_MODEL_ID,
+  type Element,
+  type GraphModel,
   type Id,
   type SemanticDocument,
-  type TypeRef,
 } from "@drawdown/core";
 import {
   type ProjectedEdge,
   type ProjectedGroup,
   type ProjectedNode,
-  type ProjectOptions,
   type ViewProjection,
 } from "./model.ts";
+import { type ProjectOptions } from "./options.ts";
+import {
+  excludedRelationshipIds,
+  selectElementIds,
+  subtreeIds,
+} from "./select.ts";
 
 export interface ProjectionUpdate {
   readonly view: ViewProjection;
@@ -19,11 +25,18 @@ export interface ProjectionUpdate {
   readonly removed: number;
 }
 
+interface ProjectionPlan {
+  readonly nodes: readonly ProjectedNode[];
+  readonly groups: readonly ProjectedGroup[];
+  readonly edges: readonly ProjectedEdge[];
+}
+
 /**
  * Project the semantic model into the elements a view shows.
  *
- * V1 shows the whole model: no filtering, no view-level grouping. Containment
- * is projected as groups; everything else is a node or an edge.
+ * A view may select a subset with `include` / `exclude` and organize the result
+ * with view-level `groups`. Without selectors V1 still shows the whole model;
+ * without `groups` containment stays the default organization.
  */
 export function project(document: SemanticDocument, options: ProjectOptions) {
   return reproject(document, options).view;
@@ -50,27 +63,7 @@ export function reproject(
     } satisfies ProjectionUpdate;
   }
 
-  const elements = Object.values(model.elements);
-  const containerIds = new Set<Id>();
-
-  for (const element of elements) {
-    if (options.registry.capabilitiesOf(element.type).has("container")) {
-      containerIds.add(element.id);
-    }
-  }
-
-  const membersByGroup = new Map<Id, Id[]>();
-
-  for (const element of elements) {
-    const parentId = element.parent?.elementId;
-
-    if (parentId === undefined || !containerIds.has(parentId)) continue;
-
-    const members = membersByGroup.get(parentId);
-
-    if (members) members.push(element.id);
-    else membersByGroup.set(parentId, [element.id]);
-  }
+  const plan = buildPlan(model, options);
 
   const previousNodes = new Map(
     (previous?.nodes ?? []).map((node) => [node.id, node] as const),
@@ -86,126 +79,70 @@ export function reproject(
 
   const nodes: ProjectedNode[] = [];
   const groups: ProjectedGroup[] = [];
+  const edges: ProjectedEdge[] = [];
   let reused = 0;
   let rebuilt = 0;
-  let matchedNodes = 0;
-  let matchedGroups = 0;
+  let matched = 0;
 
-  elements.forEach((element, order) => {
-    const label = element.name ?? element.id;
-    const parentId = element.parent?.elementId;
-
-    if (containerIds.has(element.id)) {
-      const group: ProjectedGroup = {
-        id: element.id,
-        label,
-        memberIds: membersByGroup.get(element.id) ?? [],
-        ...(parentId === undefined ? {} : { parentId }),
-        order,
-      };
-
-      const cached = previousGroups.get(element.id);
-
-      if (cached !== undefined) {
-        matchedGroups += 1;
-
-        if (sameGroup(cached, group)) {
-          groups.push(cached);
-
-          reused += 1;
-
-          return;
-        }
-      }
-
-      groups.push(group);
-
-      rebuilt += 1;
-
-      return;
-    }
-
-    const shape = options.registry.shapeOf(element.type);
-
-    const node: ProjectedNode = {
-      id: element.id,
-      type: element.type,
-      label,
-      traits: element.traits,
-      ...(shape === undefined ? {} : { shape }),
-      ...(parentId === undefined ? {} : { parentId }),
-      order,
-    };
-
-    const cached = previousNodes.get(element.id);
+  for (const node of plan.nodes) {
+    const cached = previousNodes.get(node.id);
 
     if (cached !== undefined) {
-      matchedNodes += 1;
+      matched += 1;
 
       if (sameNode(cached, node)) {
         nodes.push(cached);
 
         reused += 1;
 
-        return;
+        continue;
       }
     }
 
     nodes.push(node);
 
     rebuilt += 1;
-  });
+  }
 
-  const nodeIds = new Set(nodes.map((node) => node.id));
-  const edges: ProjectedEdge[] = [];
-  let matchedEdges = 0;
-
-  Object.values(model.relationships).forEach((relationship, order) => {
-    const ends = relationship.ends;
-
-    if (ends.length !== 2) return;
-
-    const first = ends[0]!;
-    const second = ends[1]!;
-    const source = first.ref.elementId;
-    const target = second.ref.elementId;
-
-    if (!nodeIds.has(source) || !nodeIds.has(target)) return;
-
-    const undirected = relationship.type === "graph:undirected-edge";
-    const bidirectional = relationship.type === "graph:bidirectional-edge";
-
-    const edge: ProjectedEdge = {
-      id: relationship.id,
-      type: relationship.type,
-      ...(relationship.name === undefined ? {} : { label: relationship.name }),
-      source,
-      target,
-      directed: !undirected,
-      bidirectional,
-      order,
-    };
-
-    const cached = previousEdges.get(relationship.id);
+  for (const group of plan.groups) {
+    const cached = previousGroups.get(group.id);
 
     if (cached !== undefined) {
-      matchedEdges += 1;
+      matched += 1;
+
+      if (sameGroup(cached, group)) {
+        groups.push(cached);
+
+        reused += 1;
+
+        continue;
+      }
+    }
+
+    groups.push(group);
+
+    rebuilt += 1;
+  }
+
+  for (const edge of plan.edges) {
+    const cached = previousEdges.get(edge.id);
+
+    if (cached !== undefined) {
+      matched += 1;
 
       if (sameEdge(cached, edge)) {
         edges.push(cached);
 
         reused += 1;
 
-        return;
+        continue;
       }
     }
 
     edges.push(edge);
 
     rebuilt += 1;
-  });
-
-  const matched = matchedNodes + matchedGroups + matchedEdges;
+  }
 
   return {
     view: {
@@ -220,6 +157,236 @@ export function reproject(
     rebuilt,
     removed: countItems(previous) - matched,
   } satisfies ProjectionUpdate;
+}
+
+function buildPlan(model: GraphModel, options: ProjectOptions) {
+  const elements = Object.values(model.elements);
+  const relationships = Object.values(model.relationships);
+
+  const elementById = new Map(
+    elements.map((element) => [element.id, element] as const),
+  );
+
+  const orderById = new Map(
+    elements.map((element, index) => [element.id, index] as const),
+  );
+
+  const parentById = new Map<Id, Id>();
+  const childrenById = new Map<Id, Id[]>();
+  const containerIds = new Set<Id>();
+
+  for (const element of elements) {
+    if (options.registry.capabilitiesOf(element.type).has("container")) {
+      containerIds.add(element.id);
+    }
+
+    const parentId = element.parent?.elementId;
+
+    if (parentId === undefined || parentId === element.id) continue;
+
+    parentById.set(element.id, parentId);
+
+    const children = childrenById.get(parentId);
+
+    if (children) children.push(element.id);
+    else childrenById.set(parentId, [element.id]);
+  }
+
+  const selected = selectElementIds(
+    elements,
+    parentById,
+    childrenById,
+    options,
+  );
+
+  const visibleNodeIds = new Set<Id>();
+
+  for (const element of elements) {
+    if (selected.has(element.id) && !containerIds.has(element.id)) {
+      visibleNodeIds.add(element.id);
+    }
+  }
+
+  const groups =
+    options.groups === undefined
+      ? containmentGroups(
+          elements,
+          selected,
+          containerIds,
+          parentById,
+          childrenById,
+          orderById,
+        )
+      : viewGroups(
+          elements,
+          elementById,
+          visibleNodeIds,
+          childrenById,
+          orderById,
+          options,
+        );
+
+  const groupOf = new Map<Id, Id>();
+
+  for (const group of groups) {
+    for (const memberId of group.memberIds) groupOf.set(memberId, group.id);
+  }
+
+  const nodes: ProjectedNode[] = [];
+
+  elements.forEach((element, order) => {
+    if (!visibleNodeIds.has(element.id)) return;
+
+    const shape = options.registry.shapeOf(element.type);
+    const parent = parentById.get(element.id);
+
+    const parentId =
+      options.groups === undefined
+        ? parent !== undefined && selected.has(parent)
+          ? parent
+          : undefined
+        : groupOf.get(element.id);
+
+    nodes.push({
+      id: element.id,
+      type: element.type,
+      label: element.name ?? element.id,
+      traits: element.traits,
+      ...(shape === undefined ? {} : { shape }),
+      ...(parentId === undefined ? {} : { parentId }),
+      order,
+    });
+  });
+
+  const excluded = excludedRelationshipIds(
+    relationships,
+    options.exclude ?? [],
+  );
+
+  const edges: ProjectedEdge[] = [];
+
+  relationships.forEach((relationship, order) => {
+    if (excluded.has(relationship.id)) return;
+
+    if (relationship.ends.length !== 2) return;
+
+    const first = relationship.ends[0];
+    const second = relationship.ends[1];
+
+    if (first === undefined || second === undefined) return;
+
+    const source = first.ref.elementId;
+    const target = second.ref.elementId;
+
+    if (!visibleNodeIds.has(source) || !visibleNodeIds.has(target)) return;
+
+    const undirected = relationship.type === "graph:undirected-edge";
+    const bidirectional = relationship.type === "graph:bidirectional-edge";
+
+    edges.push({
+      id: relationship.id,
+      type: relationship.type,
+      ...(relationship.name === undefined ? {} : { label: relationship.name }),
+      source,
+      target,
+      directed: !undirected,
+      bidirectional,
+      order,
+    });
+  });
+
+  return {
+    nodes,
+    groups,
+    edges,
+  } satisfies ProjectionPlan;
+}
+
+function containmentGroups(
+  elements: readonly Element[],
+  selected: ReadonlySet<Id>,
+  containerIds: ReadonlySet<Id>,
+  parentById: ReadonlyMap<Id, Id>,
+  childrenById: ReadonlyMap<Id, Id[]>,
+  orderById: ReadonlyMap<Id, number>,
+) {
+  const groups: ProjectedGroup[] = [];
+
+  for (const element of elements) {
+    if (!containerIds.has(element.id) || !selected.has(element.id)) continue;
+
+    const parentId = parentById.get(element.id);
+    const memberIds: Id[] = [];
+
+    for (const childId of childrenById.get(element.id) ?? []) {
+      if (selected.has(childId)) memberIds.push(childId);
+    }
+
+    groups.push({
+      id: element.id,
+      label: element.name ?? element.id,
+      memberIds,
+      ...(parentId === undefined || !selected.has(parentId)
+        ? {}
+        : { parentId }),
+      order: orderById.get(element.id) ?? 0,
+    });
+  }
+
+  return groups;
+}
+
+function viewGroups(
+  elements: readonly Element[],
+  elementById: ReadonlyMap<Id, Element>,
+  visibleNodeIds: ReadonlySet<Id>,
+  childrenById: ReadonlyMap<Id, Id[]>,
+  orderById: ReadonlyMap<Id, number>,
+  options: ProjectOptions,
+) {
+  const groups: ProjectedGroup[] = [];
+  const names = new Set<string>();
+  const claimed = new Set<Id>();
+  const viewName = options.name ?? "View";
+
+  for (const [index, group] of (options.groups ?? []).entries()) {
+    if (names.has(group.name)) continue;
+
+    names.add(group.name);
+
+    const members = new Set<Id>();
+
+    for (const memberId of group.members) {
+      if (!elementById.has(memberId)) continue;
+
+      for (const id of subtreeIds(memberId, childrenById)) {
+        if (!visibleNodeIds.has(id) || claimed.has(id)) continue;
+
+        members.add(id);
+      }
+    }
+
+    if (members.size === 0) continue;
+
+    const memberIds = elements
+      .filter((element) => members.has(element.id))
+      .map((element) => element.id);
+
+    for (const memberId of memberIds) claimed.add(memberId);
+
+    groups.push({
+      id: viewGroupId(viewName, group.name),
+      label: group.name,
+      memberIds,
+      order: index,
+    });
+  }
+
+  return groups;
+}
+
+function viewGroupId(viewName: string, groupName: string) {
+  return `~vg:${encodeURIComponent(viewName)}:${encodeURIComponent(groupName)}`;
 }
 
 function emptyView(options: ProjectOptions) {
@@ -274,7 +441,7 @@ function sameEdge(first: ProjectedEdge, second: ProjectedEdge) {
   );
 }
 
-function sameStrings(first: readonly TypeRef[], second: readonly TypeRef[]) {
+function sameStrings(first: readonly string[], second: readonly string[]) {
   if (first.length !== second.length) return false;
 
   return first.every((value, index) => value === second[index]);

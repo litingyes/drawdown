@@ -102,12 +102,14 @@ void test("rendering is deterministic for every example", () => {
       direction: spec.direction,
       strict: spec.strict,
       theme: spec.theme,
+      ...(spec.view === undefined ? {} : { view: spec.view }),
     });
 
     const second = renderSource(spec.source, {
       direction: spec.direction,
       strict: spec.strict,
       theme: spec.theme,
+      ...(spec.view === undefined ? {} : { view: spec.view }),
     });
 
     assert.equal(first.svg, second.svg, `${spec.id} is not deterministic`);
@@ -189,4 +191,42 @@ void test("example pages map to known ids", () => {
   const pages = new Set<ExamplePage>(EXAMPLE_PAGES.map((page) => page.id));
 
   for (const example of EXAMPLES) assert.ok(pages.has(example.page));
+});
+
+void test("a selected view filters the rendered example", () => {
+  const selected = data.examples["view-select"];
+
+  assert.ok(selected);
+
+  assert.equal(selected.view, "Clients and services");
+
+  assert.match(selected.svg ?? "", /data-semantic-id="api"/);
+
+  assert.doesNotMatch(selected.svg ?? "", /data-semantic-id="events"/);
+
+  assert.doesNotMatch(selected.svg ?? "", /data-semantic-id="legacy"/);
+
+  const all = renderSource(selected.source);
+
+  assert.equal(all.status, "valid");
+
+  assert.match(all.svg ?? "", /data-semantic-id="events"/);
+});
+
+void test("view-level groups reach the rendered example", () => {
+  const grouped = data.examples["view-layer-groups"];
+
+  assert.ok(grouped);
+
+  assert.equal(grouped.view, "Layers");
+
+  assert.match(grouped.svg ?? "", /Clients/);
+
+  assert.match(grouped.svg ?? "", /Services/);
+
+  assert.match(grouped.svg ?? "", /Storage/);
+
+  assert.match(grouped.svg ?? "", /~vg:Layers:Clients/);
+
+  assert.doesNotMatch(grouped.svg ?? "", /data-semantic-id="group:/);
 });

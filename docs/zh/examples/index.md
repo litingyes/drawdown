@@ -37,11 +37,11 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 
 ## 还没有的东西
 
-示例只展示已经实现的行为。View filtering、view-level grouping、Compound Layout、自定义 Theme DSL、Canvas/HTML 后端、跨文件导入和领域模型仍在[路线图](/zh/roadmap)上。这里不会用截图假装它们已经存在。
+示例只展示已经实现的行为。Compound Layout、自定义 Theme DSL、Canvas/HTML 后端、跨文件导入和领域模型仍在[路线图](/zh/roadmap)上。这里不会用截图假装它们已经存在。
 
 ## 自己试
 
-[Playground](/zh/playground) 在浏览器里运行编译器：改源码、切换方向或主题、切换 Draft/Strict，并检查 IR、Layout、Scene 与增量会话状态。
+[Playground](/zh/playground) 在浏览器里运行编译器：改源码、切换视图、方向或主题，切换 Draft/Strict，并检查 IR、Layout、Scene 与增量会话状态。
 
 ```bash
 pnpm exec drawdown build examples/order-system.draw --out examples/out/order-system.svg

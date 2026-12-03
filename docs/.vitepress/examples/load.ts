@@ -33,6 +33,7 @@ function loadExample(spec: ExampleSpec) {
     direction: spec.direction,
     strict: spec.strict,
     theme: spec.theme,
+    ...(spec.view === undefined ? {} : { view: spec.view }),
     include: spec.inspect
       ? { document: true, draft: true, locations: true }
       : undefined,
@@ -47,6 +48,7 @@ function loadExample(spec: ExampleSpec) {
     source: spec.source,
     summary: spec.summary,
     title: spec.title,
+    ...(spec.view === undefined ? {} : { view: spec.view }),
     ...variantOf(base),
     ...(base.document === undefined ? {} : { document: base.document }),
     ...(base.draft === undefined ? {} : { draft: base.draft }),

@@ -1,5 +1,4 @@
 import { type Id, type TypeRef } from "@drawdown/core";
-import { type CapabilityRegistry } from "@drawdown/schema";
 import { type Direction } from "./direction.ts";
 
 export interface ProjectedNode {
@@ -38,11 +37,4 @@ export interface ViewProjection {
   readonly nodes: readonly ProjectedNode[];
   readonly edges: readonly ProjectedEdge[];
   readonly groups: readonly ProjectedGroup[];
-}
-
-export interface ProjectOptions {
-  readonly registry: CapabilityRegistry;
-  readonly id?: string;
-  readonly name?: string;
-  readonly direction?: Direction;
 }

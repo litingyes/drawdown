@@ -371,3 +371,104 @@ void test("apply projects moves and annotations", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+void test("build renders a named view", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-view-"));
+
+  try {
+    const input = join(directory, "views.draw");
+    const output = join(directory, "views.svg");
+
+    writeFileSync(
+      input,
+      [
+        'graph "CLI" {',
+        '  view "Services" {',
+        "    include: [{ type: service }]",
+        "  }",
+        '  view "All" {',
+        "    direction: right",
+        "  }",
+        '  a: service "A"',
+        '  b: database "B"',
+        "  a -> b",
+        "}",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const selected = run([
+      "build",
+      input,
+      "--view",
+      "Services",
+      "--out",
+      output,
+    ]);
+
+    assert.equal(selected.code, 0);
+
+    const svg = readFileSync(output, "utf8");
+
+    assert.match(svg, /data-semantic-id="a"/);
+
+    assert.doesNotMatch(svg, /data-semantic-id="b"/);
+
+    const all = run(["build", input, "--view", "All", "--out", output]);
+
+    assert.equal(all.code, 0);
+
+    const allSvg = readFileSync(output, "utf8");
+
+    assert.match(allSvg, /data-semantic-id="b"/);
+
+    const missing = run(["build", input, "--view", "Missing", "--out", output]);
+
+    assert.equal(missing.code, 1);
+
+    assert.match(missing.err, /view `Missing` is not declared/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+void test("check reports invalid view selectors by mode", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-view-check-"));
+
+  try {
+    const input = join(directory, "views.draw");
+
+    writeFileSync(
+      input,
+      [
+        'graph "CLI" {',
+        '  view "Broken" {',
+        "    include: [{ type: 1 }]",
+        "  }",
+        '  a: service "A"',
+        "}",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const draft = run(["check", input]);
+
+    assert.equal(draft.code, 0);
+
+    assert.match(draft.out, /valid/);
+
+    assert.match(draft.err, /W_VIEW_INVALID/);
+
+    const strict = run(["check", input, "--strict"]);
+
+    assert.equal(strict.code, 1);
+
+    assert.match(strict.out, /invalid/);
+
+    assert.match(strict.err, /W_VIEW_INVALID/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

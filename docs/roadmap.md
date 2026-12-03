@@ -33,7 +33,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 - [x] View-level dirty projection and incremental layout (geometry-keyed reuse; stable repositioning stays in M2)
 - [x] JSON Schema property validation (2020-12 subset; type/trait composition)
 - [ ] Cross-file import and multiple models
-- [ ] View filtering and view-level grouping
+- [x] View filtering and view-level grouping (named views, selectors, flat view groups)
 - [ ] `extend` / `augment` mechanism for repeated declarations
 - [ ] Stable ID mapping (across sessions)
 
@@ -83,6 +83,8 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 | No stale presentation    | An invalid document returns no View or Layout                       |
 | Scene patch ≡ cold scene | Every update's Scene equals a cold `buildScene` of the final Layout |
 | Scene object identity    | Unchanged Scene objects are returned by identity                    |
+| View selection ≡ cold    | A selected view equals a cold projection with the same selectors    |
+| View groups stay visual  | View-level groups never enter the IR or change semantic containment |
 | Formatter idempotence    | `format(format(x)) === format(x)`                                   |
 | CST round-trip           | `printCst(parse(x).cst) === x` for every input                      |
 | Render determinism       | Byte-identical for the same input                                   |

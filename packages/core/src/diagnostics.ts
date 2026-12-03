@@ -19,6 +19,7 @@ export const DIAGNOSTIC_CODES = {
   chainLabel: "E_CHAIN_LABEL",
   invalidOperation: "E_INVALID_OPERATION",
   invalidRelationship: "E_INVALID_RELATIONSHIP",
+  duplicateView: "E_DUPLICATE_VIEW",
   revisionConflict: "E_REVISION_CONFLICT",
   elementInUse: "E_ELEMENT_IN_USE",
   patchUnsupported: "E_PATCH_UNSUPPORTED",
@@ -34,6 +35,7 @@ export const DIAGNOSTIC_CODES = {
   importUnsupported: "W_IMPORT_UNSUPPORTED",
   themeNotApplied: "W_THEME_NOT_APPLIED",
   unsupportedViewOption: "W_UNSUPPORTED_VIEW_OPTION",
+  viewInvalid: "W_VIEW_INVALID",
   notConnectable: "W_NOT_CONNECTABLE",
   unknownLayoutOption: "W_UNKNOWN_LAYOUT_OPTION",
 } as const;

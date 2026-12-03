@@ -25,3 +25,9 @@ void test("the playground exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/playground.md`));
 });
+
+void test("the view selection specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/view-selection.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/view-selection.md`));
+});

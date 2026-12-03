@@ -32,6 +32,7 @@ export interface RenderOptions {
   readonly strict?: boolean;
   readonly theme?: ThemeKey;
   readonly title?: string;
+  readonly view?: string;
   readonly include?: {
     readonly document?: boolean;
     readonly draft?: boolean;
@@ -51,6 +52,7 @@ export interface RenderResult {
   readonly view?: ViewProjection;
   readonly layout?: LayoutResult;
   readonly scene?: SceneGraph;
+  readonly viewError?: string;
 }
 
 export function renderSource(source: string, options: RenderOptions = {}) {
@@ -86,21 +88,37 @@ export function renderSource(source: string, options: RenderOptions = {}) {
     registry,
     theme: themeByKey(options.theme),
     ...(options.title === undefined ? {} : { title: options.title }),
+    ...(options.view === undefined ? {} : { view: options.view }),
   });
 
-  if (presented.status !== "rendered") {
-    return {
+  if (presented.status === "unknown-view") {
+    const result: RenderResult = {
       diagnostics,
       ...(document === undefined ? {} : { document }),
       ...(draft === undefined ? {} : { draft }),
       ...(locations === undefined ? {} : { locations }),
       status,
-    } satisfies RenderResult;
+      viewError: presented.selector,
+    };
+
+    return result;
+  }
+
+  if (presented.status !== "rendered") {
+    const result: RenderResult = {
+      diagnostics,
+      ...(document === undefined ? {} : { document }),
+      ...(draft === undefined ? {} : { draft }),
+      ...(locations === undefined ? {} : { locations }),
+      status,
+    };
+
+    return result;
   }
 
   const scene = presented.scene;
 
-  return {
+  const result: RenderResult = {
     diagnostics,
     document,
     draft,
@@ -112,7 +130,9 @@ export function renderSource(source: string, options: RenderOptions = {}) {
     svg: renderSvg(scene),
     view: presented.view,
     width: scene.width,
-  } satisfies RenderResult;
+  };
+
+  return result;
 }
 
 export function createSession(
@@ -121,6 +141,7 @@ export function createSession(
     readonly direction?: Direction;
     readonly strict?: boolean;
     readonly theme?: ThemeKey;
+    readonly view?: string;
   } = {},
 ) {
   const sessionOptions: PipelineSessionOptions = {
@@ -131,6 +152,7 @@ export function createSession(
       ? {}
       : { direction: options.direction }),
     ...(options.strict === undefined ? {} : { strict: options.strict }),
+    ...(options.view === undefined ? {} : { view: options.view }),
   };
 
   return new PipelineSession(text, sessionOptions);

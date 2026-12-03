@@ -187,6 +187,7 @@ interface Relationship {
 - Containment cycles are not allowed.
 - The parent element must declare the `container` capability; otherwise a warning.
 - Visual grouping is not part of the IR; it is expressed in the View layer.
+- View selection (`include` / `exclude`) and view-level `groups` are projection inputs; they never enter the IR. See the [view selection specification](view-selection.md).
 
 ## 6. Annotations
 

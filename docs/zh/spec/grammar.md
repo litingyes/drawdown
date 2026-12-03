@@ -213,9 +213,11 @@ BareWord        = Identifier ;   (* 作为字符串值 *)
 
 ### 3.6 View / Theme / Import
 
-- `view "Name" { direction: right }`：V1 只应用 `direction`（right / left / up / down）。
-  - 未知选项：`W_UNSUPPORTED_VIEW_OPTION`。
-  - 非法方向值：`W_UNSUPPORTED_VIEW_OPTION`。
+- `view "Name" { … }` 支持 `direction`、`include`、`exclude` 与 `groups`。
+  - `direction`：right / left / up / down；非法值报 `W_UNSUPPORTED_VIEW_OPTION`。
+  - `include` / `exclude`：单键选择器对象数组（`type` / `trait` / `id` / `group`）。命中会包含元素及其子树；排除优先。边跟随可见端点。
+  - `groups`：扁平的视图级分组。存在时替代该视图的语义包含框；模型不变。
+  - 未知选项：`W_UNSUPPORTED_VIEW_OPTION`。详见[视图选择规范](view-selection.md)。
 - `theme "Name" { … }`：解析并保留，V1 不应用（`W_THEME_NOT_APPLIED`）。
 - `import "…"`：解析并保留，V1 不解析依赖（`W_IMPORT_UNSUPPORTED`）。
 
@@ -271,15 +273,15 @@ graph {
 
 ## 6. V1 与设计稿的差距
 
-| 设计稿                         | V1                   |
-| ------------------------------ | -------------------- |
-| 显式 `model { }` 块            | 隐式 model           |
-| 多模型 / 跨文件 import         | 仅解析 import        |
-| View 过滤、View-level grouping | 全部展示 + direction |
-| Theme DSL 生效                 | 仅解析               |
-| 参数化 Trait                   | 无参数 Trait         |
-| 通用表达式 / 宏                | 不支持               |
-| 无损 CST / 文本投影            | CST 与文本投影已实现 |
+| 设计稿                         | V1                     |
+| ------------------------------ | ---------------------- |
+| 显式 `model { }` 块            | 隐式 model             |
+| 多模型 / 跨文件 import         | 仅解析 import          |
+| View 过滤、View-level grouping | 命名视图、选择器与分组 |
+| Theme DSL 生效                 | 仅解析                 |
+| 参数化 Trait                   | 无参数 Trait           |
+| 通用表达式 / 宏                | 不支持                 |
+| 无损 CST / 文本投影            | CST 与文本投影已实现   |
 
 ## 7. 兼容性
 

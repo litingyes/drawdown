@@ -34,6 +34,7 @@ export interface ExampleSpec {
   readonly direction?: Direction;
   readonly strict?: boolean;
   readonly theme?: ThemeKey;
+  readonly view?: string;
   readonly variants?: {
     readonly directions?: boolean;
     readonly themes?: readonly ThemeKey[];
@@ -67,6 +68,7 @@ export interface ExampleView extends VariantView {
   readonly summary: LocalizedText;
   readonly level: ExampleLevel;
   readonly source: string;
+  readonly view?: string;
   readonly document?: unknown;
   readonly draft?: unknown;
   readonly locations?: readonly SourceLocationView[];

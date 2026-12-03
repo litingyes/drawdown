@@ -195,7 +195,7 @@ V1.1 有意停在几何复用：
 - View 投影仍遍历所有元素与关系：它复用对象，但不跳过遍历；
 - 布局只做“复用或全量重算”，不做增量重排：没有上一版布局引导、没有位移上界，也没有 `ViewState`；
 - Scene Graph 保持增量，但 SVG 后端仍整体序列化 Scene；见 [incremental-rendering.md](incremental-rendering.md)；
-- 没有 View 过滤、view-level grouping、跨文件 import 或 JSON Schema 校验；
+- View 选择与视图级分组由重投影处理（见 [view-selection.md](view-selection.md)）；跨文件 import 仍不在范围内；
 - 会话是同步的，不对并发调用者安全。
 
 稳定重排是后续的布局里程碑（M2、L-012）。它需要单独的质量契约，因为它无法承诺与冷布局逐字段相等。

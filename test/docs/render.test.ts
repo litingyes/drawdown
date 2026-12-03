@@ -119,3 +119,34 @@ void test("formatSource formats clean input and refuses broken input", () => {
 
   assert.equal(broken.diagnostics[0]?.code, "E_UNCLOSED_BLOCK");
 });
+
+void test("renderSource can select a declared view", () => {
+  const source = [
+    'graph "V" {',
+    '  view "Services" {',
+    "    include: [{ type: service }]",
+    "  }",
+    '  a: service "A"',
+    '  b: database "B"',
+    "  a -> b",
+    "}",
+    "",
+  ].join("\n");
+
+  const selected = renderSource(source, { view: "Services" });
+
+  assert.equal(selected.status, "valid");
+
+  assert.ok(selected.view);
+
+  assert.deepEqual(
+    selected.view?.nodes.map((node) => node.id),
+    ["a"],
+  );
+
+  const missing = renderSource(source, { view: "Nope" });
+
+  assert.equal(missing.viewError, "Nope");
+
+  assert.equal(missing.svg, undefined);
+});

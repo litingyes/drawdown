@@ -195,7 +195,7 @@ V1.1 intentionally stops at geometry reuse:
 - the View projection traverses every element and relationship; it reuses objects but not traversal;
 - layout is reused or recomputed, never incrementally repositioned: there is no previous-layout guidance, no movement bound and no `ViewState`;
 - rendering keeps the Scene Graph incremental, but the SVG backend still serializes the whole Scene; see [incremental-rendering.md](incremental-rendering.md);
-- no View filtering, view-level grouping, cross-file import or JSON Schema validation;
+- View selection and view-level grouping are handled by reprojection (see [view-selection.md](view-selection.md)); cross-file import remains out of scope;
 - the session is synchronous and not safe for concurrent callers.
 
 Stable repositioning is the next layout milestone (M2, L-012). It needs a separate quality contract because it cannot promise equality with a cold layout.

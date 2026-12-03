@@ -23,13 +23,14 @@ import {
   type CapabilityRegistry,
 } from "@drawdown/schema";
 import { reproject, type Direction, type ViewProjection } from "@drawdown/view";
-import { viewDirection } from "./direction.ts";
+import { selectView, type SelectedView } from "./selection.ts";
 import { type PipelineResult, type PipelineUpdate } from "./types.ts";
 
 export interface PipelineSessionOptions extends CompileSessionOptions {
   readonly direction?: Direction;
   readonly theme?: Theme;
   readonly title?: string;
+  readonly view?: string;
 }
 
 /**
@@ -40,6 +41,7 @@ export class PipelineSession {
   private readonly compiler: CompilerSession;
   private readonly registry: CapabilityRegistry;
   private readonly direction: Direction | undefined;
+  private readonly viewSelector: string | undefined;
   private readonly layoutOptions: LayoutOptions;
   private readonly theme: Theme;
   private readonly title: string | undefined;
@@ -52,6 +54,7 @@ export class PipelineSession {
 
     this.registry = registry;
     this.direction = options.direction;
+    this.viewSelector = options.view;
     this.theme = options.theme ?? defaultTheme;
     this.title = options.title;
 
@@ -94,12 +97,27 @@ export class PipelineSession {
   private initial(compileResult: CompileResult) {
     if (compileResult.state.status !== "valid") return compileResult;
 
-    const direction = viewDirection(compileResult.views, this.direction);
+    const resolution = selectView(compileResult.views, this.viewSelector);
 
-    const projection = reproject(compileResult.state.document, {
-      registry: this.registry,
-      direction,
-    });
+    if (resolution.status === "missing") {
+      this.layoutState = undefined;
+      this.sceneState = undefined;
+
+      return {
+        ...compileResult,
+        viewError: {
+          code: "unknown-view",
+          selector: resolution.selector,
+        },
+      } satisfies PipelineResult;
+    }
+
+    const direction = this.direction ?? resolution.view.direction;
+
+    const projection = reproject(
+      compileResult.state.document,
+      this.projectionOptions(resolution.view, direction),
+    );
 
     const update = relayout(projection.view, undefined, this.layoutOptions);
 
@@ -120,6 +138,18 @@ export class PipelineSession {
     } satisfies PipelineResult;
   }
 
+  private projectionOptions(view: SelectedView, direction: Direction) {
+    return {
+      registry: this.registry,
+      id: view.id,
+      name: view.name,
+      direction,
+      ...(view.include === undefined ? {} : { include: view.include }),
+      ...(view.exclude === undefined ? {} : { exclude: view.exclude }),
+      ...(view.groups === undefined ? {} : { groups: view.groups }),
+    };
+  }
+
   private apply(compileUpdate: CompileSessionUpdate) {
     const { stats: compileStats, ...compileResult } = compileUpdate;
 
@@ -128,7 +158,7 @@ export class PipelineSession {
       this.sceneState = undefined;
       this.current = compileResult;
 
-      return {
+      const update: PipelineUpdate = {
         ...compileResult,
         scene: undefined,
         scenePatch: undefined,
@@ -144,16 +174,55 @@ export class PipelineSession {
           rebuiltSceneObjects: 0,
           removedSceneObjects: 0,
         },
-      } satisfies PipelineUpdate;
+      };
+
+      return update;
     }
 
-    const direction = viewDirection(compileUpdate.views, this.direction);
+    const resolution = selectView(compileUpdate.views, this.viewSelector);
+
+    if (resolution.status === "missing") {
+      this.layoutState = undefined;
+      this.sceneState = undefined;
+
+      const missing = {
+        ...compileResult,
+        viewError: {
+          code: "unknown-view",
+          selector: resolution.selector,
+        },
+      } satisfies PipelineResult;
+
+      this.current = missing;
+
+      const update: PipelineUpdate = {
+        ...missing,
+        scene: undefined,
+        scenePatch: undefined,
+        stats: {
+          mode: "no-view",
+          compile: compileStats,
+          reusedViewItems: 0,
+          rebuiltViewItems: 0,
+          removedViewItems: 0,
+          layout: "none",
+          scene: "none",
+          reusedSceneObjects: 0,
+          rebuiltSceneObjects: 0,
+          removedSceneObjects: 0,
+        },
+      };
+
+      return update;
+    }
+
+    const direction = this.direction ?? resolution.view.direction;
     const previous = this.layoutState;
     const previousScene = this.sceneState;
 
     const projection = reproject(
       compileUpdate.state.document,
-      { registry: this.registry, direction },
+      this.projectionOptions(resolution.view, direction),
       previous?.view,
     );
 
@@ -180,7 +249,7 @@ export class PipelineSession {
       scene: scene.scene,
     };
 
-    return {
+    const result: PipelineUpdate = {
       ...this.current,
       scenePatch: scene.patch,
       stats: {
@@ -196,7 +265,9 @@ export class PipelineSession {
           scene.patch.added.length + scene.patch.updated.length,
         removedSceneObjects: scene.patch.removed.length,
       },
-    } satisfies PipelineUpdate;
+    };
+
+    return result;
   }
 
   private sceneOptions(compileResult: CompileResult) {

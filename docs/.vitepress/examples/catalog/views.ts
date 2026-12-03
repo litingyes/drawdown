@@ -31,6 +31,96 @@ export const VIEW_EXAMPLES: readonly ExampleSpec[] = [
     variants: { directions: true },
     gallery: true,
   },
+
+  {
+    id: "view-select",
+    page: "views",
+    level: "intermediate",
+    view: "Clients and services",
+    title: {
+      en: "One model, one selected view",
+      zh: "同一模型，选中的视图",
+    },
+    summary: {
+      en: "Include types, exclude a deprecated trait, and drop every edge whose endpoint is gone.",
+      zh: "按类型包含、按 Trait 排除；端点消失的边一并消失。",
+    },
+    source: dedent(`
+      graph "Platform" {
+        view "All" {
+          direction: down
+        }
+
+        view "Clients and services" {
+          direction: right
+          include: [
+            { type: application },
+            { type: service },
+            { type: database }
+          ]
+          exclude: [{ trait: deprecated }]
+        }
+
+        mobile: application "Mobile"
+        admin: application "Admin"
+        api: service "API Gateway" with critical
+        orders: service "Orders"
+        legacy: service "Legacy" with deprecated
+        db: database "Primary DB"
+        cache: database "Cache"
+        events: queue "Event Bus"
+
+        mobile -> api
+        admin -> api
+        api -> orders
+        orders -> db
+        orders -> cache
+        orders -> events
+        orders -> legacy
+      }
+    `),
+    gallery: true,
+  },
+  {
+    id: "view-layer-groups",
+    page: "views",
+    level: "intermediate",
+    view: "Layers",
+    title: {
+      en: "View-level groups replace containment",
+      zh: "视图级分组替代包含框",
+    },
+    summary: {
+      en: "The same nodes organized as Clients, Services and Storage without touching the model.",
+      zh: "同一批节点按 Clients / Services / Storage 重新组织，模型不变。",
+    },
+    source: dedent(`
+      graph "Layers" {
+        view "Layers" {
+          direction: right
+          groups: [
+            { name: "Clients", members: [mobile, admin] },
+            { name: "Services", members: [api, orders] },
+            { name: "Storage", members: [db, cache] }
+          ]
+        }
+
+        mobile: application "Mobile"
+        admin: application "Admin"
+        api: service "API Gateway"
+        orders: service "Orders"
+        db: database "Primary DB"
+        cache: database "Cache"
+
+        mobile -> api
+        admin -> api
+        api -> orders
+        orders -> db
+        orders -> cache
+      }
+    `),
+    gallery: true,
+  },
   {
     id: "view-groups",
     page: "views",

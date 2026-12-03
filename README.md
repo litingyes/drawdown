@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -44,6 +44,9 @@ pnpm install
 
 # compile to SVG
 pnpm exec drawdown build examples/order-system.draw --out examples/out/order-system.svg
+
+# compile a named view
+pnpm exec drawdown build examples/architecture.draw --view Architecture --out examples/out/architecture.svg
 
 # validate only
 pnpm exec drawdown check examples/architecture.draw
@@ -116,7 +119,7 @@ pnpm build        # static build; dead links fail the build
 - vocabulary property schemas: a JSON Schema 2020-12 subset on types and traits,
   composed across inheritance and traits (Draft warnings, Strict errors)
 - Draft / Strict validation modes, error recovery
-- View direction (right / left / up / down)
+- named views: multiple `view` blocks, selection by name or id, `include` / `exclude` selectors, flat view-level `groups`, and direction (right / left / up / down)
 - built-in themes and shapes, Scene Graph, accessibility attributes
 - semantic operations + Revision conflict detection (in-memory)
 - CLI: `build` / `apply` / `check` / `fmt` / `ir` / `schema`
@@ -126,7 +129,7 @@ pnpm build        # static build; dead links fail the build
 - incremental lexing, stable layout repositioning, LSP, MCP server
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
-- View filtering, view-level grouping, cross-file import
+- cross-file import and multiple models
 - full JSON Schema (`$ref`, composition keywords, formats, defaults)
 - Sequence / ER / Timeline and other domain models
 
@@ -140,7 +143,7 @@ packages/
   language/   lexer, parser, AST, CST, formatter, incremental parser session
   schema/     vocabulary, type/capability registry, manifest
   compiler/   symbol table, resolution, Draft, validation, pipeline, session, resolution graph
-  view/       model → view projection
+  view/       model → view selection and projection
   layout/     layout graph, deterministic layered engine, geometry
   renderer/   theme, Scene Graph, incremental Scene patch, SVG backend
   operations/ semantic operations, Revision, conflicts
@@ -171,6 +174,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.1 Semantic Dependency Graph Specification](docs/spec/dependency-graph.md)
 - [V1.1 Incremental View and Layout Specification](docs/spec/incremental-view-layout.md)
 - [V1.1 Property Schema Specification](docs/spec/property-schema.md)
+- [V1.2 View Selection and Grouping Specification](docs/spec/view-selection.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

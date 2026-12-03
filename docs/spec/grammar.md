@@ -216,9 +216,11 @@ An undeclared dotted reference (`a.b`) creates no node: Draft Mode keeps the unr
 
 ### 3.6 View / Theme / Import
 
-- `view "Name" { direction: right }`: V1 applies only `direction` (right / left / up / down).
-  - Unknown options: `W_UNSUPPORTED_VIEW_OPTION`.
-  - Invalid direction values: `W_UNSUPPORTED_VIEW_OPTION`.
+- `view "Name" { … }` supports `direction`, `include`, `exclude` and `groups`.
+  - `direction`: right / left / up / down; invalid values report `W_UNSUPPORTED_VIEW_OPTION`.
+  - `include` / `exclude`: arrays of single-key selector objects (`type` / `trait` / `id` / `group`). A match contributes the element and its subtree; exclusion wins. Edges follow visible endpoints.
+  - `groups`: flat view-level groups. When present, they replace semantic containment for that view; the model is unchanged.
+  - Unknown options: `W_UNSUPPORTED_VIEW_OPTION`. See the [view selection specification](view-selection.md).
 - `theme "Name" { … }`: parsed and preserved, not applied in V1 (`W_THEME_NOT_APPLIED`).
 - `import "…"`: parsed and preserved; V1 does not resolve dependencies (`W_IMPORT_UNSUPPORTED`).
 
@@ -278,7 +280,7 @@ Canonical output of `drawdown fmt`:
 | ----------------------------------- | ----------------------------------- |
 | Explicit `model { }` block          | Implicit model                      |
 | Multiple models / cross-file import | Only parses import                  |
-| View filtering, View-level grouping | Show everything + direction         |
+| View filtering, View-level grouping | Named views, selectors and groups   |
 | Theme DSL takes effect              | Parsed only                         |
 | Parameterized Trait                 | Trait without parameters            |
 | General expressions / macros        | Not supported                       |

@@ -51,8 +51,12 @@ function expected(
     return { view: undefined, layout: undefined, scene: undefined };
   }
 
+  const selected = result.views[0];
+
   const view = project(result.state.document, {
     registry,
+    id: selected?.id ?? "view-1",
+    name: selected?.name ?? "View",
     direction: direction ?? directionOf(result),
   });
 
@@ -447,6 +451,7 @@ function valueFuzz(seed: number, base: string, steps: number) {
     relaid: 0,
     full: 0,
     invalid: 0,
+    "no-view": 0,
   };
 
   const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };
@@ -517,6 +522,7 @@ function structuralFuzz(seed: number, base: string, steps: number) {
     relaid: 0,
     full: 0,
     invalid: 0,
+    "no-view": 0,
   };
 
   const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };

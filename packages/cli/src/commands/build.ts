@@ -42,7 +42,21 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
 
   const registry = createRegistry(builtinVocabularies());
   const title = result.ast.graph?.name ?? basename(path);
-  const presented = present(result, { registry, title });
+  const view = flagValue(args, "--view");
+
+  const presented = present(result, {
+    registry,
+    title,
+    ...(view === undefined ? {} : { view }),
+  });
+
+  if (presented.status === "unknown-view") {
+    io.err(
+      `error: view \`${presented.selector}\` is not declared; add a \`view "${presented.selector}" { ... }\` block\n`,
+    );
+
+    return 1;
+  }
 
   if (presented.status !== "rendered") {
     io.err("error: cannot render the document\n");

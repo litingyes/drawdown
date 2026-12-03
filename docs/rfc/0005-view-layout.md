@@ -1,8 +1,8 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse)
+- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping)
 - Stage: fifth stage of the design conversation
-- Corresponding decisions: L-001 … L-016
+- Corresponding decisions: L-001 … L-018
 - Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
 
 ## 1. A View is a projection, not a diagram
@@ -13,7 +13,7 @@ A View answers: what to select from the Model, and how to organize it.
 - The same Model can produce multiple Views.
 - View-level Grouping is View organization and does not enter the Model.
 
-V1's projection is “show everything”: no filtering, no view grouping; direction comes from `view.direction`.
+V1's projection was “show everything”. V1.2 adds named views, `include` / `exclude` selectors and view-level `groups`; see the [view selection specification](../spec/view-selection.md). Direction still comes from the selected view unless the caller overrides it.
 
 ## 2. Layout Graph is independent
 
@@ -146,5 +146,6 @@ Text measurement: no font engine; a per-character heuristic (CJK full width, Lat
 - No ELK adapter; no stable/incremental repositioning, only geometry-keyed reuse; no Web Worker layout execution.
 - Text measurement is approximate; different font rendering may vary.
 - Edge routing does not avoid nodes and may cross them.
+- View groups are flattened boxes around their members; members spread across layers can produce wide or overlapping frames, like semantic containers.
 
 These limitations are all recorded in the roadmap, and the interfaces stay unchanged so the implementation can be swapped.

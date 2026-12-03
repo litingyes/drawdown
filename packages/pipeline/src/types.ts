@@ -11,14 +11,21 @@ export type PipelineMode =
   | "projected"
   | "relaid"
   | "full"
-  | "invalid";
+  | "invalid"
+  | "no-view";
 
 export type LayoutReuse = "reused" | "recomputed" | "none";
+
+export interface ViewSelectionError {
+  readonly code: "unknown-view";
+  readonly selector: string;
+}
 
 export interface PipelineResult extends CompileResult {
   readonly view?: ViewProjection;
   readonly layout?: LayoutResult;
   readonly scene?: SceneGraph;
+  readonly viewError?: ViewSelectionError;
 }
 
 export interface PipelineStats {

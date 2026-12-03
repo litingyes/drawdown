@@ -45,15 +45,14 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 
 ## What is not here yet
 
-The examples only show implemented behaviour. View filtering, view-level
-grouping, compound layout, a custom Theme DSL, Canvas/HTML backends,
-cross-file imports and domain models are still on the
-[roadmap](/roadmap). They are not faked with screenshots.
+The examples only show implemented behaviour. Compound layout, a custom Theme
+DSL, Canvas/HTML backends, cross-file imports and domain models are still on
+the [roadmap](/roadmap). They are not faked with screenshots.
 
 ## Try it yourself
 
 The [Playground](/playground) runs the compiler in the browser: edit the
-source, switch direction or theme, toggle Draft/Strict, and inspect the
+source, switch view, direction or theme, toggle Draft/Strict, and inspect the
 IR, Layout, Scene and incremental session stats.
 
 ```bash

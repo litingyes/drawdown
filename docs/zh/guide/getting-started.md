@@ -47,18 +47,19 @@ pnpm exec drawdown build examples/order-system.draw --out examples/out/order-sys
 
 仓库里已经包含渲染结果：查看 [order-system.svg](https://github.com/litingyes/drawdown/blob/release/examples/expected/order-system.svg) 与 [order-system.draw](https://github.com/litingyes/drawdown/blob/release/examples/order-system.draw)。更多示例见 [examples/](https://github.com/litingyes/drawdown/tree/release/examples)。
 
-也可以先跳过 CLI，打开 [Playground](/zh/playground)：它在浏览器里运行同一个编译器，并显示 IR、Layout、Scene 与增量会话统计。[示例](/zh/examples/)一节为每一层准备了一页。
+也可以先跳过 CLI，打开 [Playground](/zh/playground)：它在浏览器里运行同一个编译器，并显示 IR、Layout、Scene 与增量会话统计，包括当前选中的视图。[示例](/zh/examples/)一节为每一层准备了一页。
 
 ## CLI 命令
 
-| 命令                                           | 作用                                       |
-| ---------------------------------------------- | ------------------------------------------ |
-| `pnpm exec drawdown build <file> --out <path>` | 编译为 SVG                                 |
-| `pnpm exec drawdown check <file>`              | 只校验，不输出                             |
-| `pnpm exec drawdown fmt <file> --write`        | 格式化源码                                 |
-| `pnpm exec drawdown ir <file>`                 | 输出 Typed IR                              |
-| `pnpm exec drawdown apply <file> --ops <ops>`  | 应用语义操作并投影回文本                   |
-| `pnpm exec drawdown schema`                    | 输出机器可读的能力清单（给 AI / Agent 用） |
+| 命令                                            | 作用                                       |
+| ----------------------------------------------- | ------------------------------------------ |
+| `pnpm exec drawdown build <file> --out <path>`  | 编译为 SVG                                 |
+| `pnpm exec drawdown build <file> --view <name>` | 编译指定的命名视图                         |
+| `pnpm exec drawdown check <file>`               | 只校验，不输出                             |
+| `pnpm exec drawdown fmt <file> --write`         | 格式化源码                                 |
+| `pnpm exec drawdown ir <file>`                  | 输出 Typed IR                              |
+| `pnpm exec drawdown apply <file> --ops <ops>`   | 应用语义操作并投影回文本                   |
+| `pnpm exec drawdown schema`                     | 输出机器可读的能力清单（给 AI / Agent 用） |
 
 ## 开发
 

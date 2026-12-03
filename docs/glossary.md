@@ -13,6 +13,9 @@
 | 角色           | Role                       | The semantic name of an end within a Relationship, such as `source` / `target` / `end`.                           |
 | 包含           | Containment                | A parent-child relation in the semantics: a child Element has at most one parent, and cycles are not allowed.     |
 | 视觉分组       | Visual Grouping            | A presentational grouping at the View level that does not change the Model.                                       |
+| 视图选择       | View Selection             | Choosing a named View and the elements it projects; a caller-side rendering input, not model data.                |
+| 选择器         | Selector                   | A single-key object (`type` / `trait` / `id` / `group`) that selects an element and its subtree in a View.        |
+| 视图组         | View Group                 | A flat View-level group that replaces semantic containment for one View without changing the Model.               |
 | 身份           | ID                         | An opaque, stable identifier. The basis of identity in the IR.                                                    |
 | 别名           | Alias                      | A symbol in the source used for textual references; it can be renamed.                                            |
 | 名称           | Name / Label               | Display text. It can be changed freely and carries no identity.                                                   |

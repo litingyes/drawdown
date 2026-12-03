@@ -20,25 +20,26 @@
 
 ## S · DSL 语法（第三阶段）
 
-| ID    | 决策                                                       | 状态                         | 实现                                          |
-| ----- | ---------------------------------------------------------- | ---------------------------- | --------------------------------------------- |
-| S-001 | Hybrid Syntax：Expression / Declaration / Composition 共存 | Accepted                     | Done                                          |
-| S-002 | Alias 与 Label 分离                                        | Accepted                     | Done                                          |
-| S-003 | 支持隐式节点创建                                           | Accepted                     | Done                                          |
-| S-004 | 支持节点类型声明                                           | Accepted                     | Done                                          |
-| S-005 | `->` / `<-` / `<->` / `--` 四种关系运算符                  | Accepted                     | Done                                          |
-| S-006 | 支持命名 Relationship                                      | Accepted                     | Done                                          |
-| S-007 | 支持链式简写                                               | Accepted                     | Done                                          |
-| S-008 | 嵌套声明表达 Semantic Containment                          | Accepted                     | Done                                          |
-| S-009 | Trait 独立于 Type 与 Property                              | Accepted                     | Done                                          |
-| S-010 | JSON-like Property Values                                  | Accepted                     | Done（2020-12 子集；Draft 警告、Strict 错误） |
-| S-011 | View / Theme 独立于 Model                                  | Accepted                     | Partial（View 方向生效，Theme 仅解析）        |
-| S-012 | 通用表达式与宏                                             | Deferred                     | 未引入                                        |
-| S-013 | 显式持久化 ID 的写法                                       | Accepted（V1 用 `id:` 属性） | Done                                          |
-| S-014 | 多模型、跨文件 import 语法                                 | Deferred                     | 仅解析 import                                 |
-| S-015 | View-level Grouping                                        | Deferred                     | 未实现                                        |
-| S-016 | Edge 声明也接受与 Node 相同的 `with` trait 子句            | Accepted                     | Done                                          |
-| S-017 | Trait 子句接受限定点号名（`with demo.audited`）            | Accepted                     | Done                                          |
+| ID    | 决策                                                              | 状态                         | 实现                                               |
+| ----- | ----------------------------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| S-001 | Hybrid Syntax：Expression / Declaration / Composition 共存        | Accepted                     | Done                                               |
+| S-002 | Alias 与 Label 分离                                               | Accepted                     | Done                                               |
+| S-003 | 支持隐式节点创建                                                  | Accepted                     | Done                                               |
+| S-004 | 支持节点类型声明                                                  | Accepted                     | Done                                               |
+| S-005 | `->` / `<-` / `<->` / `--` 四种关系运算符                         | Accepted                     | Done                                               |
+| S-006 | 支持命名 Relationship                                             | Accepted                     | Done                                               |
+| S-007 | 支持链式简写                                                      | Accepted                     | Done                                               |
+| S-008 | 嵌套声明表达 Semantic Containment                                 | Accepted                     | Done                                               |
+| S-009 | Trait 独立于 Type 与 Property                                     | Accepted                     | Done                                               |
+| S-010 | JSON-like Property Values                                         | Accepted                     | Done（2020-12 子集；Draft 警告、Strict 错误）      |
+| S-011 | View / Theme 独立于 Model                                         | Accepted                     | Partial（View 方向、选择与分组生效，Theme 仅解析） |
+| S-012 | 通用表达式与宏                                                    | Deferred                     | 未引入                                             |
+| S-013 | 显式持久化 ID 的写法                                              | Accepted（V1 用 `id:` 属性） | Done                                               |
+| S-014 | 多模型、跨文件 import 语法                                        | Deferred                     | 仅解析 import                                      |
+| S-015 | View-level Grouping                                               | Accepted（V1.2）             | Done（扁平视图组按视图替代包含框）                 |
+| S-016 | Edge 声明也接受与 Node 相同的 `with` trait 子句                   | Accepted                     | Done                                               |
+| S-017 | Trait 子句接受限定点号名（`with demo.audited`）                   | Accepted                     | Done                                               |
+| S-018 | View 选择：单键选择器对象；命中贡献子树；排除优先；边跟随可见端点 | Accepted                     | Done                                               |
 
 ## C · 编译器（第四阶段）
 
@@ -66,24 +67,26 @@
 
 ## L · View 与布局（第五阶段）
 
-| ID    | 决策                                                                                      | 状态     | 实现                                                  |
-| ----- | ----------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------- |
-| L-001 | View 定位：Semantic Projection                                                            | Accepted | Done                                                  |
-| L-002 | Layout 模型：独立 Layout Graph                                                            | Accepted | Done                                                  |
-| L-003 | Theme 处理：布局前几何解析，布局后视觉渲染                                                | Accepted | Partial（无主题几何解析）                             |
-| L-004 | Layout 单位：Logical CSS Pixel                                                            | Accepted | Done                                                  |
-| L-005 | 坐标系：局部坐标 + 世界坐标                                                               | Accepted | Partial（仅世界坐标）                                 |
-| L-006 | 默认算法：Auto Selection                                                                  | Proposed | 固定 layered                                          |
-| L-007 | 主要算法引擎：elkjs                                                                       | Deferred | 内置引擎                                              |
-| L-008 | 默认流程布局：ELK Layered                                                                 | Proposed | 内置 layered                                          |
-| L-009 | 约束体系：Hard / Soft / Preferences                                                       | Deferred | 未实现                                                |
-| L-010 | 嵌套布局：Compound Layout                                                                 | Accepted | Not started（扁平 + 派生包围盒）                      |
-| L-011 | Port：Semantic Port 与 Layout Port 分离                                                   | Deferred | 未实现                                                |
-| L-012 | 布局稳定性：Previous Layout + Assisted Mode                                               | Deferred | 未实现（几何复用不移动既有节点）                      |
-| L-013 | Geometry 与 Semantic IR 分离                                                              | Accepted | Done                                                  |
-| L-014 | 执行环境：Web Worker                                                                      | Deferred | CLI 同步执行                                          |
-| L-015 | Layout 更新：Revision + Cache + Stale Result Rejection                                    | Deferred | 未实现                                                |
-| L-016 | 增量呈现：逐条投影指纹 + 基于 LayoutState 的几何键布局复用；全量回退；稳定重排仍 deferred | Accepted | Done（`@drawdown/pipeline`、`reproject`、`relayout`） |
+| ID    | 决策                                                                                         | 状态     | 实现                                                                               |
+| ----- | -------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| L-001 | View 定位：Semantic Projection                                                               | Accepted | Done                                                                               |
+| L-002 | Layout 模型：独立 Layout Graph                                                               | Accepted | Done                                                                               |
+| L-003 | Theme 处理：布局前几何解析，布局后视觉渲染                                                   | Accepted | Partial（无主题几何解析）                                                          |
+| L-004 | Layout 单位：Logical CSS Pixel                                                               | Accepted | Done                                                                               |
+| L-005 | 坐标系：局部坐标 + 世界坐标                                                                  | Accepted | Partial（仅世界坐标）                                                              |
+| L-006 | 默认算法：Auto Selection                                                                     | Proposed | 固定 layered                                                                       |
+| L-007 | 主要算法引擎：elkjs                                                                          | Deferred | 内置引擎                                                                           |
+| L-008 | 默认流程布局：ELK Layered                                                                    | Proposed | 内置 layered                                                                       |
+| L-009 | 约束体系：Hard / Soft / Preferences                                                          | Deferred | 未实现                                                                             |
+| L-010 | 嵌套布局：Compound Layout                                                                    | Accepted | Not started（扁平 + 派生包围盒）                                                   |
+| L-011 | Port：Semantic Port 与 Layout Port 分离                                                      | Deferred | 未实现                                                                             |
+| L-012 | 布局稳定性：Previous Layout + Assisted Mode                                                  | Deferred | 未实现（几何复用不移动既有节点）                                                   |
+| L-013 | Geometry 与 Semantic IR 分离                                                                 | Accepted | Done                                                                               |
+| L-014 | 执行环境：Web Worker                                                                         | Deferred | CLI 同步执行                                                                       |
+| L-015 | Layout 更新：Revision + Cache + Stale Result Rejection                                       | Deferred | 未实现                                                                             |
+| L-016 | 增量呈现：逐条投影指纹 + 基于 LayoutState 的几何键布局复用；全量回退；稳定重排仍 deferred    | Accepted | Done（`@drawdown/pipeline`、`reproject`、`relayout`）                              |
+| L-017 | 命名视图：选择器 id 在编译期解析，投影期过滤并做向上组框闭包；未知选择是调用方错误，不是诊断 | Accepted | Done（`@drawdown/compiler`、`@drawdown/view`、`@drawdown/pipeline`、CLI `--view`） |
+| L-018 | 视图级分组：扁平组替代该视图的语义包含框；先到先得；`~vg:` id 由视图名与组名派生             | Accepted | Done                                                                               |
 
 ## T · 主题与渲染（第六阶段）
 

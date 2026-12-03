@@ -1,8 +1,8 @@
 # RFC 0005 · View 与布局
 
-- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用）
+- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组）
 - 阶段：设计对话第五阶段
-- 对应决策：L-001 … L-016
+- 对应决策：L-001 … L-018
 - 实现：`packages/view/src/*`、`packages/layout/src/*`、`packages/pipeline/src/*`
 
 ## 1. View 是投影，不是一张图
@@ -13,7 +13,7 @@ View 回答：从模型中选择什么、如何组织。
 - 同一个模型可以产生多张 View。
 - View-level Grouping 是视图组织，不进入 Model。
 
-V1 的投影是「全部展示」：没有过滤、没有视图分组，方向来自 `view.direction`。
+V1 的投影曾是「全部展示」。V1.2 增加命名视图、`include` / `exclude` 选择器与视图级 `groups`；见[视图选择规范](../spec/view-selection.md)。方向仍来自选中视图，除非调用方覆盖。
 
 ## 2. Layout Graph 独立
 
@@ -146,5 +146,6 @@ V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉�
 - 无 ELK Adapter；无稳定/增量重排，只有几何键复用；布局不在 Web Worker 中执行。
 - 文本测量是近似值，不同字体渲染可能有差异。
 - 边路由不避让节点，可能与节点交叉。
+- 视图组是围绕成员的扁平框；成员分散在多个层时可能变宽或重叠，与语义容器相同。
 
 这些限制都记录在路线图中，并保持接口不变以便替换实现。

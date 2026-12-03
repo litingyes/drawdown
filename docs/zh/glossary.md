@@ -13,6 +13,9 @@
 | 角色           | Role                       | 端点在关系中的语义名，如 `source` / `target` / `end`。                            |
 | 包含           | Containment                | 语义上的父子关系，子元素最多一个父元素，无环。                                    |
 | 视觉分组       | Visual Grouping            | View 层的展示性分组，不改变模型。                                                 |
+| 视图选择       | View Selection             | 选择命名视图及其投影元素；属于调用方渲染输入，不是模型数据。                      |
+| 选择器         | Selector                   | 单键对象（`type` / `trait` / `id` / `group`），在 View 中选择元素及其子树。       |
+| 视图组         | View Group                 | 视图级扁平分组，替代某个 View 的语义包含框，不改变模型。                          |
 | 身份           | ID                         | 不透明的稳定标识。IR 的身份依据。                                                 |
 | 别名           | Alias                      | 源码中的符号，用于文本引用，可重命名。                                            |
 | 名称           | Name / Label               | 展示文本，可自由修改，不承担身份。                                                |

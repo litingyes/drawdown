@@ -9,6 +9,7 @@ const VALUE_FLAGS = new Set([
   "-o",
   "--out",
   "--theme",
+  "--view",
   "--document-id",
   "--ops",
   "--base-revision",

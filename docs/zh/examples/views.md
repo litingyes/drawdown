@@ -6,7 +6,7 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 
 View 回答「从模型里选什么、怎么组织」，它本身没有 SVG，也没有坐标。布局是另一层投影，把 View 变成节点矩形、组框和边的折线。
 
-V1 的 View 是「全部显示」：每个元素变成一个节点或一个组，节点之间的关系变成边。过滤与视图级分组仍未实现。
+没有选择器时，View 仍是「全部显示」：每个元素变成一个节点或一个组，节点之间的关系变成边。V1.2 增加命名视图、`include` / `exclude` 选择器与视图级分组，因此同一个模型可以产出多张图。
 
 ## 方向是布局意图
 
@@ -25,6 +25,30 @@ view "Wide" {
 `right` 和 `down` 不是两张不同的图，而是同一个 View 的两种布局意图。节点顺序、关系和标签完全一样；确定性的分层引擎沿选定轴排列层，再在层间路由边。
 
 在 [Playground 的方向示例](/zh/playground?example=view-direction)里切换 Direction 控件，可以交互地看到同样效果。
+
+## 选择视图
+
+一个文档可以声明多个视图。`include` / `exclude` 接收单键选择器对象；命中会包含元素及其子树，排除优先。只有两端仍然可见时，边才保留。
+
+<ExampleCard id="view-select" :example="data.examples['view-select']" />
+
+源码声明了 `All` 与 `Clients and services` 两个视图。前者是默认视图；后者包含 application、service 与 database，排除 `deprecated` Trait，因此 `Legacy` 节点和它的边一起消失，`Event Bus` 队列则根本没有被 include。
+
+同样的能力可以从 CLI 使用：
+
+```bash
+pnpm exec drawdown build platform.draw --view "Clients and services"
+```
+
+不指定视图时使用第一个声明的视图；没有任何视图时使用默认的「全部显示」投影。
+
+## 视图级分组
+
+带 `groups` 的视图不再画语义包含框，而由扁平的视图组组织可见节点；模型不变。没有 `groups` 时语义包含仍是默认方式，下一节会展示它如何派生。
+
+<ExampleCard id="view-layer-groups" :example="data.examples['view-layer-groups']" />
+
+每个组有 `name` 与 `members`。成员可以是节点或容器；容器贡献它当前可见的后代。一个节点属于第一个认领它的组，没有被任何组认领的节点留在顶层。
 
 ## 容器框是派生的
 
@@ -51,7 +75,7 @@ V1 使用扁平布局：
 
 ## 限制
 
-V1 只应用 `direction`。`layout`、`spacing`、`align`、`after`、`pin` 是布局意图设计里的想法，还不是可用的 DSL。View filtering、view-level grouping 和 Compound Layout 都在[路线图](/zh/roadmap)上。编辑后的稳定重排没有承诺：几何输入变化时，会话会重算完整布局。
+`layout`、`spacing`、`align`、`after`、`pin` 是布局意图设计里的想法，还不是可用的 DSL。视图组是扁平的：嵌套组、组内顺序、按属性/标签选择都还未实现。Compound Layout 与跨文件导入仍在[路线图](/zh/roadmap)上。编辑后的稳定重排没有承诺：几何输入变化时，会话会重算完整布局。
 
 ## 可以试什么
 
@@ -61,3 +85,4 @@ V1 只应用 `direction`。`layout`、`spacing`、`align`、`after`、`pin` 是�
 2. 往 `data` 里加一个节点。组框扩大，无关的边会重新路由。
 3. 删掉一个组的全部成员。组从 Layout 中消失。
 4. 只改一个标签，对比 Layout tab：几何会变；只改属性则不会。
+5. 先不带 `view` 参数打开 `view-select` 示例，再带 `view` 参数打开。节点集合变化，源码不变。

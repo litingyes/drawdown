@@ -8,13 +8,14 @@ import {
 } from "@drawdown/renderer";
 import { type CapabilityRegistry } from "@drawdown/schema";
 import { project, type Direction, type ViewProjection } from "@drawdown/view";
-import { viewDirection } from "./direction.ts";
+import { selectView } from "./selection.ts";
 
 export interface PresentOptions {
   readonly registry: CapabilityRegistry;
   readonly direction?: Direction;
   readonly theme?: Theme;
   readonly title?: string;
+  readonly view?: string;
 }
 
 export type PresentResult =
@@ -24,11 +25,16 @@ export type PresentResult =
       readonly layout: LayoutResult;
       readonly scene: SceneGraph;
     }
-  | { readonly status: "unrenderable" };
+  | { readonly status: "unrenderable" }
+  | { readonly status: "unknown-view"; readonly selector: string };
 
 /**
  * Project a valid compiled document, run a cold layout and build its Scene
  * Graph for one-shot use. The Scene title falls back to the graph name.
+ *
+ * `view` selects a named view (or its generated `view-N` id); without it the
+ * first declared view is used, and the default projection is shown when the
+ * document declares no view.
  */
 export function present(result: CompileResult, options: PresentOptions) {
   if (result.state.status !== "valid") {
@@ -37,14 +43,29 @@ export function present(result: CompileResult, options: PresentOptions) {
     return unrenderable;
   }
 
-  const direction = viewDirection(result.views, options.direction);
+  const resolution = selectView(result.views, options.view);
 
-  const view = project(result.state.document, {
+  if (resolution.status === "missing") {
+    return {
+      status: "unknown-view",
+      selector: resolution.selector,
+    } satisfies PresentResult;
+  }
+
+  const selected = resolution.view;
+  const direction = options.direction ?? selected.direction;
+
+  const projected = project(result.state.document, {
     registry: options.registry,
+    id: selected.id,
+    name: selected.name,
     direction,
+    ...(selected.include === undefined ? {} : { include: selected.include }),
+    ...(selected.exclude === undefined ? {} : { exclude: selected.exclude }),
+    ...(selected.groups === undefined ? {} : { groups: selected.groups }),
   });
 
-  const layoutResult = layout(view);
+  const layoutResult = layout(projected);
   const title = options.title ?? result.ast.graph?.name;
 
   const scene = buildScene(
@@ -55,7 +76,7 @@ export function present(result: CompileResult, options: PresentOptions) {
 
   const rendered: PresentResult = {
     status: "rendered",
-    view,
+    view: projected,
     layout: layoutResult,
     scene,
   };

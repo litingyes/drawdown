@@ -15,8 +15,8 @@ import Demo from "../.vitepress/theme/components/Playground.vue";
     <h1>Playground</h1>
     <p>
       编辑一份 <code>.draw</code> 文档，看与 CLI 相同的编译器、View 投影、布局引擎和
-      SVG 渲染器在浏览器里实时运行。可以从示例载入，再检查 IR、Layout、Scene
-      与增量会话状态。
+      SVG 渲染器在浏览器里实时运行。可以从示例载入、切换选中视图，再检查 IR、
+      Layout、Scene 与增量会话状态。
     </p>
   </section>
   <Demo />

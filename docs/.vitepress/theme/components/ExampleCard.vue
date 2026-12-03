@@ -58,7 +58,12 @@ const intentional = computed(() => props.example.status !== "valid");
 const playgroundHref = computed(() => {
   const base = isChinese(lang.value) ? "/zh/playground" : "/playground";
 
-  return `${base}?example=${encodeURIComponent(props.id)}`;
+  const view =
+    props.example.view === undefined
+      ? ""
+      : `&view=${encodeURIComponent(props.example.view)}`;
+
+  return `${base}?example=${encodeURIComponent(props.id)}${view}`;
 });
 </script>
 

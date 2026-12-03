@@ -165,7 +165,7 @@ The query is rebuilt lazily after each update. Views are whole-model in V1, so v
 - View projection, themes, layout and rendering remain whole-model.
 - `assembled` only starts from a valid, resolver-clean document.
 - Implicit nodes are materialized, not patched in place.
-- No incremental lexing, nested windows, view filtering, layout or renderer work.
+- No incremental lexing, nested windows, layout or renderer work. View selection is resolved by the normal resolver and does not change this graph.
 - The graph is session-only and not part of the IR or the schema manifest.
 - Sessions remain synchronous and single-caller.
 

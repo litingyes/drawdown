@@ -165,7 +165,7 @@ session.graph.scopeOf("backend.api"); // ["backend"]
 - view 投影、主题、布局和渲染仍是整模型。
 - `assembled` 只从「有效且 resolver 干净」的上一版出发。
 - 隐式节点是物化，不是就地补丁。
-- 不做增量词法、嵌套窗口、view 过滤、布局或渲染器工作。
+- 不做增量词法、嵌套窗口、布局或渲染器工作。View 选择由普通 resolver 解析，不改变本解析图。
 - 解析图只属于 session，不进入 IR，也不进入 schema manifest。
 - session 仍是同步、单调用方。
 
