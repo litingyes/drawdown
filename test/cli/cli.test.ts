@@ -108,6 +108,11 @@ void test("build writes an SVG file", () => {
     assert.match(svg, /^<svg /);
 
     assert.match(svg, /data-semantic-id="customer"/);
+
+    assert.equal(
+      svg,
+      readFileSync(example("expected/order-system.svg"), "utf8"),
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

@@ -25,6 +25,7 @@
       "@drawdown/renderer": ["./packages/renderer/src/index.ts"],
       "@drawdown/operations": ["./packages/operations/src/index.ts"],
       "@drawdown/patch": ["./packages/patch/src/index.ts"],
+      "@drawdown/pipeline": ["./packages/pipeline/src/index.ts"],
       "@drawdown/cli": ["./packages/cli/src/index.ts"]
     }
   },

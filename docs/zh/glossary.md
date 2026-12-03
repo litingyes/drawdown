@@ -47,3 +47,7 @@
 | 场景图         | Scene Graph                | 与渲染后端无关的视觉中间表示。                                            |
 | 视图状态       | ViewState                  | 布局覆盖等交互状态，独立于文档与 IR。                                     |
 | 能力清单       | Capability Manifest        | 机器可读的语言/类型/形状清单，供 AI 发现。                                |
+| 增量投影       | Incremental Projection     | 复用未变化的 View 投影条目，只重建变化的条目。                            |
+| 几何键         | Geometry Key               | 所有布局输入的指纹；键相等即可安全复用几何。                              |
+| 布局状态       | Layout State               | 上一版 View + Layout + 解析后的 intent，是增量重排所需的快照。            |
+| 呈现会话       | Pipeline Session           | 编译器 session + View 投影 + Layout，随文本编辑更新。                     |

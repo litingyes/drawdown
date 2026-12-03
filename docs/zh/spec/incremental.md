@@ -3,7 +3,7 @@
 - 版本：0.1
 - 状态：Accepted（已在 `packages/language` 与 `packages/compiler` 实现）
 - 对应 RFC：[0004 编译器架构](../rfc/0004-compiler.md)
-- 相关文档：[V1.1 语法树规范](syntax-tree.md)、[V1.1 文本投影规范](text-projection.md)
+- 相关文档：[V1.1 语法树规范](syntax-tree.md)、[V1.1 文本投影规范](text-projection.md)、[V1.1 增量视图投影与布局规范](incremental-view-layout.md)
 
 ## 1. 目的
 
@@ -234,10 +234,10 @@ V1.1 有意停在保守边界：
 - `cached` 与 `patched` 都要求语法 parse 干净；`cached` 仍可携带语义诊断；
 - `patched` 要求文档此前 valid 且无诊断；
 - annotations 整体重建，不做增量补丁；
-- view 投影、布局与渲染没有增量路径；
+- 渲染没有增量路径；View 投影与布局复用见[增量视图投影与布局规范](incremental-view-layout.md)；
 - session 是同步的，不支持并发调用。
 
-下一步是增量词法、嵌套语法窗口、view 级脏区投影与增量布局。声明 → 边的解析图与结构编辑脏区装配见[依赖图规范](dependency-graph.md)。
+下一步是增量词法、嵌套语法窗口、稳定布局重排与增量渲染。声明 → 边的解析图与结构编辑脏区装配见[依赖图规范](dependency-graph.md)。
 
 ## 9. 测试与指标
 

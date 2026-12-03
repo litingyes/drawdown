@@ -16,6 +16,7 @@
     "@drawdown/layout": "workspace:*",
     "@drawdown/operations": "workspace:*",
     "@drawdown/patch": "workspace:*",
+    "@drawdown/pipeline": "workspace:*",
     "@drawdown/renderer": "workspace:*",
     "@drawdown/schema": "workspace:*",
     "@drawdown/view": "workspace:*"

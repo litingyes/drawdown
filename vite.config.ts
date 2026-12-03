@@ -96,7 +96,6 @@ export default defineConfig({
             "packages/renderer/src/theme.ts": 7,
             "packages/compiler/src/index.ts": 10,
             "packages/schema/src/registry.ts": 11,
-            "packages/view/src/projection.ts": 9,
           },
         },
       ],

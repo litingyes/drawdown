@@ -47,3 +47,7 @@
 | 场景图         | Scene Graph                | A visual intermediate representation that is independent of the rendering backend.                              |
 | 视图状态       | ViewState                  | Interaction state such as layout overrides; independent of the document and the IR.                             |
 | 能力清单       | Capability Manifest        | A machine-readable manifest of the language / types / shapes, for AI discovery.                                 |
+| 增量投影       | Incremental Projection     | Reusing unchanged projected View items and rebuilding only the changed ones.                                    |
+| 几何键         | Geometry Key               | A fingerprint of every layout input; equal keys prove geometry can be reused.                                   |
+| 布局状态       | Layout State               | Previous View + Layout + resolved intent, the snapshot an incremental relayout needs.                           |
+| 呈现会话       | Pipeline Session           | Compiler session + View projection + Layout, updated per text change.                                           |

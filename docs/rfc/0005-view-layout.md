@@ -1,9 +1,9 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred)
+- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse)
 - Stage: fifth stage of the design conversation
-- Corresponding decisions: L-001 … L-015
-- Implementation: `packages/view/src/*`, `packages/layout/src/*`
+- Corresponding decisions: L-001 … L-016
+- Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
 
 ## 1. A View is a projection, not a diagram
 
@@ -27,6 +27,8 @@ The semantic graph and the layout graph are two objects:
 | Determined by the Model | Determined by the layout engine       |
 
 The layout graph can be regenerated, cached, and recomputed by a replacement engine without changing the semantics.
+
+V1.1 adds a session-level `LayoutState` snapshot: the previous View, Layout and resolved Layout Intent. It is an adapter input for reuse, not part of the semantic IR.
 
 ## 3. Layout Intent
 
@@ -96,7 +98,7 @@ Design:
 - Layout overrides belong to an **independent ViewState** and enter neither the DSL nor the Semantic IR.
 - Revision + Cache + Stale Result Rejection.
 
-V1 does not implement layout stability or ViewState; every render is a full recompute, but identical input produces byte-identical output.
+V1.1 reuses the previous layout when a geometry key proves that every layout input is unchanged, and rematerializes metadata from the new View. When any geometry input changes it recomputes the full deterministic layout and never guides the engine with previous positions. Stable repositioning, ViewState and movement bounds remain deferred (L-012).
 
 ## 8. Coordinates and geometry
 
@@ -131,6 +133,7 @@ The built-in `layered` engine:
 6. Edge routing: orthogonal polylines across layers, straight lines within a layer, self-loops routed via a side loop.
 7. Normalization: containers may extend past the canvas, so shift everything to keep coordinates non-negative.
 8. Deduplicate adjacent points to guarantee deterministic output.
+9. Incremental path: compare geometry keys; reuse geometry and rematerialize metadata, or recompute the full layout. See the [incremental view and layout specification](../spec/incremental-view-layout.md).
 
 Parameters: `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`.
 
@@ -140,7 +143,7 @@ Text measurement: no font engine; a per-character heuristic (CJK full width, Lat
 
 - No Compound Layout: containers spanning layers will overlap.
 - No layout constraints (alignment, order, pin).
-- No ELK Adapter, no incremental layout, no layout stability.
+- No ELK adapter; no stable/incremental repositioning, only geometry-keyed reuse; no Web Worker layout execution.
 - Text measurement is approximate; different font rendering may vary.
 - Edge routing does not avoid nodes and may cross them.
 

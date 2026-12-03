@@ -3,7 +3,7 @@
 - Version: 0.1
 - Status: Accepted (implemented in `packages/language` and `packages/compiler`)
 - Corresponding RFC: [0004 compiler architecture](../rfc/0004-compiler.md)
-- Related: [V1.1 syntax tree specification](syntax-tree.md), [V1.1 text projection specification](text-projection.md)
+- Related: [V1.1 syntax tree specification](syntax-tree.md), [V1.1 text projection specification](text-projection.md), [V1.1 incremental view and layout specification](incremental-view-layout.md)
 
 ## 1. Purpose
 
@@ -234,10 +234,10 @@ V1.1 intentionally stops at a conservative boundary:
 - `cached` and `patched` require a clean syntax parse; semantic diagnostics may still exist in `cached` mode;
 - `patched` requires a previously valid, diagnostic-free document;
 - annotations are rebuilt rather than patched incrementally;
-- view projection, layout and rendering have no incremental path;
+- rendering has no incremental path; View projection and layout reuse are specified in [incremental-view-layout.md](incremental-view-layout.md);
 - a session is synchronous and not safe for concurrent callers.
 
-The next steps are incremental lexing, nested syntax windows, view-level dirty projection and incremental layout. The declaration → edge resolution graph and structural dirty-region assembly are specified in [dependency-graph.md](dependency-graph.md).
+The next steps are incremental lexing, nested syntax windows, stable layout repositioning and incremental rendering. The declaration → edge resolution graph and structural dirty-region assembly are specified in [dependency-graph.md](dependency-graph.md).
 
 ## 9. Tests and metrics
 

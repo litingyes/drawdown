@@ -1,9 +1,9 @@
 # RFC 0005 · View 与布局
 
-- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred）
+- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用）
 - 阶段：设计对话第五阶段
-- 对应决策：L-001 … L-015
-- 实现：`packages/view/src/*`、`packages/layout/src/*`
+- 对应决策：L-001 … L-016
+- 实现：`packages/view/src/*`、`packages/layout/src/*`、`packages/pipeline/src/*`
 
 ## 1. View 是投影，不是一张图
 
@@ -27,6 +27,8 @@ V1 的投影是「全部展示」：没有过滤、没有视图分组，方向�
 | 由模型决定             | 由布局引擎决定                        |
 
 布局图可以重新生成、可以被缓存、可以被替换引擎重算，而不改变语义。
+
+V1.1 增加 session 级的 `LayoutState` 快照：上一版 View、Layout 与解析后的 Layout Intent。它是复用的 adapter 输入，不属于 Semantic IR。
 
 ## 3. Layout Intent
 
@@ -96,7 +98,7 @@ interface LayoutEngine {
 - 布局覆盖属于**独立的 ViewState**，不进 DSL、不进 Semantic IR。
 - Revision + Cache + Stale Result Rejection。
 
-V1 未实现布局稳定性与 ViewState；每次渲染都是全量重算，但相同输入结果字节一致。
+V1.1 在几何键证明所有布局输入未变时复用上一版布局，并从新 View 重物化元数据；任一几何输入变化时做全量确定性重排，绝不用上一版坐标引导引擎。稳定重排、ViewState 与位移上界仍然推迟（L-012）。
 
 ## 8. 坐标与几何
 
@@ -131,6 +133,7 @@ V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉�
 6. 边路由：跨层正交折线，同层直线，自环走侧边回路。
 7. 归一化：容器可能伸出画布，整体平移保证坐标非负。
 8. 去重相邻点，保证输出确定性。
+9. 增量路径：比较几何键；复用几何并重物化元数据，或全量重排。参见[增量视图投影与布局规范](../spec/incremental-view-layout.md)。
 
 参数：`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`。
 
@@ -140,7 +143,7 @@ V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉�
 
 - 无 Compound Layout：跨层容器会重叠。
 - 无布局约束（对齐、顺序、pin）。
-- 无 ELK Adapter、无增量布局、无布局稳定性。
+- 无 ELK Adapter；无稳定/增量重排，只有几何键复用；布局不在 Web Worker 中执行。
 - 文本测量是近似值，不同字体渲染可能有差异。
 - 边路由不避让节点，可能与节点交叉。
 

@@ -1,0 +1,16 @@
+{
+  "name": "@drawdown/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@drawdown/compiler": "workspace:*",
+    "@drawdown/language": "workspace:*",
+    "@drawdown/layout": "workspace:*",
+    "@drawdown/schema": "workspace:*",
+    "@drawdown/view": "workspace:*"
+  }
+}

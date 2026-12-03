@@ -4,61 +4,19 @@ import {
   type SemanticDocument,
   type TypeRef,
 } from "@drawdown/core";
-import { type CapabilityRegistry } from "@drawdown/schema";
+import {
+  type ProjectedEdge,
+  type ProjectedGroup,
+  type ProjectedNode,
+  type ProjectOptions,
+  type ViewProjection,
+} from "./model.ts";
 
-export type Direction = "right" | "left" | "up" | "down";
-
-export const DIRECTIONS: readonly Direction[] = ["right", "left", "up", "down"];
-
-export function isDirection(value: unknown): value is Direction {
-  return (
-    value === "right" || value === "left" || value === "up" || value === "down"
-  );
-}
-
-export interface ProjectedNode {
-  readonly id: Id;
-  readonly type: TypeRef;
-  readonly label: string;
-  readonly traits: readonly TypeRef[];
-  readonly shape?: string;
-  readonly parentId?: Id;
-  readonly order: number;
-}
-
-export interface ProjectedEdge {
-  readonly id: Id;
-  readonly type: TypeRef;
-  readonly label?: string;
-  readonly source: Id;
-  readonly target: Id;
-  readonly directed: boolean;
-  readonly bidirectional: boolean;
-  readonly order: number;
-}
-
-export interface ProjectedGroup {
-  readonly id: Id;
-  readonly label: string;
-  readonly memberIds: readonly Id[];
-  readonly parentId?: Id;
-  readonly order: number;
-}
-
-export interface ViewProjection {
-  readonly id: string;
-  readonly name: string;
-  readonly direction: Direction;
-  readonly nodes: readonly ProjectedNode[];
-  readonly edges: readonly ProjectedEdge[];
-  readonly groups: readonly ProjectedGroup[];
-}
-
-export interface ProjectOptions {
-  readonly registry: CapabilityRegistry;
-  readonly id?: string;
-  readonly name?: string;
-  readonly direction?: Direction;
+export interface ProjectionUpdate {
+  readonly view: ViewProjection;
+  readonly reused: number;
+  readonly rebuilt: number;
+  readonly removed: number;
 }
 
 /**
@@ -68,18 +26,28 @@ export interface ProjectOptions {
  * is projected as groups; everything else is a node or an edge.
  */
 export function project(document: SemanticDocument, options: ProjectOptions) {
+  return reproject(document, options).view;
+}
+
+/**
+ * Reuse unchanged projected objects from `previous` and rebuild only the items
+ * whose projected fields changed. The result always equals {@link project}.
+ */
+export function reproject(
+  document: SemanticDocument,
+  options: ProjectOptions,
+  previous?: ViewProjection,
+) {
   const model =
     document.models[DEFAULT_MODEL_ID] ?? Object.values(document.models)[0];
 
   if (!model) {
     return {
-      id: options.id ?? "view-1",
-      name: options.name ?? "View",
-      direction: options.direction ?? "down",
-      nodes: [],
-      edges: [],
-      groups: [],
-    };
+      view: emptyView(options),
+      reused: 0,
+      rebuilt: 0,
+      removed: countItems(previous),
+    } satisfies ProjectionUpdate;
   }
 
   const elements = Object.values(model.elements);
@@ -91,32 +59,75 @@ export function project(document: SemanticDocument, options: ProjectOptions) {
     }
   }
 
+  const membersByGroup = new Map<Id, Id[]>();
+
+  for (const element of elements) {
+    const parentId = element.parent?.elementId;
+
+    if (parentId === undefined || !containerIds.has(parentId)) continue;
+
+    const members = membersByGroup.get(parentId);
+
+    if (members) members.push(element.id);
+    else membersByGroup.set(parentId, [element.id]);
+  }
+
+  const previousNodes = new Map(
+    (previous?.nodes ?? []).map((node) => [node.id, node] as const),
+  );
+
+  const previousGroups = new Map(
+    (previous?.groups ?? []).map((group) => [group.id, group] as const),
+  );
+
+  const previousEdges = new Map(
+    (previous?.edges ?? []).map((edge) => [edge.id, edge] as const),
+  );
+
   const nodes: ProjectedNode[] = [];
   const groups: ProjectedGroup[] = [];
-  const groupIndex = new Map<Id, number>();
+  let reused = 0;
+  let rebuilt = 0;
+  let matchedNodes = 0;
+  let matchedGroups = 0;
 
   elements.forEach((element, order) => {
     const label = element.name ?? element.id;
-    const shape = options.registry.shapeOf(element.type);
     const parentId = element.parent?.elementId;
 
     if (containerIds.has(element.id)) {
       const group: ProjectedGroup = {
         id: element.id,
         label,
-        memberIds: [],
+        memberIds: membersByGroup.get(element.id) ?? [],
         ...(parentId === undefined ? {} : { parentId }),
         order,
       };
 
-      groupIndex.set(element.id, groups.length);
+      const cached = previousGroups.get(element.id);
+
+      if (cached !== undefined) {
+        matchedGroups += 1;
+
+        if (sameGroup(cached, group)) {
+          groups.push(cached);
+
+          reused += 1;
+
+          return;
+        }
+      }
 
       groups.push(group);
+
+      rebuilt += 1;
 
       return;
     }
 
-    nodes.push({
+    const shape = options.registry.shapeOf(element.type);
+
+    const node: ProjectedNode = {
       id: element.id,
       type: element.type,
       label,
@@ -124,28 +135,30 @@ export function project(document: SemanticDocument, options: ProjectOptions) {
       ...(shape === undefined ? {} : { shape }),
       ...(parentId === undefined ? {} : { parentId }),
       order,
-    });
-  });
-
-  for (const element of elements) {
-    const parentId = element.parent?.elementId;
-
-    if (parentId === undefined) continue;
-
-    const index = groupIndex.get(parentId);
-
-    if (index === undefined) continue;
-
-    const group = groups[index]!;
-
-    groups[index] = {
-      ...group,
-      memberIds: [...group.memberIds, element.id],
     };
-  }
+
+    const cached = previousNodes.get(element.id);
+
+    if (cached !== undefined) {
+      matchedNodes += 1;
+
+      if (sameNode(cached, node)) {
+        nodes.push(cached);
+
+        reused += 1;
+
+        return;
+      }
+    }
+
+    nodes.push(node);
+
+    rebuilt += 1;
+  });
 
   const nodeIds = new Set(nodes.map((node) => node.id));
   const edges: ProjectedEdge[] = [];
+  let matchedEdges = 0;
 
   Object.values(model.relationships).forEach((relationship, order) => {
     const ends = relationship.ends;
@@ -162,7 +175,7 @@ export function project(document: SemanticDocument, options: ProjectOptions) {
     const undirected = relationship.type === "graph:undirected-edge";
     const bidirectional = relationship.type === "graph:bidirectional-edge";
 
-    edges.push({
+    const edge: ProjectedEdge = {
       id: relationship.id,
       type: relationship.type,
       ...(relationship.name === undefined ? {} : { label: relationship.name }),
@@ -171,15 +184,98 @@ export function project(document: SemanticDocument, options: ProjectOptions) {
       directed: !undirected,
       bidirectional,
       order,
-    });
+    };
+
+    const cached = previousEdges.get(relationship.id);
+
+    if (cached !== undefined) {
+      matchedEdges += 1;
+
+      if (sameEdge(cached, edge)) {
+        edges.push(cached);
+
+        reused += 1;
+
+        return;
+      }
+    }
+
+    edges.push(edge);
+
+    rebuilt += 1;
   });
 
+  const matched = matchedNodes + matchedGroups + matchedEdges;
+
+  return {
+    view: {
+      id: options.id ?? "view-1",
+      name: options.name ?? "View",
+      direction: options.direction ?? "down",
+      nodes,
+      edges,
+      groups,
+    } satisfies ViewProjection,
+    reused,
+    rebuilt,
+    removed: countItems(previous) - matched,
+  } satisfies ProjectionUpdate;
+}
+
+function emptyView(options: ProjectOptions) {
   return {
     id: options.id ?? "view-1",
     name: options.name ?? "View",
     direction: options.direction ?? "down",
-    nodes,
-    edges,
-    groups,
-  };
+    nodes: [],
+    edges: [],
+    groups: [],
+  } satisfies ViewProjection;
+}
+
+function countItems(view: ViewProjection | undefined) {
+  if (view === undefined) return 0;
+
+  return view.nodes.length + view.groups.length + view.edges.length;
+}
+
+function sameNode(first: ProjectedNode, second: ProjectedNode) {
+  return (
+    first.id === second.id &&
+    first.type === second.type &&
+    first.label === second.label &&
+    first.shape === second.shape &&
+    first.parentId === second.parentId &&
+    first.order === second.order &&
+    sameStrings(first.traits, second.traits)
+  );
+}
+
+function sameGroup(first: ProjectedGroup, second: ProjectedGroup) {
+  return (
+    first.id === second.id &&
+    first.label === second.label &&
+    first.parentId === second.parentId &&
+    first.order === second.order &&
+    sameStrings(first.memberIds, second.memberIds)
+  );
+}
+
+function sameEdge(first: ProjectedEdge, second: ProjectedEdge) {
+  return (
+    first.id === second.id &&
+    first.type === second.type &&
+    first.label === second.label &&
+    first.source === second.source &&
+    first.target === second.target &&
+    first.directed === second.directed &&
+    first.bidirectional === second.bidirectional &&
+    first.order === second.order
+  );
+}
+
+function sameStrings(first: readonly TypeRef[], second: readonly TypeRef[]) {
+  if (first.length !== second.length) return false;
+
+  return first.every((value, index) => value === second[index]);
 }

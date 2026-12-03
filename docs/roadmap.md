@@ -30,7 +30,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 - [x] Incremental compiler session (`cached` / `patched` / `assembled` / `full`; conservative full fallback)
 - [x] Declaration → edge resolution graph (lookup probes, implicit-creator closure)
 - [x] Dirty-region semantic assembly for structural edits (`assembled`; declarations, draft and validation rebuilt)
-- [ ] View-level dirty projection and incremental layout
+- [x] View-level dirty projection and incremental layout (geometry-keyed reuse; stable repositioning stays in M2)
 - [ ] JSON Schema property validation
 - [ ] Cross-file import and multiple models
 - [ ] View filtering and view-level grouping
@@ -74,14 +74,17 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## Quality metrics
 
-| Metric                | Target                                                    |
-| --------------------- | --------------------------------------------------------- |
-| Incremental ≡ full    | Semantics and diagnostics match on every incremental path |
-| Formatter idempotence | `format(format(x)) === format(x)`                         |
-| CST round-trip        | `printCst(parse(x).cst) === x` for every input            |
-| Render determinism    | Byte-identical for the same input                         |
-| Syntax error recovery | Truncated input still yields Draft + diagnostics          |
-| AI editing            | A single-object change produces only local text changes   |
+| Metric                | Target                                                        |
+| --------------------- | ------------------------------------------------------------- |
+| Incremental ≡ full    | Semantics and diagnostics match on every incremental path     |
+| Presentation ≡ full   | View and Layout match a full project + layout on every update |
+| Layout reuse safety   | Geometry is reused only when the geometry key is unchanged    |
+| No stale presentation | An invalid document returns no View or Layout                 |
+| Formatter idempotence | `format(format(x)) === format(x)`                             |
+| CST round-trip        | `printCst(parse(x).cst) === x` for every input                |
+| Render determinism    | Byte-identical for the same input                             |
+| Syntax error recovery | Truncated input still yields Draft + diagnostics              |
+| AI editing            | A single-object change produces only local text changes       |
 
 ## Non-goals
 

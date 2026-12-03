@@ -2,10 +2,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { createSourceFile } from "@drawdown/core";
 import { compile } from "@drawdown/compiler";
-import { layout } from "@drawdown/layout";
+import { present } from "@drawdown/pipeline";
 import { buildScene, defaultTheme, renderSvg } from "@drawdown/renderer";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
-import { isDirection, project } from "@drawdown/view";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
 import { type CliIo } from "../io.ts";
 import { printDiagnostics, readTextFile } from "./shared.ts";
@@ -42,17 +41,15 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   }
 
   const registry = createRegistry(builtinVocabularies());
-  const view = result.views[0];
+  const presented = present(result, { registry });
 
-  const direction =
-    view !== undefined && isDirection(view.options["direction"])
-      ? view.options["direction"]
-      : "down";
+  if (presented.status !== "rendered") {
+    io.err("error: cannot render the document\n");
 
-  const projection = project(result.state.document, { registry, direction });
-  const layoutResult = layout(projection);
+    return 1;
+  }
 
-  const scene = buildScene(layoutResult, defaultTheme, {
+  const scene = buildScene(presented.layout, defaultTheme, {
     title: result.ast.graph?.name ?? basename(path),
   });
 

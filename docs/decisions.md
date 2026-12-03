@@ -64,23 +64,24 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 
 ## L · View and layout (Phase 5)
 
-| ID    | Decision                                                                         | Status   | Implementation                              |
-| ----- | -------------------------------------------------------------------------------- | -------- | ------------------------------------------- |
-| L-001 | View role: Semantic Projection                                                   | Accepted | Done                                        |
-| L-002 | Layout model: separate Layout Graph                                              | Accepted | Done                                        |
-| L-003 | Theme handling: geometry resolution before Layout, visual rendering after Layout | Accepted | Partial (no theme geometry resolution)      |
-| L-004 | Layout unit: Logical CSS Pixel                                                   | Accepted | Done                                        |
-| L-005 | Coordinate system: local coordinates + world coordinates                         | Accepted | Partial (world coordinates only)            |
-| L-006 | Default algorithm: Auto Selection                                                | Proposed | Fixed to layered                            |
-| L-007 | Primary algorithm engine: elkjs                                                  | Deferred | Built-in engine                             |
-| L-008 | Default flow Layout: ELK Layered                                                 | Proposed | Built-in layered                            |
-| L-009 | Constraint system: Hard / Soft / Preferences                                     | Deferred | Not started                                 |
-| L-010 | Nested Layout: Compound Layout                                                   | Accepted | Not started (flat + derived bounding boxes) |
-| L-011 | Port: Semantic Port and Layout Port are separate                                 | Deferred | Not started                                 |
-| L-012 | Layout stability: Previous Layout + Assisted Mode                                | Deferred | Not started                                 |
-| L-013 | Geometry is separate from Semantic IR                                            | Accepted | Done                                        |
-| L-014 | Execution environment: Web Worker                                                | Deferred | CLI runs synchronously                      |
-| L-015 | Layout updates: Revision + Cache + Stale Result Rejection                        | Deferred | Not started                                 |
+| ID    | Decision                                                                                                                                                          | Status   | Implementation                                          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------- |
+| L-001 | View role: Semantic Projection                                                                                                                                    | Accepted | Done                                                    |
+| L-002 | Layout model: separate Layout Graph                                                                                                                               | Accepted | Done                                                    |
+| L-003 | Theme handling: geometry resolution before Layout, visual rendering after Layout                                                                                  | Accepted | Partial (no theme geometry resolution)                  |
+| L-004 | Layout unit: Logical CSS Pixel                                                                                                                                    | Accepted | Done                                                    |
+| L-005 | Coordinate system: local coordinates + world coordinates                                                                                                          | Accepted | Partial (world coordinates only)                        |
+| L-006 | Default algorithm: Auto Selection                                                                                                                                 | Proposed | Fixed to layered                                        |
+| L-007 | Primary algorithm engine: elkjs                                                                                                                                   | Deferred | Built-in engine                                         |
+| L-008 | Default flow Layout: ELK Layered                                                                                                                                  | Proposed | Built-in layered                                        |
+| L-009 | Constraint system: Hard / Soft / Preferences                                                                                                                      | Deferred | Not started                                             |
+| L-010 | Nested Layout: Compound Layout                                                                                                                                    | Accepted | Not started (flat + derived bounding boxes)             |
+| L-011 | Port: Semantic Port and Layout Port are separate                                                                                                                  | Deferred | Not started                                             |
+| L-012 | Layout stability: Previous Layout + Assisted Mode                                                                                                                 | Deferred | Not started (geometry reuse never moves existing nodes) |
+| L-013 | Geometry is separate from Semantic IR                                                                                                                             | Accepted | Done                                                    |
+| L-014 | Execution environment: Web Worker                                                                                                                                 | Deferred | CLI runs synchronously                                  |
+| L-015 | Layout updates: Revision + Cache + Stale Result Rejection                                                                                                         | Deferred | Not started                                             |
+| L-016 | Incremental presentation: per-item projection fingerprints + geometry-keyed layout reuse via a LayoutState snapshot; full fallback; stable repositioning deferred | Accepted | Done (`@drawdown/pipeline`, `reproject`, `relayout`)    |
 
 ## T · Theme and rendering (Phase 6)
 
@@ -146,3 +147,4 @@ Records every design decision for Drawdown. `Status` is the design conclusion; `
 | V-013 | Bilingual docs site: `docs/` is the English default locale, `docs/zh/` is the Chinese locale; navigation and sidebar are generated from the page manifest in `docs/.vitepress/config.mts`                               | English is the default entry point, Chinese keeps the original design corpus; the page manifest avoids structural drift between the two languages                                                                                   |
 | V-014 | A tenth private package, `@drawdown/patch`, owns text projection; `@drawdown/operations` stays core-only                                                                                                                | Text projection is a projection adapter, not a semantic mutation primitive; keeping the dependency direction out of operations avoids pulling the compiler into the in-memory API                                                   |
 | V-015 | The resolution graph is session-only: `compile()` does not build it, `CompileResult` does not carry it, and the public query facade is `session.graph`                                                                  | Keeps the pure compile result lean and the incremental machinery out of the IR contract                                                                                                                                             |
+| V-016 | An eleventh private package, `@drawdown/pipeline`, owns the presentation session; View and Layout keep layer-local incremental primitives                                                                               | Mirrors `CompilerSession` without inverting the layer dependencies; the compiler stays below View and Layout                                                                                                                        |

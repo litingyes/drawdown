@@ -206,6 +206,9 @@ importers:
       '@drawdown/patch':
         specifier: workspace:*
         version: link:packages/patch
+      '@drawdown/pipeline':
+        specifier: workspace:*
+        version: link:packages/pipeline
       '@drawdown/renderer':
         specifier: workspace:*
         version: link:packages/renderer
@@ -254,6 +257,9 @@ importers:
       '@drawdown/patch':
         specifier: workspace:*
         version: link:../patch
+      '@drawdown/pipeline':
+        specifier: workspace:*
+        version: link:../pipeline
       '@drawdown/renderer':
         specifier: workspace:*
         version: link:../renderer
@@ -316,6 +322,24 @@ importers:
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema
+
+  packages/pipeline:
+    dependencies:
+      '@drawdown/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@drawdown/language':
+        specifier: workspace:*
+        version: link:../language
+      '@drawdown/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@drawdown/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@drawdown/view':
+        specifier: workspace:*
+        version: link:../view
 
   packages/renderer:
     dependencies:

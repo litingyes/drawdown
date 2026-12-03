@@ -105,6 +105,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 semantic dependency graph specification",
         zh: "V1.1 语义依赖图与脏区装配规范",
       },
+      {
+        link: "/spec/incremental-view-layout",
+        en: "V1.1 incremental view and layout specification",
+        zh: "V1.1 增量视图投影与布局规范",
+      },
     ],
   },
 ];
