@@ -61,6 +61,19 @@ IR 是稳定的对象模型：元素、关系、end、Trait、属性与 Annotati
 
 严重级别变化时，诊断码仍然稳定：两种模式都是 `W_UNKNOWN_TYPE` 与 `W_UNKNOWN_TRAIT`；Strict 提高的是 severity，不是发明新码。编辑器和 Agent 应匹配码，而不是消息文本。
 
+## 类型化属性
+
+词汇表中的 Type 或 Trait 可以声明属性 Schema。Schema 不写在文档里，而是编译器所用 registry 的一部分。内置 graph 词汇表在 `graph:node` 上声明了 `tags`，并给 `service` 增加了 `runtime`、`memory` 与 `replicas`；其他属性仍然允许，因此 Schema 是约束而不是封闭清单。
+
+<DraftStrictDemo
+  id="compile-properties"
+  :example="data.examples['compile-properties']"
+/>
+
+Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文档 `valid`，所以编辑值的过程中图仍然渲染。Strict 把同样的码升级为 error，文档变成 invalid。每条诊断都会指出声明约束的 Schema，例如 ``declared by type `graph:service` ``。
+
+`id` 是保留属性，永远不按数据处理。词汇表可以用 `additionalProperties: false` 封闭根记录；此时未知属性是 `W_PROPERTY_UNKNOWN`，缺少 `required` 属性是 `W_PROPERTY_REQUIRED`。支持的子集与组合规则见[属性 Schema 规范](/zh/spec/property-schema)。
+
 ## 能解析，但暂不生效
 
 有些声明被语法接受，但在 V1 没有效果：
@@ -81,3 +94,4 @@ IR 是稳定的对象模型：元素、关系、end、Trait、属性与 Annotati
 2. 把 `service` 改成 `servce`。Draft 仍带警告渲染；打开 Strict 就变成 invalid。
 3. 打开 IR tab，在 Document 里找到命名边的 id（`read`）。
 4. 加一个未解析的点引用。Draft 下状态变成 incomplete。
+5. 把 `memory` 改成字符串并打开 Strict。Draft 保留图并报 `W_PROPERTY_INVALID`；Strict 拒绝该文档。

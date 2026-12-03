@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { compileText } from "@drawdown/compiler";
 import { computeRevision, type Operation } from "@drawdown/operations";
 import { applyOperationsToText, applyTextEdits } from "@drawdown/patch";
+import {
+  builtinVocabularies,
+  createRegistry,
+  type Vocabulary,
+} from "@drawdown/schema";
 
 function compiled(text: string) {
   const result = compileText(text, { path: "test.draw" });
@@ -56,6 +61,37 @@ function assertOnlyEditsChanged(
 
   assert.equal(result.text.slice(patchedCursor), source.slice(sourceCursor));
 }
+
+void test("qualified traits project to text and recompile", () => {
+  const vocabulary: Vocabulary = {
+    prefix: "demo",
+    types: [
+      {
+        id: "demo:task",
+        vocabulary: "demo",
+        capabilities: ["connectable", "labelable", "annotation-target"],
+      },
+    ],
+    traits: [{ id: "demo:audited", vocabulary: "demo" }],
+  };
+
+  const registry = createRegistry([...builtinVocabularies(), vocabulary]);
+  const source = 'graph "G" {\n  t: demo.task "Task"\n}\n';
+
+  const result = applyOperationsToText(
+    source,
+    [{ op: "updateElement", id: "t", patch: { traits: ["demo:audited"] } }],
+    { path: "test.draw", registry },
+  );
+
+  assert.equal(result.status, "applied");
+
+  assert.match(result.text, /with demo\.audited/);
+
+  const recompiled = compileText(result.text, { path: "test.draw", registry });
+
+  assert.equal(recompiled.state.status, "valid");
+});
 
 void test("updating an element rewrites only its statement", () => {
   const source = 'graph {\n  a: service "A"\n  b: service "B"\n}\n';

@@ -84,7 +84,7 @@ Dotted references:
 - Type references: `prefix:name`; no prefix defaults to `graph:`; the dotted form `cloud.aws.lambda` normalizes to `cloud:aws.lambda`.
 - Types are registered through `TypeDefinition`: parent type, capabilities (container / connectable / labelable / …), default shape, property schema.
 - Traits are registered through `TraitDefinition`; a Trait can affect validation and the Theme, but does not change the primary type.
-- The property validation plan reuses JSON Schema 2020-12; V1 has not wired it up yet, and properties are accepted as `Value`.
+- Property validation reuses a JSON Schema 2020-12 subset declared on the Type or Trait; Draft reports warnings and Strict reports errors. See the [property schema specification](../spec/property-schema.md).
 
 The capability model lets the compiler answer:
 
@@ -200,7 +200,7 @@ Three property tests are hard requirements:
 | ---------------------------------------------- | --------------------------------------------------------- |
 | Parse / Declare / Resolve / Validate / Promote | Implemented                                               |
 | Error recovery and Draft/Strict                | Implemented                                               |
-| Type and Trait Registry                        | Implemented (property schema not wired up)                |
+| Type and Trait Registry                        | Implemented (property schema validation)                  |
 | Diagnostic codes and format                    | Implemented                                               |
 | Lossless CST                                   | Implemented                                               |
 | Text projection (add/update/remove + edges)    | Implemented (`packages/patch`)                            |

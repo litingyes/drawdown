@@ -53,8 +53,8 @@ parts that did not change are not reprinted from the AST.
 ## Capability manifest
 
 `drawdown schema` prints a machine-readable description of the vocabulary:
-types, traits, capabilities, shapes and limits. An agent can read it instead of
-being prompted with the whole language reference.
+types, traits, capabilities, shapes, property schemas and limits. An agent can
+read it instead of being prompted with the whole language reference.
 
 <TypeTable :manifest="data.manifest" />
 
@@ -63,7 +63,9 @@ pnpm exec drawdown schema
 ```
 
 The manifest is generated from the same registry the compiler uses. If a type
-is not in the manifest, it is not in the compiler.
+is not in the manifest, it is not in the compiler. In the properties column a
+`*` marks a required property; a type without a schema accepts any property,
+and the built-in graph schemas are open by design.
 
 ## Determinism and tests
 
@@ -78,5 +80,6 @@ is not in the manifest, it is not in the compiler.
 1. Copy a source sample into a file and run `drawdown fmt` on it.
 2. Run `drawdown schema` and find the `graph:group` capabilities. `container`
    is what turns an element into a group.
-3. Run `drawdown ir` on the same file and compare the result with the IR tab
+3. Find `graph:service` in the manifest and read its `memory` schema.
+4. Run `drawdown ir` on the same file and compare the result with the IR tab
    in the Playground.

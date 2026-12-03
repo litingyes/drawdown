@@ -19,6 +19,7 @@
 | 类型           | Type                       | What an object is, in the canonical form `prefix:name`.                                                           |
 | Trait          | Trait                      | Extra semantic capability or classification, independent of Type and Property.                                    |
 | 属性           | Property                   | Typed structured data.                                                                                            |
+| 属性 Schema    | Property Schema            | The JSON Schema subset a vocabulary Type or Trait declares for property values; the compiler validates it.        |
 | 注解           | Annotation                 | A note attached to one or more Elements; it is not rendered as a node.                                            |
 | 草稿           | Draft                      | An intermediate Model that permits unresolved references.                                                         |
 | 严格模式       | Strict Mode                | A compilation mode in which unresolved references, unknown types and the like are escalated to errors.            |

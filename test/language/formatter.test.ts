@@ -59,6 +59,16 @@ void test("formatter keeps relationship traits", () => {
   assert.equal(formatText(formatted), formatted);
 });
 
+void test("formatter keeps qualified trait names", () => {
+  const formatted = formatText(
+    'graph {\n  a: service "A" with demo.audited, critical\n}\n',
+  );
+
+  assert.match(formatted, /with demo\.audited, critical/);
+
+  assert.equal(formatText(formatted), formatted);
+});
+
 void test("formatter canonicalizes bare-word values", () => {
   const formatted = formatText(
     'graph {\n  a: service "A" {\n    runtime: node\n    tags: [x, y]\n  }\n}\n',

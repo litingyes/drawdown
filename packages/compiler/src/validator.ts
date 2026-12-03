@@ -12,8 +12,9 @@ import {
   type Id,
   type SemanticDocument,
   type SourceSpan,
+  type Value,
 } from "@drawdown/core";
-import { type CapabilityRegistry } from "@drawdown/schema";
+import { propertyIssues, type CapabilityRegistry } from "@drawdown/schema";
 
 export interface ValidateOptions {
   readonly strict: boolean;
@@ -29,15 +30,25 @@ export interface ValidateResult {
   readonly diagnostics: readonly Diagnostic[];
 }
 
+type PropertyCarrier = {
+  readonly id: Id;
+  readonly type: string;
+  readonly traits: readonly string[];
+  readonly properties: Readonly<Record<string, Value>>;
+};
+
+type Report = (
+  severity: "error" | "warning",
+  code: Diagnostic["code"],
+  message: string,
+  elementId?: Id,
+  related?: { readonly message: string; readonly span?: SourceSpan },
+) => void;
+
 export function validateDraft(draft: DraftDocument, options: ValidateOptions) {
   const diagnostics: Diagnostic[] = [];
 
-  const report = (
-    severity: "error" | "warning",
-    code: Diagnostic["code"],
-    message: string,
-    elementId?: Id,
-  ) => {
+  const report: Report = (severity, code, message, elementId, related) => {
     const span = elementId ? options.spans?.get(elementId) : undefined;
 
     const input = {
@@ -45,6 +56,7 @@ export function validateDraft(draft: DraftDocument, options: ValidateOptions) {
       message,
       ...(span === undefined ? {} : { span }),
       ...(options.path === undefined ? {} : { path: options.path }),
+      ...(related === undefined ? {} : { related: [related] }),
     };
 
     diagnostics.push(severity === "error" ? error(input) : warning(input));
@@ -139,6 +151,14 @@ export function validateDraft(draft: DraftDocument, options: ValidateOptions) {
     for (const relationship of Object.values(relationships)) {
       validateRelationship(relationship, elements, options.registry, report);
     }
+
+    validateProperties(
+      elements,
+      relationships,
+      options.registry,
+      options.strict,
+      report,
+    );
   }
 
   return {
@@ -151,12 +171,7 @@ function validateRelationship(
   relationship: DraftRelationship,
   elements: Readonly<Record<Id, DraftElement>>,
   registry: CapabilityRegistry,
-  report: (
-    severity: "error" | "warning",
-    code: Diagnostic["code"],
-    message: string,
-    elementId?: Id,
-  ) => void,
+  report: Report,
 ) {
   if (relationship.ends.length !== 2) {
     report(
@@ -192,5 +207,47 @@ function validateRelationship(
         element.id,
       );
     }
+  }
+}
+
+function validateProperties(
+  elements: Readonly<Record<Id, DraftElement>>,
+  relationships: Readonly<Record<Id, DraftRelationship>>,
+  registry: CapabilityRegistry,
+  strict: boolean,
+  report: Report,
+) {
+  const severity = strict ? "error" : "warning";
+
+  for (const element of Object.values(elements)) {
+    checkPropertyCarrier(element, severity, registry, report);
+  }
+
+  for (const relationship of Object.values(relationships)) {
+    checkPropertyCarrier(relationship, severity, registry, report);
+  }
+}
+
+function checkPropertyCarrier(
+  object: PropertyCarrier,
+  severity: "error" | "warning",
+  registry: CapabilityRegistry,
+  report: Report,
+) {
+  const sources = registry.propertySchemasFor(object.type, object.traits);
+
+  if (sources.length === 0) return;
+
+  for (const issue of propertyIssues(object.properties, sources)) {
+    const code =
+      issue.kind === "invalid"
+        ? DIAGNOSTIC_CODES.propertyInvalid
+        : issue.kind === "required"
+          ? DIAGNOSTIC_CODES.propertyRequired
+          : DIAGNOSTIC_CODES.propertyUnknown;
+
+    report(severity, code, issue.message, object.id, {
+      message: `declared by ${issue.source.kind} \`${issue.source.id}\``,
+    });
   }
 }

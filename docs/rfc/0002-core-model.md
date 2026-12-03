@@ -86,7 +86,11 @@ A property is typed data, not an arbitrary JSON dumping ground:
 - JSON Schema is reused for structural validation; cross-element references and end constraints are the Semantic Validator's job;
 - properties must not be confused with layout or theme properties.
 
-V1 does not yet hook up JSON Schema validation; properties are accepted as `Value` and preserved.
+V1.1 wires up a JSON Schema 2020-12 subset. A Type or Trait declares a
+property schema in the registry; violations are Draft warnings and Strict
+errors, and the raw value still enters the IR. The supported subset and the
+composition rules are specified in the
+[property schema specification](../spec/property-schema.md).
 
 ### Annotation
 
@@ -192,7 +196,7 @@ Several disconnected nodes are not an error; connectivity is decided by domain r
 | -------------------------------------- | ------------------------------------------------------------------ |
 | Element / Relationship / ends / parent | Implemented                                                        |
 | ID rules                               | Implemented (V1 simplified strategy)                               |
-| Traits / Properties                    | Implemented (no JSON Schema validation)                            |
+| Traits / Properties                    | Implemented (property schema subset)                               |
 | Annotations                            | Implemented (`@name("…")` metadata → Annotation)                   |
 | Draft / Strict                         | Implemented                                                        |
 | Validation rules                       | Implemented (ID, alias, references, containment, ends, type/Trait) |

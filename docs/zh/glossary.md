@@ -19,6 +19,7 @@
 | 类型           | Type                       | 对象是什么，规范形式 `prefix:name`。                                              |
 | Trait          | Trait                      | 附加语义能力或分类，独立于 Type 与 Property。                                     |
 | 属性           | Property                   | 类型化的结构化数据。                                                              |
+| 属性 Schema    | Property Schema            | 词汇表 Type 或 Trait 为属性值声明的 JSON Schema 子集，由编译器校验。              |
 | 注解           | Annotation                 | 关联到一个或多个元素的说明，不渲染为节点。                                        |
 | 草稿           | Draft                      | 允许未解析引用的中间模型。                                                        |
 | 严格模式       | Strict Mode                | 未解析引用、未知类型等升级为错误的编译模式。                                      |

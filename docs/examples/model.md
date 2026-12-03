@@ -77,6 +77,8 @@ Elements carry semantic data that does not affect geometry:
 
 - **Properties** are JSON-like values: strings, numbers, booleans, `null`,
   arrays and objects. Bare words such as `direction: right` become strings.
+  The vocabulary may declare a property schema: a value that violates it is a
+  Draft warning and a Strict error.
 - **Traits** are semantic labels written with `with`. `critical`,
   `deprecated` and `externally-visible` have built-in theme accents; a trait
   does not add geometry.
@@ -88,7 +90,9 @@ Elements carry semantic data that does not affect geometry:
 
 The compiler stores properties on the element, but the View projection and
 layout do not read them. Changing `memory` or `runtime` cannot move a node;
-changing a label or the topology can.
+changing a label or the topology can. Validation is semantic, not geometric:
+`memory: "lots"` warns in Draft and fails in Strict, while an unknown property
+stays allowed unless a vocabulary closes its schema.
 
 ## Implicit nodes
 
@@ -114,3 +118,5 @@ Open [Model in the Playground](/playground?example=model-groups) and:
    relationships do not change.
 3. Remove a group's last child. The empty group is not rendered.
 4. Change a property value. The diagram stays byte-identical.
+5. Set `memory` to a string. Draft keeps the diagram with a warning; toggle
+   Strict and the document becomes invalid.

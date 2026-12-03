@@ -82,6 +82,31 @@ Diagnostic codes are stable even when the severity changes:
 raises the severity rather than inventing new codes. Editors and agents should
 match on codes, not message text.
 
+## Typed properties
+
+A Type or Trait in the vocabulary can declare a property schema. The schema is
+not written in the document; it belongs to the registry the compiler runs with.
+The built-in graph vocabulary types `tags` on `graph:node` and adds
+`runtime`, `memory` and `replicas` to `service`. Other properties stay allowed,
+so the schema is a contract without closing the record.
+
+<DraftStrictDemo
+  id="compile-properties"
+  :example="data.examples['compile-properties']"
+/>
+
+Draft reports one `W_PROPERTY_INVALID` per violated constraint and keeps the
+document `valid`, so the diagram still renders while values are being edited.
+Strict raises the same codes to errors and the document becomes invalid. Each
+diagnostic names the schema that declared the constraint, for example
+``declared by type `graph:service` ``.
+
+The `id` property is reserved and never validated as data. A vocabulary can
+close its schema with `additionalProperties: false`; then an unknown property
+is `W_PROPERTY_UNKNOWN`, and a missing `required` property is
+`W_PROPERTY_REQUIRED`. The supported subset and the composition rules are in
+the [property schema specification](/spec/property-schema).
+
 ## Parsed but not applied
 
 Some declarations are accepted by the grammar but have no effect in V1:
@@ -107,3 +132,5 @@ Open [the compiler examples](/playground?example=compile-valid) and:
    Strict and it becomes invalid.
 3. Open the IR tab and find the named edge id (`read`) in the Document.
 4. Add an unresolved dotted reference. The status becomes incomplete in Draft.
+5. Set `memory` to a string and open Strict. Draft keeps the diagram with
+   `W_PROPERTY_INVALID`; Strict rejects the document.

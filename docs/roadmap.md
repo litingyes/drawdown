@@ -31,7 +31,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 - [x] Declaration → edge resolution graph (lookup probes, implicit-creator closure)
 - [x] Dirty-region semantic assembly for structural edits (`assembled`; declarations, draft and validation rebuilt)
 - [x] View-level dirty projection and incremental layout (geometry-keyed reuse; stable repositioning stays in M2)
-- [ ] JSON Schema property validation
+- [x] JSON Schema property validation (2020-12 subset; type/trait composition)
 - [ ] Cross-file import and multiple models
 - [ ] View filtering and view-level grouping
 - [ ] `extend` / `augment` mechanism for repeated declarations

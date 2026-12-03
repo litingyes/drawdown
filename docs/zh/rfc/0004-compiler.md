@@ -84,7 +84,7 @@ V1 的编译顺序：
 - 类型引用：`prefix:name`；无前缀默认 `graph:`；点号写法 `cloud.aws.lambda` 归一化为 `cloud:aws.lambda`。
 - 类型通过 `TypeDefinition` 注册：父类型、能力（container / connectable / labelable / …）、默认形状、属性 Schema。
 - Trait 通过 `TraitDefinition` 注册；Trait 可影响校验与主题，但不改变主类型。
-- 属性校验计划复用 JSON Schema 2020-12；V1 尚未接入，属性按 `Value` 接受。
+- 属性校验复用 Type 或 Trait 上声明的 JSON Schema 2020-12 子集；Draft 报警告，Strict 报错误。见[属性 Schema 规范](../spec/property-schema.md)。
 
 能力模型让编译器可以回答：
 
@@ -200,7 +200,7 @@ Monorepo 按演进速度拆包：
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Parse / Declare / Resolve / Validate / Promote | 已实现                                                |
 | 错误恢复与 Draft/Strict                        | 已实现                                                |
-| 类型与 Trait Registry                          | 已实现（属性 Schema 未接入）                          |
+| 类型与 Trait Registry                          | 已实现（属性 Schema 校验）                            |
 | 诊断码与格式                                   | 已实现                                                |
 | 无损 CST                                       | 已实现                                                |
 | 文本投影（add/update/remove + edge）           | 已实现（`packages/patch`）                            |

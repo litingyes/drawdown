@@ -86,7 +86,7 @@ V1 只实现文档内引用；跨文档引用保留结构（`document?`），Def
 - 复用 JSON Schema 做结构校验，跨元素引用与端点约束由 Semantic Validator 负责；
 - 属性不能与布局、主题属性混淆。
 
-V1 尚未接入 JSON Schema 校验，属性按 `Value` 接受并保留。
+V1.1 已接入 JSON Schema 2020-12 的子集。Type 或 Trait 在 registry 中声明属性 Schema；违反时 Draft 警告、Strict 错误，原值仍进入 IR。支持的子集与组合规则见[属性 Schema 规范](../spec/property-schema.md)。
 
 ### Annotation
 
@@ -192,7 +192,7 @@ type CompilationState =
 | -------------------------------------- | ------------------------------------------------ |
 | Element / Relationship / ends / parent | 已实现                                           |
 | ID 规则                                | 已实现（V1 简化策略）                            |
-| Traits / Properties                    | 已实现（无 JSON Schema 校验）                    |
+| Traits / Properties                    | 已实现（属性 Schema 子集）                       |
 | Annotations                            | 已实现（`@name("…")` 元数据 → Annotation）       |
 | Draft / Strict                         | 已实现                                           |
 | 校验规则                               | 已实现（ID、alias、引用、包含、端点、类型/技能） |

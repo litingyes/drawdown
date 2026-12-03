@@ -20,47 +20,49 @@
 
 ## S · DSL 语法（第三阶段）
 
-| ID    | 决策                                                       | 状态                         | 实现                                   |
-| ----- | ---------------------------------------------------------- | ---------------------------- | -------------------------------------- |
-| S-001 | Hybrid Syntax：Expression / Declaration / Composition 共存 | Accepted                     | Done                                   |
-| S-002 | Alias 与 Label 分离                                        | Accepted                     | Done                                   |
-| S-003 | 支持隐式节点创建                                           | Accepted                     | Done                                   |
-| S-004 | 支持节点类型声明                                           | Accepted                     | Done                                   |
-| S-005 | `->` / `<-` / `<->` / `--` 四种关系运算符                  | Accepted                     | Done                                   |
-| S-006 | 支持命名 Relationship                                      | Accepted                     | Done                                   |
-| S-007 | 支持链式简写                                               | Accepted                     | Done                                   |
-| S-008 | 嵌套声明表达 Semantic Containment                          | Accepted                     | Done                                   |
-| S-009 | Trait 独立于 Type 与 Property                              | Accepted                     | Done                                   |
-| S-010 | JSON-like Property Values                                  | Accepted                     | Partial（无 JSON Schema 校验）         |
-| S-011 | View / Theme 独立于 Model                                  | Accepted                     | Partial（View 方向生效，Theme 仅解析） |
-| S-012 | 通用表达式与宏                                             | Deferred                     | 未引入                                 |
-| S-013 | 显式持久化 ID 的写法                                       | Accepted（V1 用 `id:` 属性） | Done                                   |
-| S-014 | 多模型、跨文件 import 语法                                 | Deferred                     | 仅解析 import                          |
-| S-015 | View-level Grouping                                        | Deferred                     | 未实现                                 |
-| S-016 | Edge 声明也接受与 Node 相同的 `with` trait 子句            | Accepted                     | Done                                   |
+| ID    | 决策                                                       | 状态                         | 实现                                          |
+| ----- | ---------------------------------------------------------- | ---------------------------- | --------------------------------------------- |
+| S-001 | Hybrid Syntax：Expression / Declaration / Composition 共存 | Accepted                     | Done                                          |
+| S-002 | Alias 与 Label 分离                                        | Accepted                     | Done                                          |
+| S-003 | 支持隐式节点创建                                           | Accepted                     | Done                                          |
+| S-004 | 支持节点类型声明                                           | Accepted                     | Done                                          |
+| S-005 | `->` / `<-` / `<->` / `--` 四种关系运算符                  | Accepted                     | Done                                          |
+| S-006 | 支持命名 Relationship                                      | Accepted                     | Done                                          |
+| S-007 | 支持链式简写                                               | Accepted                     | Done                                          |
+| S-008 | 嵌套声明表达 Semantic Containment                          | Accepted                     | Done                                          |
+| S-009 | Trait 独立于 Type 与 Property                              | Accepted                     | Done                                          |
+| S-010 | JSON-like Property Values                                  | Accepted                     | Done（2020-12 子集；Draft 警告、Strict 错误） |
+| S-011 | View / Theme 独立于 Model                                  | Accepted                     | Partial（View 方向生效，Theme 仅解析）        |
+| S-012 | 通用表达式与宏                                             | Deferred                     | 未引入                                        |
+| S-013 | 显式持久化 ID 的写法                                       | Accepted（V1 用 `id:` 属性） | Done                                          |
+| S-014 | 多模型、跨文件 import 语法                                 | Deferred                     | 仅解析 import                                 |
+| S-015 | View-level Grouping                                        | Deferred                     | 未实现                                        |
+| S-016 | Edge 声明也接受与 Node 相同的 `with` trait 子句            | Accepted                     | Done                                          |
+| S-017 | Trait 子句接受限定点号名（`with demo.audited`）            | Accepted                     | Done                                          |
 
 ## C · 编译器（第四阶段）
 
-| ID    | 决策                                                                                | 状态     | 实现                                                |
-| ----- | ----------------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
-| C-001 | 编译器模式：长期持有的 Language Service                                             | Accepted | Partial（session 已实现；LSP 推迟）                 |
-| C-002 | 编译结构：CST → AST → Typed IR                                                      | Accepted | Partial（无损 CST；IR 仍由 AST 构建）               |
-| C-003 | 源代码保存：Source Text + Source Map                                                | Accepted | Done（CST + `compile().locations`）                 |
-| C-004 | 语义解析：Multi-pass Compiler                                                       | Accepted | Done                                                |
-| C-005 | 引用解析：Scoped Symbol Table                                                       | Accepted | Done                                                |
-| C-006 | 容错模式：Draft / Strict                                                            | Accepted | Done                                                |
-| C-007 | 属性校验：JSON Schema + Semantic Validator                                          | Accepted | Partial（无 JSON Schema）                           |
-| C-008 | 增量解析：手写语句窗口；评估后未采用 Lezer                                          | Accepted | 已实现（`IncrementalParser`）                       |
-| C-009 | 依赖更新：语义依赖图 + 探针验证的复用；结构编辑装配并保守回退全量                   | Accepted | 已实现（session 解析图 + `assembled`）              |
-| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                          | Accepted | Done（adapter + 独立 IR）                           |
-| C-011 | 编辑接口：Transactional Semantic Operations                                         | Accepted | Done（内存 + 结构文本投影）                         |
-| C-012 | 编辑器协议：LSP Compatibility                                                       | Deferred | 未实现                                              |
-| C-013 | AI 接口：Structured Diagram Operations                                              | Accepted | Done（操作 + schema --json）                        |
-| C-014 | 测试标准：Incremental / Full Compilation Equivalence                                | Accepted | 已实现（parser/compiler/assembled fuzz + 字段等价） |
-| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树               | Accepted | Done（`printCst` 回放测试）                         |
-| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败      | Accepted | Partial（结构操作）                                 |
-| C-017 | 增量 session：单次连续变更、span 安全复用、显式全量回退、不返回陈旧结果             | Accepted | 已实现（`IncrementalParser` + `CompilerSession`）   |
-| C-018 | 脏区装配：用映射 span 维持单元身份、查找探针、隐式创建者闭包；复用注入普通 resolver | Accepted | 已实现（`assembled`）                               |
+| ID    | 决策                                                                                                                                                                | 状态     | 实现                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
+| C-001 | 编译器模式：长期持有的 Language Service                                                                                                                             | Accepted | Partial（session 已实现；LSP 推迟）                 |
+| C-002 | 编译结构：CST → AST → Typed IR                                                                                                                                      | Accepted | Partial（无损 CST；IR 仍由 AST 构建）               |
+| C-003 | 源代码保存：Source Text + Source Map                                                                                                                                | Accepted | Done（CST + `compile().locations`）                 |
+| C-004 | 语义解析：Multi-pass Compiler                                                                                                                                       | Accepted | Done                                                |
+| C-005 | 引用解析：Scoped Symbol Table                                                                                                                                       | Accepted | Done                                                |
+| C-006 | 容错模式：Draft / Strict                                                                                                                                            | Accepted | Done                                                |
+| C-007 | 属性校验：JSON Schema + Semantic Validator                                                                                                                          | Accepted | Done（2020-12 子集）                                |
+| C-008 | 增量解析：手写语句窗口；评估后未采用 Lezer                                                                                                                          | Accepted | 已实现（`IncrementalParser`）                       |
+| C-009 | 依赖更新：语义依赖图 + 探针验证的复用；结构编辑装配并保守回退全量                                                                                                   | Accepted | 已实现（session 解析图 + `assembled`）              |
+| C-010 | 布局：Layout Adapter，禁止污染 Semantic IR                                                                                                                          | Accepted | Done（adapter + 独立 IR）                           |
+| C-011 | 编辑接口：Transactional Semantic Operations                                                                                                                         | Accepted | Done（内存 + 结构文本投影）                         |
+| C-012 | 编辑器协议：LSP Compatibility                                                                                                                                       | Deferred | 未实现                                              |
+| C-013 | AI 接口：Structured Diagram Operations                                                                                                                              | Accepted | Done（操作 + schema --json）                        |
+| C-014 | 测试标准：Incremental / Full Compilation Equivalence                                                                                                                | Accepted | 已实现（parser/compiler/assembled fuzz + 字段等价） |
+| C-015 | 无损 CST：token 叶子携带 leading trivia，parser 按 token 区间包裹成树                                                                                               | Accepted | Done（`printCst` 回放测试）                         |
+| C-016 | 文本投影 = 语义 diff + 局部语句重写；重编译并比较 revision；不可表达时原子失败                                                                                      | Accepted | Partial（结构操作）                                 |
+| C-017 | 增量 session：单次连续变更、span 安全复用、显式全量回退、不返回陈旧结果                                                                                             | Accepted | 已实现（`IncrementalParser` + `CompilerSession`）   |
+| C-018 | 脏区装配：用映射 span 维持单元身份、查找探针、隐式创建者闭包；复用注入普通 resolver                                                                                 | Accepted | 已实现（`assembled`）                               |
+| C-019 | 属性 Schema：registry 声明的 JSON Schema 2020-12 子集；类型链 + Traits 合取组合，根允许键取并集；不支持的关键字在注册期报错；Draft 警告、Strict 错误，IR 保留原始值 | Accepted | Done（`@drawdown/schema`、`@drawdown/compiler`）    |
 
 ## L · View 与布局（第五阶段）
 

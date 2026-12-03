@@ -770,6 +770,10 @@
   font-size: 12.5px;
 }
 
+.dd-property {
+  margin-right: 6px;
+}
+
 .dd-table th,
 .dd-table td {
   padding: 7px 10px;

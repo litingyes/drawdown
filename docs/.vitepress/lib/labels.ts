@@ -123,6 +123,7 @@ export interface Labels {
   readonly table: {
     readonly type: string;
     readonly capabilities: string;
+    readonly properties: string;
     readonly shape: string;
     readonly extends: string;
     readonly traits: string;
@@ -255,6 +256,7 @@ const EN: Labels = {
   table: {
     capabilities: "Capabilities",
     extends: "Extends",
+    properties: "Properties",
     shape: "Shape",
     description: "Description",
     id: "id",
@@ -385,6 +387,7 @@ const ZH: Labels = {
   table: {
     capabilities: "能力",
     extends: "继承",
+    properties: "属性",
     shape: "形状",
     description: "说明",
     id: "id",

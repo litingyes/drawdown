@@ -31,7 +31,7 @@
 - [x] 声明 → 边解析图（查找探针、隐式创建者闭包）
 - [x] 结构编辑的脏区语义装配（`assembled`；声明、draft 与校验仍全量重建）
 - [x] View 级脏区投影与增量布局（几何键复用；稳定重排仍属 M2）
-- [ ] JSON Schema 属性校验
+- [x] JSON Schema 属性校验（2020-12 子集；Type/Trait 组合）
 - [ ] 跨文件 import 与多模型
 - [ ] View 过滤与 view-level grouping
 - [ ] 重复声明的 `extend` / `augment` 机制

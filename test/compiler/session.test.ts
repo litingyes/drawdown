@@ -120,6 +120,23 @@ void test("node and relationship properties are patched in place", () => {
   assert.equal(second.result.stats.mode, "patched");
 });
 
+void test("property schema diagnostics stay equal to a full compile", () => {
+  const { result } = update(
+    readExample("order-system.draw"),
+    "memory: 1024",
+    'memory: "a lot"',
+  );
+
+  assert.equal(result.stats.mode, "patched");
+
+  assert.equal(result.state.status, "valid");
+
+  assert.deepEqual(
+    result.state.diagnostics.map((diagnostic) => diagnostic.code),
+    ["W_PROPERTY_INVALID"],
+  );
+});
+
 void test("annotations are rebuilt when metadata changes", () => {
   const text = [
     'graph "G" {',

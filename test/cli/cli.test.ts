@@ -43,7 +43,11 @@ void test("schema prints a machine-readable manifest", () => {
     name: string;
     vocabularies: {
       prefix: string;
-      types: { id: string; capabilities: string[] }[];
+      types: {
+        id: string;
+        capabilities: string[];
+        schema?: { properties?: Record<string, { type?: string }> };
+      }[];
     }[];
   };
 
@@ -60,6 +64,12 @@ void test("schema prints a machine-readable manifest", () => {
   assert.ok(service?.capabilities.includes("connectable"));
 
   assert.ok(service?.capabilities.includes("labelable"));
+
+  assert.equal(service?.schema?.properties?.["memory"]?.type, "integer");
+
+  const node = graph.types.find((type) => type.id === "graph:node");
+
+  assert.equal(node?.schema?.properties?.["tags"]?.type, "array");
 });
 
 void test("ir prints the typed document", () => {
@@ -86,6 +96,40 @@ void test("check reports valid and incomplete documents", () => {
   assert.equal(incomplete.code, 1);
 
   assert.match(incomplete.err, /E_UNCLOSED_BLOCK/);
+});
+
+void test("check reports property schema violations by mode", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-typed-"));
+
+  try {
+    const input = join(directory, "typed.draw");
+
+    writeFileSync(
+      input,
+      'graph "Typed" {\n  api: service "API" {\n    memory: "lots"\n  }\n}\n',
+      "utf8",
+    );
+
+    const draft = run(["check", input]);
+
+    assert.equal(draft.code, 0);
+
+    assert.match(draft.out, /valid/);
+
+    assert.match(draft.err, /W_PROPERTY_INVALID/);
+
+    assert.match(draft.err, /must be of type integer/);
+
+    const strict = run(["check", input, "--strict"]);
+
+    assert.equal(strict.code, 1);
+
+    assert.match(strict.out, /invalid/);
+
+    assert.match(strict.err, /W_PROPERTY_INVALID/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 void test("build writes an SVG file", () => {

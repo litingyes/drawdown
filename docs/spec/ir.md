@@ -142,6 +142,15 @@ Normalization rules:
 
 `drawdown schema --json` is authoritative for the complete list.
 
+### 3.3 Property schemas and validation
+
+The IR stores raw JSON-like `Value`s. A Type or Trait in the vocabulary may
+declare a property schema; the compiler validates the record and reports
+`W_PROPERTY_INVALID`, `W_PROPERTY_REQUIRED` or `W_PROPERTY_UNKNOWN` (warning in
+Draft, error in Strict). Validation never rewrites the IR, and the schema is
+not part of it. See the
+[property schema specification](property-schema.md).
+
 ## 4. Relationships
 
 ### 4.1 The ends model
@@ -227,8 +236,9 @@ A `valid` document must satisfy:
 6. All types and Traits are in the registry (Strict).
 7. `formatVersion` is recognized.
 8. No unresolved references exist.
+9. Property values satisfy the effective Type and Trait schemas (Strict).
 
-A Draft document may violate 2, 5 and 8, but must carry the corresponding diagnostics.
+A Draft document may violate 2, 5, 8 and 9, but must carry the corresponding diagnostics.
 
 ## 9. Example
 
@@ -293,13 +303,13 @@ The IR of `graph { A -> B }`:
 
 ## 11. V1 implemented / not started
 
-| Item                                          | Status                                               |
-| --------------------------------------------- | ---------------------------------------------------- |
-| Element / Relationship / ends / parent        | Implemented                                          |
-| ID-001, TYPE-001                              | Implemented                                          |
-| Draft / Strict / three states                 | Implemented                                          |
-| Annotation                                    | Implemented                                          |
-| Invariant validation                          | Implemented (except JSON Schema property validation) |
-| JSON Schema property validation               | Deferred                                             |
-| Port / n-ary relationships                    | Deferred                                             |
-| Stable ID mapping / cross-document references | Deferred                                             |
+| Item                                          | Status                       |
+| --------------------------------------------- | ---------------------------- |
+| Element / Relationship / ends / parent        | Implemented                  |
+| ID-001, TYPE-001                              | Implemented                  |
+| Draft / Strict / three states                 | Implemented                  |
+| Annotation                                    | Implemented                  |
+| Invariant validation                          | Implemented                  |
+| JSON Schema property validation               | Implemented (2020-12 subset) |
+| Port / n-ary relationships                    | Deferred                     |
+| Stable ID mapping / cross-document references | Deferred                     |

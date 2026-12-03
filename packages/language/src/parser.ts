@@ -816,10 +816,10 @@ class Parser {
 
     const traits: string[] = [];
 
-    traits.push(this.expectIdentifier("expected a trait name after `with`"));
+    traits.push(this.parseQualifiedName().parts.join("."));
 
     while (this.matchPunct(",")) {
-      traits.push(this.expectIdentifier("expected a trait name after `,`"));
+      traits.push(this.parseQualifiedName().parts.join("."));
     }
 
     this.cst.finish(mark, "traitClause");

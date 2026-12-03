@@ -38,6 +38,7 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 | Rendering       | Scene Graph, SVG and accessibility attributes   | [Theme and rendering](/examples/themes)        |
 | Compiler        | Valid / invalid / incomplete, Draft / Strict    | [Compiler and diagnostics](/examples/compiler) |
 | Compiler        | Error recovery, Typed IR and source map         | [Compiler and diagnostics](/examples/compiler) |
+| Compiler        | Typed properties and Draft/Strict validation    | [Compiler and diagnostics](/examples/compiler) |
 | Operations      | Semantic operations and local text projection   | [Semantic operations](/examples/operations)    |
 | Incremental     | Parser, compiler, presentation and Scene patch  | [Incremental sessions](/examples/incremental)  |
 | Tooling         | CLI, formatter, lossless CST and manifest       | [Tooling](/examples/tooling)                   |

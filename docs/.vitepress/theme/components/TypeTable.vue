@@ -20,6 +20,7 @@ const labels = computed(() => labelsFor(lang.value));
           <tr>
             <th>{{ labels.table.type }}</th>
             <th>{{ labels.table.capabilities }}</th>
+            <th>{{ labels.table.properties }}</th>
             <th>{{ labels.table.shape }}</th>
             <th>{{ labels.table.extends }}</th>
           </tr>
@@ -36,6 +37,18 @@ const labels = computed(() => labelsFor(lang.value));
                 {{ capability }}
               </span>
             </td>
+            <td>
+              <template v-if="type.schema?.properties">
+                <code
+                  v-for="(_property, name) in type.schema.properties"
+                  :key="name"
+                  class="dd-property"
+                  >{{ name
+                  }}{{ type.schema.required?.includes(name) ? "*" : "" }}</code
+                >
+              </template>
+              <span v-else>—</span>
+            </td>
             <td>{{ type.shape ?? "—" }}</td>
             <td><code>{{ type.extends ?? "—" }}</code></td>
           </tr>
@@ -48,12 +61,25 @@ const labels = computed(() => labelsFor(lang.value));
         <thead>
           <tr>
             <th>{{ labels.table.id }}</th>
+            <th>{{ labels.table.properties }}</th>
             <th>{{ labels.table.description }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="trait in props.manifest.traits" :key="trait.id">
             <td><code>{{ trait.id }}</code></td>
+            <td>
+              <template v-if="trait.schema?.properties">
+                <code
+                  v-for="(_property, name) in trait.schema.properties"
+                  :key="name"
+                  class="dd-property"
+                  >{{ name
+                  }}{{ trait.schema.required?.includes(name) ? "*" : "" }}</code
+                >
+              </template>
+              <span v-else>—</span>
+            </td>
             <td>{{ trait.description ?? "—" }}</td>
           </tr>
         </tbody>

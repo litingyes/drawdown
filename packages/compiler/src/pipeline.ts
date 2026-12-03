@@ -105,6 +105,12 @@ export function compileParsed(
     resolved.entries.map((entry) => [entry.id, entry.span] as const),
   );
 
+  for (const [id, location] of resolved.locations) {
+    if (spanById.has(id)) continue;
+
+    spanById.set(id, location.statementSpan ?? location.span);
+  }
+
   const validated = validateDraft(resolved.draft, {
     strict,
     registry,

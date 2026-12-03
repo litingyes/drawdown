@@ -147,6 +147,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.1 incremental scene rendering specification",
         zh: "V1.1 增量场景渲染规范",
       },
+      {
+        link: "/spec/property-schema",
+        en: "V1.1 property schema specification",
+        zh: "V1.1 属性 Schema 规范",
+      },
     ],
   },
   {

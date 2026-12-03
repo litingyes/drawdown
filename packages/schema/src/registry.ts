@@ -1,4 +1,9 @@
 import { type TypeRef } from "@drawdown/core";
+import {
+  assertPropertySchema,
+  type PropertySchema,
+  type PropertySchemaSource,
+} from "./properties.ts";
 
 export type Capability =
   | "container"
@@ -14,12 +19,14 @@ export interface TypeDefinition {
   readonly extends?: TypeRef;
   readonly capabilities: readonly Capability[];
   readonly shape?: string;
+  readonly schema?: PropertySchema;
   readonly description?: string;
 }
 
 export interface TraitDefinition {
   readonly id: TypeRef;
   readonly vocabulary: string;
+  readonly schema?: PropertySchema;
   readonly description?: string;
 }
 
@@ -36,6 +43,7 @@ export interface ManifestType {
   readonly extends?: TypeRef;
   readonly capabilities: readonly Capability[];
   readonly shape?: string;
+  readonly schema?: PropertySchema;
   readonly description?: string;
 }
 
@@ -44,7 +52,11 @@ export interface ManifestVocabulary {
   readonly uri?: string;
   readonly version?: string;
   readonly types: readonly ManifestType[];
-  readonly traits: readonly { id: TypeRef; description?: string }[];
+  readonly traits: readonly {
+    id: TypeRef;
+    schema?: PropertySchema;
+    description?: string;
+  }[];
 }
 
 /**
@@ -72,6 +84,10 @@ export interface CapabilityRegistry {
   resolveTrait(ref: string): TraitDefinition | undefined;
   capabilitiesOf(ref: string): ReadonlySet<Capability>;
   shapeOf(ref: string): string | undefined;
+  propertySchemasFor(
+    type: TypeRef,
+    traits: readonly TypeRef[],
+  ): readonly PropertySchemaSource[];
   manifest(): CapabilityManifest;
 }
 
@@ -101,6 +117,7 @@ interface ResolvedType {
   readonly definition: TypeDefinition;
   readonly capabilities: ReadonlySet<Capability>;
   readonly shape?: string;
+  readonly schemas: readonly PropertySchemaSource[];
 }
 
 export function createRegistry(initial: readonly Vocabulary[] = []) {
@@ -138,6 +155,16 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
     if (!definition) return undefined;
 
     const capabilities = new Set<Capability>(definition.capabilities);
+    const schemas: PropertySchemaSource[] = [];
+
+    if (definition.schema !== undefined) {
+      schemas.push({
+        kind: "type",
+        id: definition.id,
+        schema: definition.schema,
+      });
+    }
+
     let shape = definition.shape;
     let current: TypeDefinition | undefined = definition;
     const seen = new Set<TypeRef>([definition.id]);
@@ -152,6 +179,10 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
       for (const capability of parent.capabilities)
         capabilities.add(capability);
 
+      if (parent.schema !== undefined) {
+        schemas.push({ kind: "type", id: parent.id, schema: parent.schema });
+      }
+
       shape = shape ?? parent.shape;
 
       current = parent;
@@ -160,6 +191,7 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
     const resolved: ResolvedType = {
       definition,
       capabilities,
+      schemas,
       ...(shape === undefined ? {} : { shape }),
     };
 
@@ -173,6 +205,8 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
       if (vocabularyMap.has(vocabulary.prefix)) {
         throw new Error(`duplicate vocabulary prefix: ${vocabulary.prefix}`);
       }
+
+      validateVocabularySchemas(vocabulary);
 
       vocabularyMap.set(vocabulary.prefix, vocabulary);
 
@@ -201,6 +235,25 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
     shapeOf(ref) {
       return resolve(ref)?.shape;
     },
+    propertySchemasFor(type, traits) {
+      const sources: PropertySchemaSource[] = [
+        ...(resolve(type)?.schemas ?? []),
+      ];
+
+      for (const trait of traits) {
+        const definition = traitMap.get(canonicalizeTypeRef(trait));
+
+        if (definition?.schema === undefined) continue;
+
+        sources.push({
+          kind: "trait",
+          id: definition.id,
+          schema: definition.schema,
+        });
+      }
+
+      return sources;
+    },
     manifest() {
       return {
         name: "drawdown",
@@ -224,6 +277,7 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
               ...(effective?.shape === undefined
                 ? {}
                 : { shape: effective.shape }),
+              ...(type.schema === undefined ? {} : { schema: type.schema }),
               ...(type.description === undefined
                 ? {}
                 : { description: type.description }),
@@ -231,6 +285,7 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
           }),
           traits: vocabulary.traits.map((trait) => ({
             id: trait.id,
+            ...(trait.schema === undefined ? {} : { schema: trait.schema }),
             ...(trait.description === undefined
               ? {}
               : { description: trait.description }),
@@ -244,4 +299,26 @@ export function createRegistry(initial: readonly Vocabulary[] = []) {
   for (const vocabulary of initial) registry.registerVocabulary(vocabulary);
 
   return registry;
+}
+
+function validateVocabularySchemas(vocabulary: Vocabulary) {
+  for (const type of vocabulary.types) {
+    if (type.schema === undefined) continue;
+
+    assertPropertySchema(
+      type.schema,
+      { kind: "type", id: type.id },
+      { root: true },
+    );
+  }
+
+  for (const trait of vocabulary.traits) {
+    if (trait.schema === undefined) continue;
+
+    assertPropertySchema(
+      trait.schema,
+      { kind: "trait", id: trait.id },
+      { root: true },
+    );
+  }
 }

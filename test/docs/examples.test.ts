@@ -49,6 +49,18 @@ void test("example ids are unique and every generated page has an example", () =
   }
 });
 
+void test("the manifest carries property schemas into the docs", () => {
+  const service = data.manifest.types.find(
+    (type) => type.id === "graph:service",
+  );
+
+  const node = data.manifest.types.find((type) => type.id === "graph:node");
+
+  assert.equal(service?.schema?.properties?.["memory"]?.type, "integer");
+
+  assert.equal(node?.schema?.properties?.["tags"]?.type, "array");
+});
+
 void test("the gallery only points at existing examples", () => {
   assert.ok(data.gallery.length >= 6);
 
@@ -145,7 +157,11 @@ void test("theme variants keep the same layout", () => {
 });
 
 void test("strict variants upgrade warnings and incompleteness", () => {
-  for (const id of ["compile-incomplete", "compile-unknown"]) {
+  for (const id of [
+    "compile-incomplete",
+    "compile-unknown",
+    "compile-properties",
+  ]) {
     const view = data.examples[id];
 
     assert.ok(view?.variants?.strict);

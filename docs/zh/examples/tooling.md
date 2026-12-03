@@ -42,7 +42,7 @@ Drawdown 直接运行 TypeScript 源码，包没有构建步骤；文档站单�
 
 ## 能力清单
 
-`drawdown schema` 打印机器可读的词汇表：类型、Trait、能力、形状与限制。Agent 可以读它，而不需要被提示整个语言参考。
+`drawdown schema` 打印机器可读的词汇表：类型、Trait、能力、形状、属性 Schema 与限制。Agent 可以读它，而不需要被提示整个语言参考。
 
 <TypeTable :manifest="data.manifest" />
 
@@ -50,7 +50,7 @@ Drawdown 直接运行 TypeScript 源码，包没有构建步骤；文档站单�
 pnpm exec drawdown schema
 ```
 
-清单由编译器使用的同一个 registry 生成。清单里没有的类型，编译器里也没有。
+清单由编译器使用的同一个 registry 生成。清单里没有的类型，编译器里也没有。属性列里的 `*` 表示 required；没有 Schema 的类型接受任意属性，内置 graph Schema 刻意保持开放。
 
 ## 确定性与测试
 
@@ -64,4 +64,5 @@ pnpm exec drawdown schema
 
 1. 把一段源码复制成文件，运行 `drawdown fmt`。
 2. 运行 `drawdown schema`，找到 `graph:group` 的能力。`container` 就是让元素变成组的那个能力。
-3. 对同一份文件运行 `drawdown ir`，与 Playground 的 IR tab 对比。
+3. 在清单里找到 `graph:service`，读它的 `memory` Schema。
+4. 对同一份文件运行 `drawdown ir`，与 Playground 的 IR tab 对比。

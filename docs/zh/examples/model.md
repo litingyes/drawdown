@@ -54,12 +54,12 @@ V1 使用扁平布局：先把所有节点排好，再让每个组框围绕成�
 
 <ExampleCard id="model-data" :example="data.examples['model-data']" />
 
-- **属性**是类 JSON 值：字符串、数字、布尔、`null`、数组和对象。`direction: right` 这种裸词会变成字符串。
+- **属性**是类 JSON 值：字符串、数字、布尔、`null`、数组和对象。`direction: right` 这种裸词会变成字符串。词汇表可以为属性声明 Schema：违反 Schema 的值在 Draft 是警告，在 Strict 是错误。
 - **Trait** 是用 `with` 写的语义标签。`critical`、`deprecated`、`externally-visible` 有内置主题强调；Trait 不增加几何。
 - **Annotation** 写成元数据子句（`@owner("platform")`、`@note("...")`），编译成指向声明元素的 `core:annotation` 对象。
 - **`id`** 是保留属性。它必须是字符串，会被提取为对象身份，不留在普通属性里。
 
-编译器把属性存在元素上，但 View 投影和布局不读取它们。改 `memory` 或 `runtime` 不会移动节点；改标签或拓扑才会。
+编译器把属性存在元素上，但 View 投影和布局不读取它们。改 `memory` 或 `runtime` 不会移动节点；改标签或拓扑才会。校验是语义层的，不涉及几何：`memory: "lots"` 在 Draft 下警告，在 Strict 下失败；除非词汇表封闭根记录，未知属性仍然允许。
 
 ## 隐式节点
 
@@ -77,3 +77,4 @@ V1 使用扁平布局：先把所有节点排好，再让每个组框围绕成�
 2. 在 `core` 里加一个节点。组框会扩大，但语义关系不变。
 3. 删掉一个组里的最后一个子节点。空组不会渲染。
 4. 改一个属性值。图应保持逐字节相同。
+5. 把 `memory` 改成字符串。Draft 保留图并给出警告；切到 Strict 后文档变成 invalid。

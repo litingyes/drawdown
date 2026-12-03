@@ -31,6 +31,16 @@ const GRAPH_TYPES: TypeDefinition[] = [
     vocabulary: "graph",
     capabilities: ["connectable", "labelable", "annotation-target"],
     shape: "rounded-rect",
+    schema: {
+      properties: {
+        tags: {
+          type: "array",
+          items: { type: "string" },
+          uniqueItems: true,
+          description: "Free-form labels attached to the element.",
+        },
+      },
+    },
     description: "The default graph node.",
   },
   {
@@ -62,6 +72,24 @@ const GRAPH_TYPES: TypeDefinition[] = [
     extends: "graph:node",
     capabilities: [],
     shape: "rounded-rect",
+    schema: {
+      properties: {
+        runtime: {
+          type: "string",
+          description: "Runtime or implementation language.",
+        },
+        memory: {
+          type: "integer",
+          minimum: 0,
+          description: "Memory limit in MiB.",
+        },
+        replicas: {
+          type: "integer",
+          minimum: 1,
+          description: "Desired replica count.",
+        },
+      },
+    },
     description: "A backend service or component.",
   },
   {

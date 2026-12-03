@@ -30,6 +30,7 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 | 渲染     | Scene Graph、SVG 与可访问性属性            | [主题与渲染](/zh/examples/themes)     |
 | 编译器   | valid / invalid / incomplete、Draft/Strict | [编译器与诊断](/zh/examples/compiler) |
 | 编译器   | 错误恢复、Typed IR 与源位置映射            | [编译器与诊断](/zh/examples/compiler) |
+| 编译器   | 类型化属性与 Draft/Strict 校验             | [编译器与诊断](/zh/examples/compiler) |
 | 语义操作 | 语义操作与局部文本投影                     | [语义操作](/zh/examples/operations)   |
 | 增量     | 解析、编译、呈现与 Scene Patch             | [增量会话](/zh/examples/incremental)  |
 | 工具链   | CLI、格式化、无损 CST 与 manifest          | [工具链](/zh/examples/tooling)        |

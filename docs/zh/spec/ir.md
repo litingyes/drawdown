@@ -142,6 +142,10 @@ interface ElementRef {
 
 完整清单以 `drawdown schema --json` 为准。
 
+### 3.3 属性 Schema 与校验
+
+IR 保存原始 JSON-like `Value`。词汇表中的 Type 或 Trait 可以声明属性 Schema；编译器校验记录并报告 `W_PROPERTY_INVALID`、`W_PROPERTY_REQUIRED` 或 `W_PROPERTY_UNKNOWN`（Draft 警告，Strict 错误）。校验从不改写 IR，Schema 也不属于 IR。见[属性 Schema 规范](property-schema.md)。
+
 ## 4. 关系
 
 ### 4.1 ends 模型
@@ -227,8 +231,9 @@ Draft 与 Valid 的结构差异只有一处：引用是 `DraftReference` 而不�
 6. 所有类型与 Trait 已在注册表中（Strict）。
 7. `formatVersion` 可识别。
 8. 不存在未解析引用。
+9. 属性值满足有效的 Type / Trait Schema（Strict）。
 
-Draft 文档可以违反 2、5、8，但必须携带对应诊断。
+Draft 文档可以违反 2、5、8、9，但必须携带对应诊断。
 
 ## 9. 示例
 
@@ -293,13 +298,13 @@ Draft 文档可以违反 2、5、8，但必须携带对应诊断。
 
 ## 11. V1 已实现 / 未实现
 
-| 项目                                   | 状态                              |
-| -------------------------------------- | --------------------------------- |
-| Element / Relationship / ends / parent | 已实现                            |
-| ID-001、TYPE-001                       | 已实现                            |
-| Draft / Strict / 三态                  | 已实现                            |
-| Annotation                             | 已实现                            |
-| 不变量校验                             | 已实现（除 JSON Schema 属性校验） |
-| JSON Schema 属性校验                   | Deferred                          |
-| Port / n 元关系                        | Deferred                          |
-| 稳定 ID 映射 / 跨文档引用              | Deferred                          |
+| 项目                                   | 状态                   |
+| -------------------------------------- | ---------------------- |
+| Element / Relationship / ends / parent | 已实现                 |
+| ID-001、TYPE-001                       | 已实现                 |
+| Draft / Strict / 三态                  | 已实现                 |
+| Annotation                             | 已实现                 |
+| 不变量校验                             | 已实现                 |
+| JSON Schema 属性校验                   | 已实现（2020-12 子集） |
+| Port / n 元关系                        | Deferred               |
+| 稳定 ID 映射 / 跨文档引用              | Deferred               |

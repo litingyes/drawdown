@@ -89,6 +89,34 @@ export const COMPILER_EXAMPLES: readonly ExampleSpec[] = [
     variants: { strict: true },
   },
   {
+    id: "compile-properties",
+    page: "compiler",
+    level: "intermediate",
+    title: {
+      en: "Typed properties",
+      zh: "类型化属性",
+    },
+    summary: {
+      en: "The vocabulary declares property schemas: Draft warns and keeps rendering, Strict rejects the same values.",
+      zh: "词汇表声明属性 Schema：Draft 给出警告并继续渲染，Strict 拒绝同一批值。",
+    },
+    source: dedent(`
+      graph "Typed" {
+        api: service "API" {
+          runtime: "nodejs"
+          memory: "a lot"
+          replicas: 0
+          tags: [backend, backend]
+        }
+
+        db: database "DB"
+        api -> db
+      }
+    `),
+    diagnosticCodes: ["W_PROPERTY_INVALID"],
+    variants: { strict: true },
+  },
+  {
     id: "compile-warnings",
     page: "compiler",
     level: "advanced",

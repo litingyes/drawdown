@@ -197,13 +197,17 @@ An undeclared dotted reference (`a.b`) creates no node: Draft Mode keeps the unr
 
 - Unprefixed types normalize to `graph:<name>`.
 - Dotted notation `cloud.aws.lambda` normalizes to `cloud:aws.lambda`.
-- Trait is normalized the same way.
+- Trait is normalized the same way, and a Trait clause accepts qualified names:
+  `with critical, demo.audited`.
 - Unknown type / Trait: warning in Draft (`W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`), error in Strict.
 - The actual capabilities of a type and Trait are determined by the Schema Registry; the grammar layer does not hard-code them.
 
 ### 3.5 Properties and metadata
 
 - Property values are JSON-like data; V1 allows bare words as strings (`direction: right`).
+- The vocabulary may declare a property schema for a Type or Trait. A
+  violation is a Draft warning and a Strict error; the raw value still enters
+  the IR. See the [property schema specification](property-schema.md).
 - `id` is a reserved property: it must be a string, is extracted as object identity, and does not enter ordinary properties.
 - `@name(value)` produces an Annotation:
   - `type: core:annotation`

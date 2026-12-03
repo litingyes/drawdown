@@ -66,6 +66,22 @@ void test("edge declarations accept trait clauses", () => {
   }
 });
 
+void test("trait clauses accept qualified names", () => {
+  const result = parseText(
+    'graph {\n  a: service "A" with demo.audited, critical\n}\n',
+  );
+
+  assert.deepEqual(result.diagnostics, []);
+
+  const node = result.ast.graph?.body[0];
+
+  assert.equal(node?.kind, "node");
+
+  if (node?.kind === "node") {
+    assert.deepEqual(node.traits, ["demo.audited", "critical"]);
+  }
+});
+
 void test("a chain cannot carry a label", () => {
   const result = parseText('graph {\n  a -> b -> c: "x"\n}\n');
 

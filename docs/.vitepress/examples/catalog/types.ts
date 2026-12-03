@@ -1,3 +1,4 @@
+import { type PropertySchema } from "@drawdown/schema";
 import { type LocalizedText } from "../../lib/labels.ts";
 import {
   type Direction,
@@ -76,12 +77,14 @@ export interface ManifestTypeView {
   readonly id: string;
   readonly capabilities: readonly string[];
   readonly shape?: string;
+  readonly schema?: PropertySchema;
   readonly description?: string;
   readonly extends?: string;
 }
 
 export interface ManifestTraitView {
   readonly id: string;
+  readonly schema?: PropertySchema;
   readonly description?: string;
 }
 

@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -113,6 +113,8 @@ pnpm build        # static build; dead links fail the build
 - compiler source map from object id to declaring statement, and from every endpoint to the object it resolved to
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
 - four relationship operators, traits, types, properties, `@metadata` annotations
+- vocabulary property schemas: a JSON Schema 2020-12 subset on types and traits,
+  composed across inheritance and traits (Draft warnings, Strict errors)
 - Draft / Strict validation modes, error recovery
 - View direction (right / left / up / down)
 - built-in themes and shapes, Scene Graph, accessibility attributes
@@ -125,6 +127,7 @@ pnpm build        # static build; dead links fail the build
 - custom theme DSL, component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
 - View filtering, view-level grouping, cross-file import
+- full JSON Schema (`$ref`, composition keywords, formats, defaults)
 - Sequence / ER / Timeline and other domain models
 
 See the [roadmap](docs/roadmap.md) for the complete list and the "V1 implementation status" section of each RFC for an honest account of what landed.
@@ -167,6 +170,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.1 Incremental Parsing and Compilation Specification](docs/spec/incremental.md)
 - [V1.1 Semantic Dependency Graph Specification](docs/spec/dependency-graph.md)
 - [V1.1 Incremental View and Layout Specification](docs/spec/incremental-view-layout.md)
+- [V1.1 Property Schema Specification](docs/spec/property-schema.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

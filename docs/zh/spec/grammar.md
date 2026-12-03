@@ -197,13 +197,14 @@ BareWord        = Identifier ;   (* 作为字符串值 *)
 
 - 无前缀类型归一化为 `graph:<name>`。
 - 点号写法 `cloud.aws.lambda` 归一化为 `cloud:aws.lambda`。
-- Trait 同样归一化。
+- Trait 同样归一化；Trait 子句接受限定名：`with critical, demo.audited`。
 - 未知类型 / Trait：Draft 警告（`W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`），Strict 错误。
 - 类型与 Trait 的实际能力由 Schema Registry 决定，语法层不写死。
 
 ### 3.5 属性与元数据
 
 - 属性值是 JSON-like 数据；V1 允许裸词作为字符串（`direction: right`）。
+- 词汇表可以为 Type 或 Trait 声明属性 Schema。违反时 Draft 警告、Strict 错误；原值仍进入 IR。见[属性 Schema 规范](property-schema.md)。
 - `id` 是保留属性：必须是字符串，提取为对象身份，不进入普通属性。
 - `@name(value)` 生成 Annotation：
   - `type: core:annotation`

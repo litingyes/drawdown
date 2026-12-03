@@ -132,6 +132,7 @@ function loadManifest() {
       .flatMap((vocabulary) =>
         vocabulary.traits.map((trait) => ({
           id: trait.id,
+          ...(trait.schema === undefined ? {} : { schema: trait.schema }),
           ...(trait.description === undefined
             ? {}
             : { description: trait.description }),
@@ -148,6 +149,7 @@ function loadManifest() {
           ...(type.extends === undefined ? {} : { extends: type.extends }),
           id: type.id,
           ...(type.shape === undefined ? {} : { shape: type.shape }),
+          ...(type.schema === undefined ? {} : { schema: type.schema }),
         })),
       )
       .toSorted((first, second) => first.id.localeCompare(second.id)),

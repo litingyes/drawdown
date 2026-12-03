@@ -141,7 +141,14 @@ export function patchSession(
     ...(annotations.length === 0 ? {} : { annotations }),
   };
 
-  const spanById = sessionMapping.mapSpanById(previous.spanById, change);
+  const changedSpans = new Set(changed);
+
+  const spanById = sessionMapping.remapSpanById(
+    previous,
+    nextUnits,
+    changedSpans,
+    change,
+  );
 
   const validated = validateDraft(draft, {
     strict: options.strict,
@@ -152,19 +159,13 @@ export function patchSession(
 
   const diagnostics = [...parsed.diagnostics, ...validated.diagnostics];
   const state = stateOf(diagnostics, validated.document, draft);
-  const changedSpans = new Set(changed);
 
   return {
     parsed,
     source,
     state,
     draft,
-    spanById: sessionMapping.remapSpanById(
-      previous,
-      nextUnits,
-      changedSpans,
-      change,
-    ),
+    spanById,
     locations: sessionMapping.remapLocations(
       previous,
       nextUnits,
