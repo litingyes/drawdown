@@ -1,8 +1,8 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults)
+- Status: Accepted (V1 implements a built-in layered engine; ELK/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults; V1.5 implements the L2 soft constraints `align` / `order` / `pin`)
 - Stage: fifth stage of the design conversation
-- Corresponding decisions: L-001 … L-018
+- Corresponding decisions: L-001 … L-019
 - Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
 
 ## 1. A View is a projection, not a diagram
@@ -36,22 +36,33 @@ Users express layout intent, not coordinates:
 
 ```
 direction: right
-layout: layered
-spacing: 32
-align: [A, B]
-after: B -> C
-pin: A.left
+align: [["A", "B"]]
+order: [["B", "C"]]
+pin: [["A", start]]
 ```
 
-V1 implements only `direction`. The remaining fields stay in the DSL spec but have no effect.
+V1 implemented only `direction`. V1.5 implements the L2 soft constraints under
+these names:
+
+- `align` puts a group of nodes on one layer, which in a `right` view is one
+  column and in a `down` view is one row.
+- `order` fixes the cross-axis sequence of nodes that share a layer; the RFC's
+  earlier `after` sketch is now `order`, and flow-axis ordering stays the job of
+  relationships.
+- `pin` puts a node at the `start` or `end` of its layer's cross axis; the
+  earlier `A.left` sketch is now a direction-relative `start` / `end`.
+
+`layout` and `spacing` stay out of the view block: the engine is fixed to
+`layered`, and spacing is a theme geometry token (V1.4). The full contract is
+in the [layout constraints specification](../spec/layout-constraints.md).
 
 ## 4. Three levels of layout control
 
-| Level | Control           | Purpose                              |
-| ----- | ----------------- | ------------------------------------ |
-| L1    | Auto              | Fully automatic layout               |
-| L2    | Soft constraints  | Direction, alignment, order, spacing |
-| L3    | Explicit geometry | Fixed coordinates, ports, paths      |
+| Level | Control           | Purpose                                                                                                           |
+| ----- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| L1    | Auto              | Fully automatic layout                                                                                            |
+| L2    | Soft constraints  | Direction, same-layer alignment, within-layer order, cross-axis pin; spacing comes from the theme geometry (V1.4) |
+| L3    | Explicit geometry | Fixed coordinates, ports, paths                                                                                   |
 
 Principle: automatic first, constraints next, geometry last. AI should not generate `x: 300, y: 120`.
 
@@ -142,7 +153,7 @@ Text measurement: no font engine; a per-character heuristic (CJK full width, Lat
 ## 11. Known limitations
 
 - No Compound Layout: containers spanning layers will overlap.
-- No layout constraints (alignment, order, pin).
+- No cross-axis row alignment, no hard constraints and no layout diagnostics; the V1.5 soft constraints are layer-level only.
 - No ELK adapter; no stable/incremental repositioning, only geometry-keyed reuse; no Web Worker layout execution.
 - Text measurement is approximate; different font rendering may vary.
 - Edge routing does not avoid nodes and may cross them.

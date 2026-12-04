@@ -83,7 +83,7 @@ if (presented.status === "rendered") {
 - 组的 `memberIds` 是父元素为该校容器的元素 id，按元素顺序排列，包含子组。
 - 只有两端都是投影节点的关系才会成为边；端点落在容器上的边与全量投影一样被省略。
 - 新元素会移动后续元素的 `order`，这些条目会被重建。这是有意的：投影对顺序敏感。
-- view 头（`id`、`name`、`direction`）不属于任何条目指纹。方向变化会复用全部条目，只产生新的 view 头。
+- view 头（`id`、`name`、`direction`、`constraints`）不属于任何条目指纹。方向或约束变化会复用全部条目，只产生新的 view 头。
 
 ### 3.3 计数与精确性
 
@@ -109,13 +109,14 @@ interface LayoutState {
 }
 ```
 
-状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight` 或 `direction` 也必须让几何失效。
+状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight` 或 `direction` 也必须让几何失效。视图约束变化同样会让几何失效，因为约束是几何键的一部分。
 
 ### 4.2 几何键
 
 几何键是所有可能改变几何的输入的规范化 JSON 指纹：
 
 - intent：`direction`、`fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight`；
+- 视图约束：`align`、`order`、`pin`；
 - 节点：`id`、`label`、`order`；
 - 组：`id`、`parentId`、`order`、`memberIds`；
 - 边：`id`、`source`、`target`、`directed`、`bidirectional`、`order`。

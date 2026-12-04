@@ -5,6 +5,7 @@ import {
   type Id,
   type SemanticDocument,
 } from "@drawdown/core";
+import { filterViewConstraints } from "./constraints.ts";
 import {
   type ProjectedEdge,
   type ProjectedGroup,
@@ -144,6 +145,11 @@ export function reproject(
     rebuilt += 1;
   }
 
+  const constraints = filterViewConstraints(
+    options.constraints,
+    new Set(nodes.map((node) => node.id)),
+  );
+
   return {
     view: {
       id: options.id ?? "view-1",
@@ -152,6 +158,7 @@ export function reproject(
       nodes,
       edges,
       groups,
+      ...(constraints === undefined ? {} : { constraints }),
     } satisfies ViewProjection,
     reused,
     rebuilt,
@@ -390,14 +397,16 @@ function viewGroupId(viewName: string, groupName: string) {
 }
 
 function emptyView(options: ProjectOptions) {
-  return {
+  const view: ViewProjection = {
     id: options.id ?? "view-1",
     name: options.name ?? "View",
     direction: options.direction ?? "down",
     nodes: [],
     edges: [],
     groups: [],
-  } satisfies ViewProjection;
+  };
+
+  return view;
 }
 
 function countItems(view: ViewProjection | undefined) {

@@ -1,8 +1,8 @@
 # RFC 0005 · View 与布局
 
-- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组；V1.4 接受主题几何 token 作为 intent 默认值）
+- 状态：Accepted（V1 实现内置 layered；ELK/复合布局 Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组；V1.4 接受主题几何 token 作为 intent 默认值；V1.5 实现 L2 软约束 `align` / `order` / `pin`）
 - 阶段：设计对话第五阶段
-- 对应决策：L-001 … L-018
+- 对应决策：L-001 … L-019
 - 实现：`packages/view/src/*`、`packages/layout/src/*`、`packages/pipeline/src/*`
 
 ## 1. View 是投影，不是一张图
@@ -36,22 +36,26 @@ V1.1 增加 session 级的 `LayoutState` 快照：上一版 View、Layout 与解
 
 ```
 direction: right
-layout: layered
-spacing: 32
-align: [A, B]
-after: B -> C
-pin: A.left
+align: [["A", "B"]]
+order: [["B", "C"]]
+pin: [["A", start]]
 ```
 
-V1 只实现 `direction`。其余字段保留在 DSL 规范中，但不生效。
+V1 只实现了 `direction`。V1.5 以如下名称实现 L2 软约束：
+
+- `align` 把一组节点放到同一层：`right` 视图中是一列，`down` 视图中是一行。
+- `order` 固定同层节点的交叉轴顺序；RFC 早先的 `after` 草图现在叫 `order`，主轴顺序仍然由关系表达。
+- `pin` 把节点贴到本层交叉轴的 `start` 或 `end`；早先的 `A.left` 草图现在是相对方向的 `start` / `end`。
+
+`layout` 与 `spacing` 不进入 view 块：引擎固定为 `layered`，间距是主题几何 token（V1.4）。完整契约见[布局约束规范](../spec/layout-constraints.md)。
 
 ## 4. 三级布局控制
 
-| 级别 | 控制方式          | 用途                   |
-| ---- | ----------------- | ---------------------- |
-| L1   | Auto              | 完全自动布局           |
-| L2   | Soft constraints  | 方向、对齐、顺序、间距 |
-| L3   | Explicit geometry | 固定坐标、端口、路径   |
+| 级别 | 控制方式          | 用途                                                           |
+| ---- | ----------------- | -------------------------------------------------------------- |
+| L1   | Auto              | 完全自动布局                                                   |
+| L2   | Soft constraints  | 方向、同层对齐、层内顺序、交叉轴钉边；间距来自主题几何（V1.4） |
+| L3   | Explicit geometry | 固定坐标、端口、路径                                           |
 
 原则：先自动，约束其次，几何最后。AI 不应生成 `x: 300, y: 120`。
 
@@ -142,7 +146,7 @@ V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉�
 ## 11. 已知限制
 
 - 无 Compound Layout：跨层容器会重叠。
-- 无布局约束（对齐、顺序、pin）。
+- 无跨层行对齐、无硬约束、无布局诊断；V1.5 的软约束只作用于层内。
 - 无 ELK Adapter；无稳定/增量重排，只有几何键复用；布局不在 Web Worker 中执行。
 - 文本测量是近似值，不同字体渲染可能有差异。
 - 边路由不避让节点，可能与节点交叉。

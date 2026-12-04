@@ -40,7 +40,7 @@
 ## M2 · 布局
 
 - [ ] ELK Adapter（先冻结 Layout Graph / Intent 再接入）
-- [ ] 布局约束：方向、对齐、顺序、pin
+- [x] 布局约束：方向、对齐、顺序、pin（V1.5）
 - [ ] Compound Layout：容器内布局 + 跨容器连接
 - [ ] 布局稳定性：Previous Layout + ViewState
 - [ ] Web Worker 执行

@@ -50,6 +50,20 @@ pnpm exec drawdown build platform.draw --view "Clients and services"
 
 每个组有 `name` 与 `members`。成员可以是节点或容器；容器贡献它当前可见的后代。一个节点属于第一个认领它的组，没有被任何组认领的节点留在顶层。
 
+## 布局约束
+
+视图还可以用 V1.5 的约束引导布局：`align` 把节点并到同一层，`order` 固定层内顺序，`pin` 把节点贴到层的交叉轴边缘。在 `right` 视图里一层就是一列，所以 `align` 会让节点共享一列。
+
+<ExampleCard id="view-align" :example="data.examples['view-align']" />
+
+不加约束时，`metrics` 会自己在第 0 层起一条链。`align` 让组落在成员里最靠后的那一层，于是 `metrics` 与 `gateway` 共享中间列，`client` 仍在它们之前，`store` 在两者之后。
+
+<ExampleCard id="view-order-pin" :example="data.examples['view-order-pin']" />
+
+`order` 按声明顺序逐对应用，因此 `audit` 移到 `validate` 之前。`pin` 最后运行：虽然 `enrich` 声明得更早，它仍被钉到本层末尾。优先级是 `pin` > `order` > barycenter > 声明顺序。
+
+约束属于视图而不是模型：它们在编译期解析，按视图可见节点过滤，永不进入 IR。没有约束的文档保持 V1.4 的布局。完整契约见 [V1.5 布局约束规范](/zh/spec/layout-constraints)。
+
 ## 容器框是派生的
 
 V1 使用扁平布局：
@@ -75,7 +89,7 @@ V1 使用扁平布局：
 
 ## 限制
 
-`layout`、`spacing`、`align`、`after`、`pin` 是布局意图设计里的想法，还不是可用的 DSL。视图组是扁平的：嵌套组、组内顺序、按属性/标签选择都还未实现。Compound Layout 与跨文件导入仍在[路线图](/zh/roadmap)上。编辑后的稳定重排没有承诺：几何输入变化时，会话会重算完整布局。
+`layout` 与 `spacing` 仍是设计想法而不是 DSL：引擎固定为 `layered`，间距是主题几何 token。视图约束是层级的：跨层的行对齐、硬约束与布局诊断都推迟了。视图组是扁平的：嵌套组、组内顺序、按属性/标签选择都还未实现。Compound Layout 与跨文件导入仍在[路线图](/zh/roadmap)上。编辑后的稳定重排没有承诺：几何输入变化时，会话会重算完整布局。
 
 ## 可以试什么
 

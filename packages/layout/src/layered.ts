@@ -16,6 +16,8 @@ import {
   type Point,
   type Rect,
 } from "./graph.ts";
+import { applyAlignLayers, orderLayer, pinLayer } from "./constraints.ts";
+import { assignBaseLayers, buildLayers } from "./layers.ts";
 import { nodeSizes } from "./measure.ts";
 
 interface Positioned {
@@ -34,9 +36,10 @@ function pushNeighbor(map: Map<string, string[]>, key: string, value: string) {
  * Deterministic layered layout (a compact Sugiyama-style pipeline):
  * layer assignment by longest path, barycenter ordering, then coordinates.
  *
- * Containment is rendered by deriving group boxes from their members; V1 does
- * not reserve space for groups during layering (compound layout is deferred,
- * see docs/rfc/0005-view-layout.md).
+ * View constraints refine the pipeline: `align` merges layers, `order` and
+ * `pin` refine the within-layer sequence. Containment is rendered by deriving
+ * group boxes from their members; V1 does not reserve space for groups during
+ * layering (compound layout is deferred, see docs/rfc/0005-view-layout.md).
  */
 export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
   const sizes = nodeSizes(view.nodes, intent);
@@ -59,50 +62,13 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
     pushNeighbor(successors, edge.source, edge.target);
   }
 
-  const layerOf = new Map<string, number>();
-  const visiting = new Set<string>();
-
-  const assignLayer = (id: string): number => {
-    const cached = layerOf.get(id);
-
-    if (cached !== undefined) return cached;
-
-    if (visiting.has(id)) return 0;
-
-    visiting.add(id);
-
-    let layer = 0;
-
-    for (const predecessor of predecessors.get(id) ?? []) {
-      const candidate = assignLayer(predecessor) + 1;
-
-      if (candidate > layer) layer = candidate;
-    }
-
-    visiting.delete(id);
-
-    layerOf.set(id, layer);
-
-    return layer;
-  };
-
-  for (const node of view.nodes) assignLayer(node.id);
-
-  let layerCount = 0;
-
-  for (const layer of layerOf.values())
-    layerCount = Math.max(layerCount, layer + 1);
-
-  const layers: string[][] = Array.from(
-    { length: Math.max(layerCount, 1) },
-    () => [],
+  const layerOf = applyAlignLayers(
+    view,
+    assignBaseLayers(view.nodes, predecessors),
+    predecessors,
   );
 
-  for (const node of view.nodes) {
-    const layer = layerOf.get(node.id) ?? 0;
-
-    layers[layer]!.push(node.id);
-  }
+  const layers = buildLayers(view.nodes, layerOf);
 
   const orderOf = new Map<string, number>();
 
@@ -152,6 +118,16 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
       });
 
       updateIndexes();
+    }
+  }
+
+  const constraints = view.constraints;
+
+  if (constraints !== undefined) {
+    for (const layer of layers) {
+      orderLayer(layer, constraints.order);
+
+      pinLayer(layer, constraints.pin);
     }
   }
 

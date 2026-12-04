@@ -187,4 +187,31 @@ export const COMPILER_EXAMPLES: readonly ExampleSpec[] = [
     expect: "invalid",
     diagnosticCodes: ["E_DUPLICATE_THEME"],
   },
+  {
+    id: "compile-constraints-invalid",
+    page: "compiler",
+    level: "advanced",
+    title: {
+      en: "Layout constraints are validated",
+      zh: "布局约束会校验",
+    },
+    summary: {
+      en: "A single-member align group, a self order pair and an unknown pin side warn in Draft and are dropped; Strict rejects the document.",
+      zh: "单成员 align 组、自环 order 与非法 pin 边在 Draft 中警告并丢弃；Strict 拒绝文档。",
+    },
+    source: dedent(`
+      graph "Broken constraints" {
+        view "Broken" {
+          align: [["a"]]
+          order: [["b", "b"]]
+          pin: [["a", middle]]
+        }
+
+        a: service "A"
+        b: service "B"
+      }
+    `),
+    diagnosticCodes: ["W_VIEW_INVALID"],
+    variants: { strict: true },
+  },
 ];

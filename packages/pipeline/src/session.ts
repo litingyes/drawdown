@@ -4,6 +4,7 @@ import {
   type CompileSessionOptions,
   type CompileSessionUpdate,
 } from "@drawdown/compiler";
+import { canonicalJson } from "@drawdown/core";
 import { type TextChange } from "@drawdown/language";
 import { relayout, type LayoutState } from "@drawdown/layout";
 import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
@@ -155,6 +156,9 @@ export class PipelineSession {
       ...(view.include === undefined ? {} : { include: view.include }),
       ...(view.exclude === undefined ? {} : { exclude: view.exclude }),
       ...(view.groups === undefined ? {} : { groups: view.groups }),
+      ...(view.constraints === undefined
+        ? {}
+        : { constraints: view.constraints }),
     };
   }
 
@@ -345,6 +349,8 @@ function sameViewHeader(first: ViewProjection, second: ViewProjection) {
   return (
     first.id === second.id &&
     first.name === second.name &&
-    first.direction === second.direction
+    first.direction === second.direction &&
+    canonicalJson(first.constraints ?? null) ===
+      canonicalJson(second.constraints ?? null)
   );
 }

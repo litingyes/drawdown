@@ -33,6 +33,7 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 | Relationships   | `->`, `<-`, `<->`, `--`                         | [Relationships](/examples/relationships)       |
 | Relationships   | Chains and named relationships                  | [Relationships](/examples/relationships)       |
 | View and layout | Projection and direction                        | [View and layout](/examples/views)             |
+| View and layout | Layout constraints: align, order and pin        | [View and layout](/examples/views)             |
 | View and layout | Container frames and deterministic layout       | [View and layout](/examples/views)             |
 | Theme           | Type-to-shape mapping and trait accents         | [Theme and rendering](/examples/themes)        |
 | Theme           | Declared themes, inheritance and selection      | [Theme and rendering](/examples/themes)        |

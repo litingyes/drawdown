@@ -9,6 +9,10 @@ import {
 import { type ViewDeclaration } from "@drawdown/language";
 import { canonicalizeTypeRef, type CapabilityRegistry } from "@drawdown/schema";
 import { type Scope, type SymbolEntry } from "./symbols.ts";
+import {
+  collectConstraints,
+  type ViewConstraintSpec,
+} from "./view-constraints.ts";
 
 export type ViewSelectorKind = "type" | "trait" | "id" | "group";
 
@@ -29,6 +33,7 @@ export interface ViewSpec {
   readonly include?: readonly ViewSelector[];
   readonly exclude?: readonly ViewSelector[];
   readonly groups?: readonly ViewGroupSpec[];
+  readonly constraints?: ViewConstraintSpec;
 }
 
 export interface ViewCollectorOptions {
@@ -45,7 +50,16 @@ export interface ViewCollectorOptions {
 }
 
 const DIRECTIONS = new Set(["right", "left", "up", "down"]);
-const VIEW_OPTIONS = new Set(["direction", "include", "exclude", "groups"]);
+
+const VIEW_OPTIONS = new Set([
+  "direction",
+  "include",
+  "exclude",
+  "groups",
+  "align",
+  "order",
+  "pin",
+]);
 
 export function collectViews(
   pending: readonly {
@@ -122,6 +136,15 @@ function collectView(
   const exclude = collectSelectors(statement, "exclude", scope, options);
   const groups = collectViewGroups(statement, scope, options);
 
+  const constraints = collectConstraints(
+    statement,
+    (reference) => findViewTarget(reference, scope, options.entries),
+    (entry) =>
+      entry.typeRef !== undefined &&
+      options.registry.capabilitiesOf(entry.typeRef).has("container"),
+    (message, span) => reportViewInvalid(options, message, span),
+  );
+
   views.push({
     id: `view-${views.length + 1}`,
     name: statement.name,
@@ -129,6 +152,7 @@ function collectView(
     ...(include === undefined ? {} : { include }),
     ...(exclude === undefined ? {} : { exclude }),
     ...(groups === undefined ? {} : { groups }),
+    ...(constraints === undefined ? {} : { constraints }),
   });
 }
 

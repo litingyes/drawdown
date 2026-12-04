@@ -6,6 +6,8 @@ import {
   type ViewSelector,
 } from "@drawdown/view";
 
+type ViewConstraintSpec = NonNullable<ViewSpec["constraints"]>;
+
 export interface SelectedView {
   readonly id: string;
   readonly name: string;
@@ -13,6 +15,7 @@ export interface SelectedView {
   readonly include?: readonly ViewSelector[];
   readonly exclude?: readonly ViewSelector[];
   readonly groups?: readonly ViewGroup[];
+  readonly constraints?: ViewConstraintSpec;
 }
 
 export type ViewResolution =
@@ -70,6 +73,9 @@ function viewOf(spec: ViewSpec) {
     ...(spec.include === undefined ? {} : { include: spec.include }),
     ...(spec.exclude === undefined ? {} : { exclude: spec.exclude }),
     ...(spec.groups === undefined ? {} : { groups: spec.groups }),
+    ...(spec.constraints === undefined
+      ? {}
+      : { constraints: spec.constraints }),
   };
 
   return selected;

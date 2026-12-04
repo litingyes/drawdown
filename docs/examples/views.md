@@ -72,6 +72,31 @@ Each group has a `name` and a `members` array. Members are nodes or containers;
 a container contributes its visible descendants. A node belongs to the first
 group that claims it, and nodes that no group claims stay at the top level.
 
+## Layout constraints
+
+A view can also steer the layout with the V1.5 constraints: `align` groups
+nodes onto one layer, `order` fixes their sequence inside that layer, and `pin`
+puts a node at a layer's cross-axis edge. In a `right` view a layer is a
+column, so `align` makes nodes share a column.
+
+<ExampleCard id="view-align" :example="data.examples['view-align']" />
+
+On its own, `metrics` would start a second chain at layer 0. `align` lands the
+group on the latest member layer, so `metrics` joins `gateway` in the middle
+column while `client` stays ahead and `store` follows both.
+
+<ExampleCard id="view-order-pin" :example="data.examples['view-order-pin']" />
+
+`order` is applied pair by pair in declaration order, so `audit` moves before
+`validate`. `pin` runs last: `enrich` goes to the end of the layer even though
+it was declared second. The precedence is `pin` > `order` > barycenter >
+declaration order.
+
+Constraints belong to the view, not to the model. They are resolved at compile
+time, filtered to the nodes the view shows, and never enter the IR. A document
+without them keeps the layout it had in V1.4. The full contract is in the
+[V1.5 layout constraints specification](/spec/layout-constraints).
+
 ## Containers are derived
 
 V1 uses flattened layout:
@@ -106,9 +131,11 @@ same code path, so its SVG matches the CLI for the same input and options.
 
 ## Limits
 
-`layout`, `spacing`, `align`, `after` and `pin` are ideas from the layout
-intent design, not implemented DSL. View groups are flat: nested groups,
-group order inside a group and property/label selectors are deferred. Compound
+`layout` and `spacing` remain design ideas rather than DSL: the engine is
+fixed to `layered` and spacing is a theme geometry token. View constraints are
+layer-level: cross-axis row alignment across layers, hard constraints and
+layout diagnostics are deferred. View groups are flat: nested groups, group
+order inside a group and property/label selectors are deferred. Compound
 layout and cross-file import are still on the [roadmap](/roadmap). Stable
 repositioning after an edit is deliberately not promised: when geometry inputs
 change, the session recomputes the full deterministic layout.

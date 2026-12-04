@@ -42,7 +42,8 @@ Non-goals:
 
 - Cross-file imports, multiple models or multi-document identity.
 - Property or label predicates, relationship include selectors.
-- Nested view groups or view-level order constraints.
+- Nested view groups. View-level layout constraints landed in V1.5; see the
+  [layout constraints specification](layout-constraints.md).
 - Persisting a selected view in the document or in `ViewState`.
 
 ## 2. View declaration
@@ -55,6 +56,10 @@ Non-goals:
 | `include`   | array  | selectors to project; absent means every element          |
 | `exclude`   | array  | selectors to remove; applied after `include`              |
 | `groups`    | array  | view-level groups; presence replaces semantic containment |
+
+The V1.5 options `align`, `order` and `pin` are layout constraints rather than
+selection; they are specified in the
+[layout constraints specification](layout-constraints.md).
 
 Unknown options are reported as `W_UNSUPPORTED_VIEW_OPTION` and ignored. An
 invalid `direction` is also reported as `W_UNSUPPORTED_VIEW_OPTION` and falls
@@ -119,7 +124,10 @@ registers the Type later can match it.
 
 Malformed selectors — a non-array value, a non-object item, zero or multiple
 keys, an unknown key, an empty value, or an unknown `id` / `group` target — are
-reported as `W_VIEW_INVALID` and dropped.
+reported as `W_VIEW_INVALID` and dropped. The V1.5 constraint options report the
+same code for malformed items, unknown, relationship or container targets, and
+duplicate or contradictory entries; see the
+[layout constraints specification](layout-constraints.md).
 
 ## 5. Selection algebra
 
@@ -186,13 +194,13 @@ or text projection. They are generated projection objects.
 
 ## 7. Diagnostics
 
-| Code                        | Severity                     | Cause                                                                |
-| --------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `E_DUPLICATE_VIEW`          | error                        | two views share a name                                               |
-| `W_VIEW_INVALID`            | Draft warning / Strict error | malformed selector or group, unknown id/member, duplicate membership |
-| `W_UNKNOWN_TYPE`            | Draft warning / Strict error | selector Type is not registered                                      |
-| `W_UNKNOWN_TRAIT`           | Draft warning / Strict error | selector Trait is not registered                                     |
-| `W_UNSUPPORTED_VIEW_OPTION` | warning                      | unknown option or invalid direction                                  |
+| Code                        | Severity                     | Cause                                                                                                     |
+| --------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `E_DUPLICATE_VIEW`          | error                        | two views share a name                                                                                    |
+| `W_VIEW_INVALID`            | Draft warning / Strict error | malformed selector, group or constraint, unknown id/member, duplicate membership or pin, container target |
+| `W_UNKNOWN_TYPE`            | Draft warning / Strict error | selector Type is not registered                                                                           |
+| `W_UNKNOWN_TRAIT`           | Draft warning / Strict error | selector Trait is not registered                                                                          |
+| `W_UNSUPPORTED_VIEW_OPTION` | warning                      | unknown option or invalid direction                                                                       |
 
 In Draft mode an invalid view is tolerated and the valid parts still project;
 the invalid entries are dropped. In Strict mode the escalation makes the

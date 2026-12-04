@@ -1,4 +1,5 @@
 import { type Id, type TypeRef } from "@drawdown/core";
+import { type ViewConstraints } from "./constraints.ts";
 import { type Direction } from "./direction.ts";
 
 export interface ProjectedNode {
@@ -37,4 +38,5 @@ export interface ViewProjection {
   readonly nodes: readonly ProjectedNode[];
   readonly edges: readonly ProjectedEdge[];
   readonly groups: readonly ProjectedGroup[];
+  readonly constraints?: ViewConstraints;
 }

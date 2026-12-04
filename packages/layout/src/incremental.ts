@@ -68,6 +68,7 @@ function geometryKey(view: ViewProjection, intent: LayoutIntent) {
     groupTitleHeight: intent.groupTitleHeight,
     minNodeWidth: intent.minNodeWidth,
     nodeHeight: intent.nodeHeight,
+    constraints: view.constraints ?? null,
     nodes: view.nodes.map((node) => [node.id, node.label, node.order]),
     groups: view.groups.map((group) => [
       group.id,

@@ -25,6 +25,7 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 | 关系     | `->`、`<-`、`<->`、`--`                    | [关系](/zh/examples/relationships)    |
 | 关系     | 链式关系与命名关系                         | [关系](/zh/examples/relationships)    |
 | 视图布局 | 投影与方向                                 | [视图与布局](/zh/examples/views)      |
+| 视图布局 | 布局约束：align、order 与 pin              | [视图与布局](/zh/examples/views)      |
 | 视图布局 | 容器框与确定性布局                         | [视图与布局](/zh/examples/views)      |
 | 主题     | 类型到形状的映射、Trait 强调               | [主题与渲染](/zh/examples/themes)     |
 | 主题     | 声明主题、继承与选择                       | [主题与渲染](/zh/examples/themes)     |

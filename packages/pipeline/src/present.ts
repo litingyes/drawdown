@@ -71,6 +71,9 @@ export function present(result: CompileResult, options: PresentOptions) {
     ...(selected.include === undefined ? {} : { include: selected.include }),
     ...(selected.exclude === undefined ? {} : { exclude: selected.exclude }),
     ...(selected.groups === undefined ? {} : { groups: selected.groups }),
+    ...(selected.constraints === undefined
+      ? {}
+      : { constraints: selected.constraints }),
   });
 
   const layoutResult = layout(projected, layoutOptionsOf(theme.theme));

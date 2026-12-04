@@ -31,6 +31,7 @@ RFC 与规范解释「为什么这样设计」；[示例](/zh/examples/)一节�
 | —    | [V1.1 属性 Schema 规范](../spec/property-schema.md)               | Type 与 Trait 如何校验属性值，同时不改变 IR？              |
 | —    | [V1.2 视图选择规范](../spec/view-selection.md)                    | 同一个模型如何在不修改模型的前提下产出多张图？             |
 | —    | [V1.4 主题 DSL 规范](../spec/theme-dsl.md)                        | 文档如何声明绘制与几何，而不修改模型？                     |
+| —    | [V1.5 布局约束规范](../spec/layout-constraints.md)                | 视图如何在不修改模型的前提下控制对齐、顺序与钉边？         |
 | —    | [V1 IR 规范](../spec/ir.md)                                       | 规范级数据结构、ID 规则与不变量                            |
 | —    | [决策日志](../decisions.md)                                       | 所有已定/暂缓决策及其实现状态                              |
 | —    | [术语表](../glossary.md)                                          | 中英术语对照                                               |

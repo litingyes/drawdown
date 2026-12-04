@@ -1,6 +1,7 @@
 import { type Id } from "@drawdown/core";
 import { type CapabilityRegistry } from "@drawdown/schema";
 import { type Direction } from "./direction.ts";
+import { type ViewConstraints } from "./constraints.ts";
 
 export type ViewSelectorKind = "type" | "trait" | "id" | "group";
 
@@ -22,4 +23,5 @@ export interface ProjectOptions {
   readonly include?: readonly ViewSelector[];
   readonly exclude?: readonly ViewSelector[];
   readonly groups?: readonly ViewGroup[];
+  readonly constraints?: ViewConstraints;
 }

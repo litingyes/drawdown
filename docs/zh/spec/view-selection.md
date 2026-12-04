@@ -39,7 +39,7 @@ graph "Platform" {
 
 - 跨文件 import、多模型或多文档身份。
 - 按属性/标签选择、关系 include 选择器。
-- 嵌套视图组或视图级顺序约束。
+- 嵌套视图组。视图级布局约束已在 V1.5 落地，详见[布局约束规范](layout-constraints.md)。
 - 把选中的视图写回文档或 `ViewState`。
 
 ## 2. 视图声明
@@ -52,6 +52,8 @@ graph "Platform" {
 | `include`   | array  | 要投影的选择器；缺省表示全部元素          |
 | `exclude`   | array  | 要移除的选择器；在 `include` 之后应用     |
 | `groups`    | array  | 视图级分组；存在时替代语义包含框          |
+
+V1.5 的 `align`、`order` 与 `pin` 属于布局约束而不是选择，详见[布局约束规范](layout-constraints.md)。
 
 未知选项报 `W_UNSUPPORTED_VIEW_OPTION` 并忽略。非法 `direction` 同样报 `W_UNSUPPORTED_VIEW_OPTION`，回退到 `down`。
 
@@ -96,7 +98,7 @@ graph "Platform" {
 
 未知 Type / Trait 报 `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`，但仍保留规范化值，后续注册扩展类型时仍可匹配。
 
-格式非法的选择器——不是数组、数组项不是对象、没有键或有多个键、未知键、空值、`id` / `group` 目标不存在——报 `W_VIEW_INVALID` 并丢弃。
+格式非法的选择器——不是数组、数组项不是对象、没有键或有多个键、未知键、空值、`id` / `group` 目标不存在——报 `W_VIEW_INVALID` 并丢弃。V1.5 的约束项对格式非法、未知目标、关系或容器目标、重复或矛盾条目报同一个诊断码；详见[布局约束规范](layout-constraints.md)。
 
 ## 5. 选择代数
 
@@ -143,13 +145,13 @@ view "Layers" {
 
 ## 7. 诊断
 
-| Code                        | 严重性                       | 原因                                          |
-| --------------------------- | ---------------------------- | --------------------------------------------- |
-| `E_DUPLICATE_VIEW`          | error                        | 两个视图同名                                  |
-| `W_VIEW_INVALID`            | Draft warning / Strict error | 选择器或分组格式非法、id/成员不存在、重复成员 |
-| `W_UNKNOWN_TYPE`            | Draft warning / Strict error | 选择器 Type 未注册                            |
-| `W_UNKNOWN_TRAIT`           | Draft warning / Strict error | 选择器 Trait 未注册                           |
-| `W_UNSUPPORTED_VIEW_OPTION` | warning                      | 未知选项或非法 direction                      |
+| Code                        | 严重性                       | 原因                                                                |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| `E_DUPLICATE_VIEW`          | error                        | 两个视图同名                                                        |
+| `W_VIEW_INVALID`            | Draft warning / Strict error | 选择器、分组或约束格式非法、id/成员不存在、重复成员或 pin、容器目标 |
+| `W_UNKNOWN_TYPE`            | Draft warning / Strict error | 选择器 Type 未注册                                                  |
+| `W_UNKNOWN_TRAIT`           | Draft warning / Strict error | 选择器 Trait 未注册                                                 |
+| `W_UNSUPPORTED_VIEW_OPTION` | warning                      | 未知选项或非法 direction                                            |
 
 Draft 模式容忍非法视图：合法部分照常投影，非法项被丢弃。Strict 模式下 warning 升级为 error，文档无效，不渲染。
 

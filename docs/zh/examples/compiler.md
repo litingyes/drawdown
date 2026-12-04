@@ -102,6 +102,15 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
   :example="data.examples['compile-theme-duplicate']"
 />
 
+## 布局约束诊断
+
+约束项和选择器一样会被校验。非法的 `align` 组、不存在或指向关系的目标、自环 `order`、未知的 `pin` 边都报 `W_VIEW_INVALID`：Draft 丢弃该项并继续渲染，Strict 拒绝文档。
+
+<DraftStrictDemo
+  id="compile-constraints-invalid"
+  :example="data.examples['compile-constraints-invalid']"
+/>
+
 ## 可以试什么
 
 在 [编译器示例](/zh/playground?example=compile-valid)里：

@@ -266,3 +266,112 @@ void test("a selector on a document without views is unknown", () => {
     selector: "Nope",
   });
 });
+
+const CONSTRAINED = [
+  'graph "Constrained" {',
+  '  view "Pinned" {',
+  "    direction: right",
+  "    pin: [[c, start]]",
+  "  }",
+  '  view "Plain" {',
+  "    direction: right",
+  "  }",
+  '  a: service "A"',
+  '  b: service "B"',
+  '  c: service "C"',
+  "}",
+  "",
+].join("\n");
+
+void test("present applies the selected view constraints", () => {
+  const pinned = cold(CONSTRAINED, "Pinned");
+  const plain = cold(CONSTRAINED, "Plain");
+
+  assert.equal(pinned.status, "rendered");
+
+  assert.equal(plain.status, "rendered");
+
+  if (pinned.status !== "rendered" || plain.status !== "rendered") {
+    throw new Error("unreachable");
+  }
+
+  assert.deepEqual(pinned.view.constraints, {
+    align: [],
+    order: [],
+    pin: [{ id: "c", side: "start" }],
+  });
+
+  assert.equal(plain.view.constraints, undefined);
+
+  const y = (result: typeof pinned, id: string) =>
+    result.layout.nodes.find((node) => node.id === id)?.y;
+
+  assert.ok(y(pinned, "c")! < y(pinned, "a")!);
+
+  assert.ok(y(plain, "a")! < y(plain, "c")!);
+});
+
+void test("a constraints-only edit relayouts the scene", () => {
+  const session = new PipelineSession(CONSTRAINED, {
+    path: PATH,
+    view: "Pinned",
+  });
+
+  assert.deepEqual(session.result.view?.constraints?.pin, [
+    { id: "c", side: "start" },
+  ]);
+
+  const update = session.setText(
+    CONSTRAINED.replace("pin: [[c, start]]", "pin: [[c, end]]"),
+  );
+
+  assert.equal(update.stats.mode, "relaid");
+
+  assert.equal(update.stats.layout, "recomputed");
+
+  assert.deepEqual(update.view?.constraints?.pin, [{ id: "c", side: "end" }]);
+});
+
+void test("a selected view filters constraints to its visible nodes", () => {
+  const source = [
+    'graph "Hidden" {',
+    '  view "One" {',
+    "    include: [{ id: a }]",
+    '    align: [["a", "b"]]',
+    "  }",
+    '  a: service "A"',
+    '  b: service "B"',
+    "}",
+    "",
+  ].join("\n");
+
+  const result = cold(source, "One");
+
+  assert.equal(result.status, "rendered");
+
+  if (result.status !== "rendered") throw new Error("unreachable");
+
+  assert.deepEqual(
+    result.view.nodes.map((node) => node.id),
+    ["a"],
+  );
+
+  assert.equal(result.view.constraints, undefined);
+});
+
+void test("removing a constraint relayouts and clears the header", () => {
+  const session = new PipelineSession(CONSTRAINED, {
+    path: PATH,
+    view: "Pinned",
+  });
+
+  const update = session.setText(
+    CONSTRAINED.replace("    pin: [[c, start]]\n", ""),
+  );
+
+  assert.equal(update.stats.mode, "relaid");
+
+  assert.equal(update.stats.reusedViewItems, 3);
+
+  assert.equal(update.view?.constraints, undefined);
+});

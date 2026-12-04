@@ -163,6 +163,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.4 theme DSL specification",
         zh: "V1.4 主题 DSL 规范",
       },
+      {
+        link: "/spec/layout-constraints",
+        en: "V1.5 layout constraints specification",
+        zh: "V1.5 布局约束规范",
+      },
     ],
   },
   {

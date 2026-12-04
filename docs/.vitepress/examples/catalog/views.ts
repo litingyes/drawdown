@@ -166,4 +166,69 @@ export const VIEW_EXAMPLES: readonly ExampleSpec[] = [
     `),
     gallery: true,
   },
+  {
+    id: "view-align",
+    page: "views",
+    level: "intermediate",
+    title: {
+      en: "Align nodes on one layer",
+      zh: "把节点对齐到同一层",
+    },
+    summary: {
+      en: "align pulls metrics forward so it shares the gateway's column instead of starting a second chain.",
+      zh: "align 把 metrics 拉到 gateway 同一列，而不是另起一条链。",
+    },
+    source: dedent(`
+      graph "Observability" {
+        view "Side by side" {
+          direction: right
+          align: [["gateway", "metrics"]]
+        }
+
+        client: application "Client"
+        gateway: service "Gateway"
+        metrics: service "Metrics"
+        store: database "Store"
+
+        client -> gateway
+        gateway -> store
+        metrics -> store
+      }
+    `),
+    gallery: true,
+  },
+  {
+    id: "view-order-pin",
+    page: "views",
+    level: "advanced",
+    title: {
+      en: "Order and pin inside a layer",
+      zh: "层内的顺序与钉边",
+    },
+    summary: {
+      en: "order moves audit before validate; pin then puts enrich at the end of the same layer.",
+      zh: "order 把 audit 移到 validate 之前；pin 再把 enrich 钉到同一层的末尾。",
+    },
+    source: dedent(`
+      graph "Intake" {
+        view "Ordered" {
+          direction: right
+          order: [["audit", "validate"]]
+          pin: [["enrich", end]]
+        }
+
+        ingest: service "Ingest"
+        validate: service "Validate"
+        enrich: service "Enrich"
+        audit: service "Audit"
+        metrics: service "Metrics"
+
+        ingest -> validate
+        ingest -> enrich
+        ingest -> audit
+        ingest -> metrics
+      }
+    `),
+    gallery: true,
+  },
 ];

@@ -83,7 +83,7 @@ Projected items are keyed by semantic id and compared field by field:
 - A group's `memberIds` are the element ids whose parent is that container, in element order, including child groups.
 - An edge is projected only when both resolved ends are projected nodes. Edges to containers are omitted exactly as in a full projection.
 - A new element shifts the `order` of later elements; those items are rebuilt. This is intentional: the projection is order-sensitive.
-- The view header (`id`, `name`, `direction`) is not part of any item fingerprint. A direction change reuses every item and produces a new header.
+- The view header (`id`, `name`, `direction`, `constraints`) is not part of any item fingerprint. A direction or constraint change reuses every item and produces a new header.
 
 ### 3.3 Counts and exactness
 
@@ -109,13 +109,14 @@ interface LayoutState {
 }
 ```
 
-The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight` or `direction` must invalidate geometry even when the View is unchanged.
+The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight` or `direction` must invalidate geometry even when the View is unchanged. A change to the view constraints also invalidates geometry, because the constraints are part of the geometry key.
 
 ### 4.2 Geometry key
 
 The key is a canonical JSON fingerprint of every input that can change geometry:
 
 - intent: `direction`, `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight`;
+- view constraints: `align`, `order`, `pin`;
 - nodes: `id`, `label`, `order`;
 - groups: `id`, `parentId`, `order`, `memberIds`;
 - edges: `id`, `source`, `target`, `directed`, `bidirectional`, `order`.

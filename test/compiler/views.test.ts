@@ -292,3 +292,211 @@ void test("selectors can target implicit nodes created by edges", () => {
 
   assert.deepEqual(result.views[0]?.groups, [{ name: "Core", members: ["a"] }]);
 });
+
+void test("view constraints resolve references to node ids", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["g.api", "db"]]',
+    '    order: [["db", "g.api"]]',
+    "    pin: [[db, end]]",
+    "  }",
+    '  g: group "G" {',
+    '    api: service "API"',
+    "  }",
+    '  db: database "DB"',
+    "}",
+    "",
+  ].join("\n");
+
+  const result = compile(source);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.deepEqual(result.views[0]?.constraints, {
+    align: [["g.api", "db"]],
+    order: [["db", "g.api"]],
+    pin: [{ id: "db", side: "end" }],
+  });
+});
+
+void test("a view without constraints has none", () => {
+  const result = compile('graph "G" {\n  view "V" { direction: right }\n}\n');
+
+  assert.equal(result.state.status, "valid");
+
+  assert.equal(result.views[0]?.constraints, undefined);
+});
+
+void test("malformed constraints warn in Draft and drop only the bad items", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["a"], ["a", "b", "a"], ["a", "b"]]',
+    '    order: [["b", "b"], ["a", "b"], ["b", "a"]]',
+    "    pin: [[a, middle], [b, start], [b, end]]",
+    "  }",
+    '  a: service "A"',
+    '  b: service "B"',
+    "}",
+    "",
+  ].join("\n");
+
+  const draft = compile(source);
+
+  assert.equal(draft.state.status, "valid");
+
+  assert.equal(
+    draft.state.diagnostics.filter(
+      (diagnostic) => diagnostic.code === "W_VIEW_INVALID",
+    ).length,
+    7,
+  );
+
+  assert.deepEqual(draft.views[0]?.constraints, {
+    align: [["a", "b"]],
+    order: [["a", "b"]],
+    pin: [{ id: "b", side: "start" }],
+  });
+
+  const strict = compile(source, true);
+
+  assert.equal(strict.state.status, "invalid");
+});
+
+void test("constraint options with the wrong shape are dropped", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: "a"',
+    "    order: { a: b }",
+    "    pin: true",
+    "  }",
+    '  a: service "A"',
+    '  b: service "B"',
+    "}",
+    "",
+  ].join("\n");
+
+  const draft = compile(source);
+
+  assert.equal(draft.state.status, "valid");
+
+  assert.deepEqual(
+    draft.state.diagnostics.map((diagnostic) => diagnostic.code),
+    ["W_VIEW_INVALID", "W_VIEW_INVALID", "W_VIEW_INVALID"],
+  );
+
+  assert.equal(draft.views[0]?.constraints, undefined);
+});
+
+void test("unknown and relationship constraint targets are reported and dropped", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["a", "missing"]]',
+    '    order: [["rel", "a"]]',
+    "    pin: [[rel, end]]",
+    "  }",
+    '  a: service "A"',
+    '  b: service "B"',
+    "  rel = a -> b",
+    "}",
+    "",
+  ].join("\n");
+
+  const draft = compile(source);
+
+  assert.equal(draft.state.status, "valid");
+
+  assert.deepEqual(
+    draft.state.diagnostics.map((diagnostic) => diagnostic.code),
+    ["W_VIEW_INVALID", "W_VIEW_INVALID", "W_VIEW_INVALID"],
+  );
+
+  assert.equal(draft.views[0]?.constraints, undefined);
+});
+
+void test("constraint targets that are containers are rejected", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["grp", "grp.a", "b"]]',
+    '    order: [["grp", "b"]]',
+    "    pin: [[grp, end]]",
+    "  }",
+    '  grp: group "G" {',
+    '    a: service "A"',
+    "  }",
+    '  b: service "B"',
+    "}",
+    "",
+  ].join("\n");
+
+  const draft = compile(source);
+
+  assert.equal(draft.state.status, "valid");
+
+  assert.deepEqual(
+    draft.state.diagnostics.map((diagnostic) => diagnostic.code),
+    ["W_VIEW_INVALID", "W_VIEW_INVALID", "W_VIEW_INVALID"],
+  );
+
+  assert.deepEqual(draft.views[0]?.constraints, {
+    align: [["grp.a", "b"]],
+    order: [],
+    pin: [],
+  });
+
+  assert.equal(compile(source, true).state.status, "invalid");
+});
+
+void test("a repeated bad reference is reported once per option", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["missing", "missing"]]',
+    '    order: [["missing", "missing"]]',
+    "    pin: [[missing, end]]",
+    "  }",
+    '  a: service "A"',
+    "}",
+    "",
+  ].join("\n");
+
+  const draft = compile(source);
+
+  assert.equal(draft.state.status, "valid");
+
+  assert.deepEqual(
+    draft.state.diagnostics.map((diagnostic) => diagnostic.code),
+    ["W_VIEW_INVALID", "W_VIEW_INVALID", "W_VIEW_INVALID"],
+  );
+
+  assert.equal(draft.views[0]?.constraints, undefined);
+});
+
+void test("a duplicated constraint option keeps the last declaration", () => {
+  const source = [
+    'graph "G" {',
+    '  view "V" {',
+    '    align: [["a", "b"]]',
+    '    align: [["a", "c"]]',
+    "  }",
+    '  a: service "A"',
+    '  b: service "B"',
+    '  c: service "C"',
+    "}",
+    "",
+  ].join("\n");
+
+  const result = compile(source);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.deepEqual(result.views[0]?.constraints, {
+    align: [["a", "c"]],
+    order: [],
+    pin: [],
+  });
+});

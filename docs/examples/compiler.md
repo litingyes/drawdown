@@ -145,6 +145,18 @@ built-in names are errors, so the document does not render at all:
   :example="data.examples['compile-theme-duplicate']"
 />
 
+## Layout constraint diagnostics
+
+Constraint items are validated like selectors. A malformed `align` group, an
+unknown or relationship target, a self `order` pair or an unknown `pin` side is
+`W_VIEW_INVALID`: Draft drops the item and keeps rendering, Strict rejects the
+document.
+
+<DraftStrictDemo
+  id="compile-constraints-invalid"
+  :example="data.examples['compile-constraints-invalid']"
+/>
+
 ## What to try
 
 Open [the compiler examples](/playground?example=compile-valid) and:

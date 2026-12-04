@@ -246,3 +246,97 @@ void test("a direction change reuses every item and replaces the header", () => 
 
   assert.equal(update.removed, 0);
 });
+
+void test("constraints drop hidden nodes, short groups and duplicate pins", () => {
+  const source = [
+    'graph "G" {',
+    '  a: service "A"',
+    '  b: service "B"',
+    '  c: service "C"',
+    '  d: service "D"',
+    "  a -> b",
+    "}",
+    "",
+  ].join("\n");
+
+  const view = project(documentOf(source), {
+    registry,
+    include: [
+      { kind: "id", value: "a" },
+      { kind: "id", value: "b" },
+      { kind: "id", value: "c" },
+    ],
+    constraints: {
+      align: [
+        ["a", "b", "d"],
+        ["c", "d"],
+        ["c", "a"],
+      ],
+      order: [
+        ["a", "d"],
+        ["c", "a"],
+      ],
+      pin: [
+        { id: "d", side: "start" },
+        { id: "c", side: "end" },
+      ],
+    },
+  });
+
+  assert.deepEqual(view.constraints, {
+    align: [["a", "b"]],
+    order: [["c", "a"]],
+    pin: [{ id: "c", side: "end" }],
+  });
+});
+
+void test("constraints that only reference hidden nodes are omitted", () => {
+  const source = [
+    'graph "G" {',
+    '  a: service "A"',
+    '  b: service "B"',
+    "}",
+    "",
+  ].join("\n");
+
+  const view = project(documentOf(source), {
+    registry,
+    include: [{ kind: "id", value: "a" }],
+    constraints: {
+      align: [["b", "a"]],
+      order: [["b", "a"]],
+      pin: [{ id: "b", side: "start" }],
+    },
+  });
+
+  assert.equal(view.constraints, undefined);
+});
+
+void test("a constraints-only change reuses every item and replaces the header", () => {
+  const first = viewOf(BASE);
+
+  const update = reproject(
+    documentOf(BASE),
+    {
+      registry,
+      constraints: {
+        align: [["a", "b"]],
+        order: [["b", "g.c"]],
+        pin: [{ id: "b", side: "end" }],
+      },
+    },
+    first,
+  );
+
+  assert.deepEqual(update.view.constraints, {
+    align: [["a", "b"]],
+    order: [["b", "g.c"]],
+    pin: [{ id: "b", side: "end" }],
+  });
+
+  assert.equal(update.reused, itemCount(first));
+
+  assert.equal(update.rebuilt, 0);
+
+  assert.equal(update.removed, 0);
+});

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { compileText } from "@drawdown/compiler";
 import { layout, relayout, type LayoutOptions } from "@drawdown/layout";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
-import { project, type Direction } from "@drawdown/view";
+import { project, type Direction, type ViewConstraints } from "@drawdown/view";
 
 const registry = createRegistry(builtinVocabularies());
 
@@ -20,7 +20,11 @@ const BASE = [
   "",
 ].join("\n");
 
-function viewOf(source: string, direction?: Direction) {
+function viewOf(
+  source: string,
+  direction?: Direction,
+  constraints?: ViewConstraints,
+) {
   const result = compileText(source, { path: "incremental.draw" });
 
   assert.equal(result.state.status, "valid");
@@ -30,6 +34,7 @@ function viewOf(source: string, direction?: Direction) {
   return project(result.state.document, {
     registry,
     ...(direction === undefined ? {} : { direction }),
+    ...(constraints === undefined ? {} : { constraints }),
   });
 }
 
@@ -200,4 +205,37 @@ void test("nested and empty groups rematerialize exactly", () => {
   assert.ok(edge);
 
   assert.ok(edge.points.length >= 3);
+});
+
+void test("a constraint change recomputes geometry", () => {
+  const align: ViewConstraints = {
+    align: [["a", "b"]],
+    order: [],
+    pin: [],
+  };
+
+  const first = firstState(BASE);
+  const update = relayout(viewOf(BASE, undefined, align), first);
+
+  assert.equal(update.geometry, "recomputed");
+
+  assert.deepEqual(update.state.layout, layout(viewOf(BASE, undefined, align)));
+
+  assert.notDeepEqual(update.state.layout, first.layout);
+});
+
+void test("unchanged constraints reuse geometry", () => {
+  const align: ViewConstraints = {
+    align: [["a", "b"]],
+    order: [["a", "b"]],
+    pin: [{ id: "b", side: "end" }],
+  };
+
+  const first = firstState(BASE, undefined);
+  const constrained = relayout(viewOf(BASE, undefined, align), first).state;
+  const update = relayout(viewOf(BASE, undefined, align), constrained);
+
+  assert.equal(update.geometry, "reused");
+
+  assert.deepEqual(update.state.layout, constrained.layout);
 });

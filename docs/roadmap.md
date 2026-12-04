@@ -40,7 +40,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 ## M2 · Layout
 
 - [ ] ELK adapter (freeze the Layout Graph / Intent first, then integrate)
-- [ ] Layout constraints: direction, alignment, order, pin
+- [x] Layout constraints: direction, alignment, order, pin (V1.5)
 - [ ] Compound Layout: layout inside containers + connections across containers
 - [ ] Layout stability: Previous Layout + ViewState
 - [ ] Web Worker execution

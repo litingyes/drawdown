@@ -37,3 +37,9 @@ void test("the theme specification exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/spec/theme-dsl.md`));
 });
+
+void test("the layout constraints specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/layout-constraints.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/layout-constraints.md`));
+});

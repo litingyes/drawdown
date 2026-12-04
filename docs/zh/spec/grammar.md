@@ -213,10 +213,11 @@ BareWord        = Identifier ;   (* 作为字符串值 *)
 
 ### 3.6 View / Theme / Import
 
-- `view "Name" { … }` 支持 `direction`、`include`、`exclude` 与 `groups`。
+- `view "Name" { … }` 支持 `direction`、`include`、`exclude`、`groups`、`align`、`order` 与 `pin`。
   - `direction`：right / left / up / down；非法值报 `W_UNSUPPORTED_VIEW_OPTION`。
   - `include` / `exclude`：单键选择器对象数组（`type` / `trait` / `id` / `group`）。命中会包含元素及其子树；排除优先。边跟随可见端点。
   - `groups`：扁平的视图级分组。存在时替代该视图的语义包含框；模型不变。
+  - `align` / `order` / `pin`：L2 布局约束。`align` 把节点合并到同一层，`order` 固定层内顺序，`pin` 把节点贴到层的交叉轴边缘。非法项报 `W_VIEW_INVALID` 并丢弃。详见[布局约束规范](layout-constraints.md)。
   - 未知选项：`W_UNSUPPORTED_VIEW_OPTION`。详见[视图选择规范](view-selection.md)。
 - `theme "Name" { … }` 是投影输入：在内置或声明基底上覆盖绘制与可选几何 token。默认应用首个声明主题，调用方可以选择其他主题；非法值报 `W_THEME_INVALID`，重名或保留名报 `E_DUPLICATE_THEME`。几何是 `geometry` 下的 JSON 风格对象，布局相关 token 在布局前解析。详见[主题 DSL 规范](theme-dsl.md)。
 - `import "…"`：解析并保留，V1 不解析依赖（`W_IMPORT_UNSUPPORTED`）。
