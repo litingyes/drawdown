@@ -252,7 +252,7 @@ const EN: Labels = {
   },
   theme: {
     caveat:
-      "Blueprint is a Theme object defined in this documentation, not the custom Theme DSL. The DSL is parsed but not applied in V1.",
+      "Blueprint is a built-in theme. Declared themes are applied by default; use the Theme control to compare them.",
     sameLayout: "Same layout, different paint",
   },
   table: {
@@ -384,7 +384,7 @@ const ZH: Labels = {
   },
   theme: {
     caveat:
-      "Blueprint 是本文档中定义的一个 Theme 对象，不是自定义 Theme DSL。V1 只解析 Theme DSL，不会应用它。",
+      "Blueprint 是内置主题。文档声明的主题默认生效；用 Theme 控件比较不同主题。",
     sameLayout: "布局相同，绘制不同",
   },
   table: {

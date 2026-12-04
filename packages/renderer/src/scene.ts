@@ -5,7 +5,7 @@ import {
   type Point,
   type Rect,
 } from "@drawdown/layout";
-import { resolveTypeStyle, type Theme, type TypeStyle } from "./theme.ts";
+import { resolveTypeStyle, type Theme, type TypeStyle } from "@drawdown/theme";
 
 export type SceneObjectKind =
   | "group"
@@ -106,7 +106,7 @@ export function buildScene(
     const style = resolveTypeStyle(theme, node.type, node.traits);
 
     objects.push(
-      shapeOf(node.id, node.label, nodeShape(node), style, {
+      shapeOf(node.id, node.label, nodeShape(node, style), style, {
         x: node.x,
         y: node.y,
         width: node.width,
@@ -186,8 +186,8 @@ export function buildScene(
   };
 }
 
-function nodeShape(node: { shape?: string; type: string }) {
-  return node.shape ?? "rounded-rect";
+function nodeShape(node: { shape?: string }, style: TypeStyle) {
+  return style.shape ?? node.shape ?? "rounded-rect";
 }
 
 function shapeOf(

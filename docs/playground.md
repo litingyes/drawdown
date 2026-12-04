@@ -16,8 +16,8 @@ import Demo from "./.vitepress/theme/components/Playground.vue";
     <p>
       Edit a <code>.draw</code> document and watch the same compiler, View
       projection, layout engine and SVG renderer used by the CLI run in your
-      browser. Open an example from the presets, switch the selected view, then
-      inspect the IR, Layout, Scene and incremental session state.
+      browser. Open an example from the presets, switch the selected view or
+      theme, then inspect the IR, Layout, Scene and incremental session state.
     </p>
   </section>
   <Demo />

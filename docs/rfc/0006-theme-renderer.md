@@ -1,9 +1,9 @@
 # RFC 0006 · Theme and rendering
 
-- Status: Accepted (V1 implements the built-in theme + SVG)
+- Status: Accepted (V1 implements built-in themes + SVG; V1.3 adds the declarative Theme DSL)
 - Stage: sixth stage of the design conversation
-- Corresponding decisions: T-001 … T-019
-- Implementation: `packages/renderer/src/*`
+- Corresponding decisions: T-001 … T-021
+- Implementation: `packages/theme/src/*`, `packages/renderer/src/*`
 
 ## 1. Theme is a semantic visual mapping
 
@@ -54,7 +54,7 @@ Runtime states (hover / selected / focused) are a separate State Overlay:
 - they do not change size or padding;
 - otherwise every selection would trigger a layout recompute.
 
-V1 implements only 1–4: built-in theme + type mapping + Trait accent colors; there are no View/Element Overrides and no state overlay.
+V1 implements 1–4. V1.3 adds declarative theme overlays on top of the built-in themes: type paint, Trait accents, edge and group paint, and shape mapping. There are still no View/Element Overrides and no state overlay; the full contract is in the [theme DSL specification](../spec/theme-dsl.md).
 
 ## 4. Geometry style and paint style are separate
 
@@ -70,7 +70,7 @@ This constraint guarantees “a theme swap does not reflow and a selection does 
 Shapes are extensible resources, not an enum:
 
 - Built-in: `rounded-rect`, `rect`, `person`, `cylinder`, `queue`, `external`, `note`, `diamond`.
-- V1 actually uses 6 of them: `rounded-rect`, `person`, `cylinder`, `queue`, `external`, `note` (`diamond` renders, but has no built-in type mapping yet).
+- The built-in `default` theme maps six of them; a declared theme may map any node type to any of the eight. The registry's shape hint is used when neither the base theme nor the declared theme sets a shape.
 - Shape Definition describes the path/component contract and the geometry contract (minimum size, text area).
 - Component is not the same as Shape: Component is a visual component with slots and semantics, Shape is a geometry primitive.
 
@@ -143,13 +143,13 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 
 | Item                                                    | Status                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------ |
-| Built-in `default` theme                                | Implemented                                                        |
+| Built-in `default` and `blueprint` themes               | Implemented                                                        |
 | Type → Shape/color mapping                              | Implemented                                                        |
+| Declared Theme DSL, inheritance and selection           | Implemented (V1.3, [spec](../spec/theme-dsl.md))                   |
 | Trait emphasis (critical/deprecated/externally-visible) | Implemented (changes stroke/dash)                                  |
 | Scene Graph + semanticId + a11y                         | Implemented                                                        |
 | Incremental Scene Patch + stable Scene ID               | Implemented (`patchScene`, `PipelineSession.scene`)                |
 | SVG Renderer                                            | Implemented (including arrow markers, grouping, label backgrounds) |
-| Custom Theme DSL                                        | Deferred (parsed but not applied)                                  |
 | Component / Slot / Asset Registry                       | Deferred                                                           |
 | Canvas / HTML Renderer                                  | Deferred                                                           |
 | Export API                                              | Deferred                                                           |
@@ -159,4 +159,4 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 - Text measurement is approximate; SVG visual widths may differ slightly across font environments.
 - Long labels do not wrap and are not truncated; node width is estimated for a single line.
 - Edge label backgrounds are simple rectangles that do not avoid collisions.
-- There is only one built-in theme; `theme "…"` blocks are parsed but not applied.
+- There are two built-in themes; declared themes are paint-only. Geometry tokens (font size, node size, spacing) are not part of the theme block yet.

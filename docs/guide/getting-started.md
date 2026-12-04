@@ -49,20 +49,21 @@ The repository already includes the rendered result: see [order-system.svg](http
 
 You can also skip the CLI for a moment and open the [Playground](/playground):
 it runs the same compiler in the browser and shows the IR, Layout, Scene and
-incremental session stats, including the selected view. The
+incremental session stats, including the selected view and theme. The
 [examples](/examples/) section has a page for each layer.
 
 ## CLI commands
 
-| Command                                         | What it does                                                      |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm exec drawdown build <file> --out <path>`  | Build to SVG                                                      |
-| `pnpm exec drawdown build <file> --view <name>` | Build a declared named view                                       |
-| `pnpm exec drawdown check <file>`               | Validate only, no output                                          |
-| `pnpm exec drawdown fmt <file> --write`         | Format the source                                                 |
-| `pnpm exec drawdown ir <file>`                  | Output the Typed IR                                               |
-| `pnpm exec drawdown apply <file> --ops <ops>`   | Apply semantic operations and project them back to text           |
-| `pnpm exec drawdown schema`                     | Output the machine-readable Capability Manifest (for AI / agents) |
+| Command                                          | What it does                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `pnpm exec drawdown build <file> --out <path>`   | Build to SVG                                                      |
+| `pnpm exec drawdown build <file> --view <name>`  | Build a declared named view                                       |
+| `pnpm exec drawdown build <file> --theme <name>` | Build with a declared or built-in theme                           |
+| `pnpm exec drawdown check <file>`                | Validate only, no output                                          |
+| `pnpm exec drawdown fmt <file> --write`          | Format the source                                                 |
+| `pnpm exec drawdown ir <file>`                   | Output the Typed IR                                               |
+| `pnpm exec drawdown apply <file> --ops <ops>`    | Apply semantic operations and project them back to text           |
+| `pnpm exec drawdown schema`                      | Output the machine-readable Capability Manifest (for AI / agents) |
 
 ## Development
 

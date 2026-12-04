@@ -41,12 +41,12 @@ features:
 
 ## 当前状态
 
-**v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行，结构文本投影已可用，词汇表属性 Schema 可以校验类型化数据，命名视图可以选择并重组模型，增量 session 已覆盖解析、编译、View 投影、布局与 Scene 渲染；稳定布局与交互运行时仍在设计中，详见[路线图](/zh/roadmap)。
+**v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行，结构文本投影已可用，词汇表属性 Schema 可以校验类型化数据，命名视图可以选择并重组模型，声明主题可以控制绘制而不改变几何，增量 session 已覆盖解析、编译、View 投影、布局与 Scene 渲染；稳定布局与交互运行时仍在设计中，详见[路线图](/zh/roadmap)。
 
 ## 从这里开始
 
 - 想先跑起来：[快速开始](/zh/guide/getting-started)
 - 想先看效果：[示例](/zh/examples/) 与 [Playground](/zh/playground)
 - 想理解设计：[RFC 0001 · 基础与架构](/zh/rfc/0001-foundations)
-- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1.1 文本投影规范](/zh/spec/text-projection)、[V1.1 增量规范](/zh/spec/incremental)、[V1.1 依赖图规范](/zh/spec/dependency-graph)、[V1.1 增量视图投影与布局规范](/zh/spec/incremental-view-layout)、[V1.1 增量场景渲染规范](/zh/spec/incremental-rendering)、[V1.1 属性 Schema 规范](/zh/spec/property-schema)、[V1.2 视图选择规范](/zh/spec/view-selection)、[V1 IR 规范](/zh/spec/ir)
+- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1.1 文本投影规范](/zh/spec/text-projection)、[V1.1 增量规范](/zh/spec/incremental)、[V1.1 依赖图规范](/zh/spec/dependency-graph)、[V1.1 增量视图投影与布局规范](/zh/spec/incremental-view-layout)、[V1.1 增量场景渲染规范](/zh/spec/incremental-rendering)、[V1.1 属性 Schema 规范](/zh/spec/property-schema)、[V1.2 视图选择规范](/zh/spec/view-selection)、[V1.3 主题 DSL 规范](/zh/spec/theme-dsl)、[V1 IR 规范](/zh/spec/ir)
 - 想了解文档全貌：[文档导读](/zh/guide/)

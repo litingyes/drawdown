@@ -21,6 +21,7 @@ import {
   createRegistry,
   type CapabilityRegistry,
 } from "@drawdown/schema";
+import { type ThemeSpec } from "@drawdown/theme";
 import { createEmptyDraft } from "./draft.ts";
 import { type ResolutionGraph, type SiteRecord } from "./graph/types.ts";
 import { resolveGraph, type ViewSpec } from "./resolver.ts";
@@ -41,7 +42,7 @@ export interface CompileResult {
   readonly locations: ReadonlyMap<Id, SourceLocation>;
   readonly references: readonly ReferenceLocation[];
   readonly views: readonly ViewSpec[];
-  readonly themes: readonly string[];
+  readonly themes: readonly ThemeSpec[];
   readonly imports: readonly string[];
 }
 

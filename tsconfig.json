@@ -19,6 +19,7 @@
       "@drawdown/core": ["./packages/core/src/index.ts"],
       "@drawdown/language": ["./packages/language/src/index.ts"],
       "@drawdown/schema": ["./packages/schema/src/index.ts"],
+      "@drawdown/theme": ["./packages/theme/src/index.ts"],
       "@drawdown/compiler": ["./packages/compiler/src/index.ts"],
       "@drawdown/view": ["./packages/view/src/index.ts"],
       "@drawdown/layout": ["./packages/layout/src/index.ts"],

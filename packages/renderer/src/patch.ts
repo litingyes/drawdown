@@ -6,7 +6,7 @@ import {
   type SceneObject,
   type SceneOptions,
 } from "./scene.ts";
-import { type Theme } from "./theme.ts";
+import { type Theme } from "@drawdown/theme";
 
 export type ScenePatchMode = "reused" | "patched" | "rebuilt";
 

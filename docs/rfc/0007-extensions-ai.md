@@ -44,15 +44,15 @@ One extension = one npm package + a `drawdown` manifest field in `package.json`.
 
 ### 1.2 Extension kinds
 
-| Kind                | Provides                       | Contains code | V1                    |
-| ------------------- | ------------------------------ | ------------- | --------------------- |
-| vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph   |
-| theme               | Tokens and semantic mapping    | No            | Built-in only         |
-| shape               | Geometric primitives           | No            | Built-in              |
-| component           | Visual components + slots      | No            | Deferred              |
-| renderer            | Rendering backend              | Yes           | SVG only              |
-| layout              | Layout engine                  | Yes           | Built-in layered only |
-| importer / exporter | Format conversion              | Yes           | Deferred              |
+| Kind                | Provides                       | Contains code | V1                                                       |
+| ------------------- | ------------------------------ | ------------- | -------------------------------------------------------- |
+| vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph                                      |
+| theme               | Tokens and semantic mapping    | No            | Built-in + declared (V1.3); extension manifests Deferred |
+| shape               | Geometric primitives           | No            | Built-in                                                 |
+| component           | Visual components + slots      | No            | Deferred                                                 |
+| renderer            | Rendering backend              | Yes           | SVG only                                                 |
+| layout              | Layout engine                  | Yes           | Built-in layered only                                    |
+| importer / exporter | Format conversion              | Yes           | Deferred                                                 |
 
 ### 1.3 Registration, naming and capabilities
 

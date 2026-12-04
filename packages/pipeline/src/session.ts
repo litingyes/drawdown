@@ -10,25 +10,20 @@ import {
   type LayoutOptions,
   type LayoutState,
 } from "@drawdown/layout";
-import {
-  buildScene,
-  defaultTheme,
-  patchScene,
-  type SceneGraph,
-  type Theme,
-} from "@drawdown/renderer";
+import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
 import {
   builtinVocabularies,
   createRegistry,
   type CapabilityRegistry,
 } from "@drawdown/schema";
+import { resolveTheme, type Theme } from "@drawdown/theme";
 import { reproject, type Direction, type ViewProjection } from "@drawdown/view";
 import { selectView, type SelectedView } from "./selection.ts";
 import { type PipelineResult, type PipelineUpdate } from "./types.ts";
 
 export interface PipelineSessionOptions extends CompileSessionOptions {
   readonly direction?: Direction;
-  readonly theme?: Theme;
+  readonly theme?: Theme | string;
   readonly title?: string;
   readonly view?: string;
 }
@@ -43,7 +38,7 @@ export class PipelineSession {
   private readonly direction: Direction | undefined;
   private readonly viewSelector: string | undefined;
   private readonly layoutOptions: LayoutOptions;
-  private readonly theme: Theme;
+  private readonly themeOption: Theme | string | undefined;
   private readonly title: string | undefined;
   private layoutState: LayoutState | undefined;
   private sceneState: SceneGraph | undefined;
@@ -55,7 +50,7 @@ export class PipelineSession {
     this.registry = registry;
     this.direction = options.direction;
     this.viewSelector = options.view;
-    this.theme = options.theme ?? defaultTheme;
+    this.themeOption = options.theme;
     this.title = options.title;
 
     this.layoutOptions =
@@ -112,6 +107,21 @@ export class PipelineSession {
       } satisfies PipelineResult;
     }
 
+    const theme = resolveTheme(compileResult.themes, this.themeOption);
+
+    if (theme.status === "unknown") {
+      this.layoutState = undefined;
+      this.sceneState = undefined;
+
+      return {
+        ...compileResult,
+        themeError: {
+          code: "unknown-theme",
+          selector: theme.selector,
+        },
+      } satisfies PipelineResult;
+    }
+
     const direction = this.direction ?? resolution.view.direction;
 
     const projection = reproject(
@@ -123,7 +133,7 @@ export class PipelineSession {
 
     const scene = buildScene(
       update.state.layout,
-      this.theme,
+      theme.theme,
       this.sceneOptions(compileResult),
     );
 
@@ -132,6 +142,7 @@ export class PipelineSession {
 
     return {
       ...compileResult,
+      theme: theme.theme,
       view: projection.view,
       layout: update.state.layout,
       scene,
@@ -216,6 +227,43 @@ export class PipelineSession {
       return update;
     }
 
+    const theme = resolveTheme(compileUpdate.themes, this.themeOption);
+
+    if (theme.status === "unknown") {
+      this.layoutState = undefined;
+      this.sceneState = undefined;
+
+      const missingTheme = {
+        ...compileResult,
+        themeError: {
+          code: "unknown-theme",
+          selector: theme.selector,
+        },
+      } satisfies PipelineResult;
+
+      this.current = missingTheme;
+
+      const update: PipelineUpdate = {
+        ...missingTheme,
+        scene: undefined,
+        scenePatch: undefined,
+        stats: {
+          mode: "no-theme",
+          compile: compileStats,
+          reusedViewItems: 0,
+          rebuiltViewItems: 0,
+          removedViewItems: 0,
+          layout: "none",
+          scene: "none",
+          reusedSceneObjects: 0,
+          rebuiltSceneObjects: 0,
+          removedSceneObjects: 0,
+        },
+      };
+
+      return update;
+    }
+
     const direction = this.direction ?? resolution.view.direction;
     const previous = this.layoutState;
     const previousScene = this.sceneState;
@@ -228,7 +276,7 @@ export class PipelineSession {
 
     const update = relayout(projection.view, previous, this.layoutOptions);
 
-    const scene = patchScene(update.state.layout, this.theme, {
+    const scene = patchScene(update.state.layout, theme.theme, {
       ...this.sceneOptions(compileResult),
       ...(previousScene === undefined ? {} : { previous: previousScene }),
     });
@@ -244,6 +292,7 @@ export class PipelineSession {
 
     this.current = {
       ...compileResult,
+      theme: theme.theme,
       view: projection.view,
       layout: update.state.layout,
       scene: scene.scene,

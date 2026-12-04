@@ -28,12 +28,6 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
 
   printDiagnostics(result.state.diagnostics, source, io);
 
-  if (flagValue(args, "--theme") !== undefined) {
-    io.err(
-      "warning: `--theme` is not applied in V1; the built-in theme is used\n",
-    );
-  }
-
   if (result.state.status !== "valid") {
     io.err(`error: cannot render an ${result.state.status} document\n`);
 
@@ -43,17 +37,31 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   const registry = createRegistry(builtinVocabularies());
   const title = result.ast.graph?.name ?? basename(path);
   const view = flagValue(args, "--view");
+  const theme = flagValue(args, "--theme");
 
   const presented = present(result, {
     registry,
     title,
     ...(view === undefined ? {} : { view }),
+    ...(theme === undefined ? {} : { theme }),
   });
 
   if (presented.status === "unknown-view") {
     io.err(
       `error: view \`${presented.selector}\` is not declared; add a \`view "${presented.selector}" { ... }\` block\n`,
     );
+
+    return 1;
+  }
+
+  if (presented.status === "unknown-theme") {
+    const declared = result.themes.map((entry) => entry.name).join(", ");
+
+    io.err(
+      `error: theme \`${presented.selector}\` is not declared; built-in themes are default and blueprint\n`,
+    );
+
+    if (declared.length > 0) io.err(`declared themes: ${declared}\n`);
 
     return 1;
   }

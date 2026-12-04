@@ -31,3 +31,9 @@ void test("the view selection specification exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/spec/view-selection.md`));
 });
+
+void test("the theme specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/theme-dsl.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/theme-dsl.md`));
+});

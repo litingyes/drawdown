@@ -215,6 +215,9 @@ importers:
       '@drawdown/schema':
         specifier: workspace:*
         version: link:packages/schema
+      '@drawdown/theme':
+        specifier: workspace:*
+        version: link:packages/theme
       '@drawdown/view':
         specifier: workspace:*
         version: link:packages/view
@@ -281,6 +284,9 @@ importers:
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema
+      '@drawdown/theme':
+        specifier: workspace:*
+        version: link:../theme
 
   packages/core: {}
 
@@ -340,6 +346,9 @@ importers:
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema
+      '@drawdown/theme':
+        specifier: workspace:*
+        version: link:../theme
       '@drawdown/view':
         specifier: workspace:*
         version: link:../view
@@ -352,12 +361,24 @@ importers:
       '@drawdown/layout':
         specifier: workspace:*
         version: link:../layout
+      '@drawdown/theme':
+        specifier: workspace:*
+        version: link:../theme
 
   packages/schema:
     dependencies:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/theme:
+    dependencies:
+      '@drawdown/core':
+        specifier: workspace:*
+        version: link:../core
+      '@drawdown/schema':
+        specifier: workspace:*
+        version: link:../schema
 
   packages/view:
     dependencies:

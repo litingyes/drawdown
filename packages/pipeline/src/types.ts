@@ -4,6 +4,7 @@ import {
 } from "@drawdown/compiler";
 import { type LayoutResult } from "@drawdown/layout";
 import { type SceneGraph, type ScenePatch } from "@drawdown/renderer";
+import { type Theme } from "@drawdown/theme";
 import { type ViewProjection } from "@drawdown/view";
 
 export type PipelineMode =
@@ -12,7 +13,8 @@ export type PipelineMode =
   | "relaid"
   | "full"
   | "invalid"
-  | "no-view";
+  | "no-view"
+  | "no-theme";
 
 export type LayoutReuse = "reused" | "recomputed" | "none";
 
@@ -21,11 +23,18 @@ export interface ViewSelectionError {
   readonly selector: string;
 }
 
+export interface ThemeSelectionError {
+  readonly code: "unknown-theme";
+  readonly selector: string;
+}
+
 export interface PipelineResult extends CompileResult {
   readonly view?: ViewProjection;
   readonly layout?: LayoutResult;
   readonly scene?: SceneGraph;
+  readonly theme?: Theme;
   readonly viewError?: ViewSelectionError;
+  readonly themeError?: ThemeSelectionError;
 }
 
 export interface PipelineStats {

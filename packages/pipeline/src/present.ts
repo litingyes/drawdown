@@ -1,19 +1,15 @@
 import { type CompileResult } from "@drawdown/compiler";
 import { layout, type LayoutResult } from "@drawdown/layout";
-import {
-  buildScene,
-  defaultTheme,
-  type SceneGraph,
-  type Theme,
-} from "@drawdown/renderer";
+import { buildScene, type SceneGraph } from "@drawdown/renderer";
 import { type CapabilityRegistry } from "@drawdown/schema";
+import { resolveTheme, type Theme } from "@drawdown/theme";
 import { project, type Direction, type ViewProjection } from "@drawdown/view";
 import { selectView } from "./selection.ts";
 
 export interface PresentOptions {
   readonly registry: CapabilityRegistry;
   readonly direction?: Direction;
-  readonly theme?: Theme;
+  readonly theme?: Theme | string;
   readonly title?: string;
   readonly view?: string;
 }
@@ -24,9 +20,11 @@ export type PresentResult =
       readonly view: ViewProjection;
       readonly layout: LayoutResult;
       readonly scene: SceneGraph;
+      readonly theme: Theme;
     }
   | { readonly status: "unrenderable" }
-  | { readonly status: "unknown-view"; readonly selector: string };
+  | { readonly status: "unknown-view"; readonly selector: string }
+  | { readonly status: "unknown-theme"; readonly selector: string };
 
 /**
  * Project a valid compiled document, run a cold layout and build its Scene
@@ -52,6 +50,15 @@ export function present(result: CompileResult, options: PresentOptions) {
     } satisfies PresentResult;
   }
 
+  const theme = resolveTheme(result.themes, options.theme);
+
+  if (theme.status === "unknown") {
+    return {
+      status: "unknown-theme",
+      selector: theme.selector,
+    } satisfies PresentResult;
+  }
+
   const selected = resolution.view;
   const direction = options.direction ?? selected.direction;
 
@@ -70,7 +77,7 @@ export function present(result: CompileResult, options: PresentOptions) {
 
   const scene = buildScene(
     layoutResult,
-    options.theme ?? defaultTheme,
+    theme.theme,
     title === undefined ? {} : { title },
   );
 
@@ -79,6 +86,7 @@ export function present(result: CompileResult, options: PresentOptions) {
     view: projected,
     layout: layoutResult,
     scene,
+    theme: theme.theme,
   };
 
   return rendered;

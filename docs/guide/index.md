@@ -36,6 +36,7 @@ source and inspect the IR, Layout, Scene and incremental session stats.
 | —     | [V1.1 incremental scene rendering spec](../spec/incremental-rendering.md)    | How do edits reuse Scene objects and report a patch while staying equal to a cold build? |
 | —     | [V1.1 property schema spec](../spec/property-schema.md)                      | How do Types and Traits validate property values without changing the IR?                |
 | —     | [V1.2 view selection spec](../spec/view-selection.md)                        | How does one model produce several diagrams without changing the model?                  |
+| —     | [V1.3 theme DSL spec](../spec/theme-dsl.md)                                  | How does a document declare paint without changing the model or the layout?              |
 | —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                             |
 | —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                            |
 | —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                             |

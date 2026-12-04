@@ -81,11 +81,26 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
 <ExampleCard id="compile-warnings" :example="data.examples['compile-warnings']" />
 
 - `import "..."` 会被解析并报 `W_IMPORT_UNSUPPORTED`；导入不会被解析。
-- `theme "..." { ... }` 会被解析并报 `W_THEME_NOT_APPLIED`；主题对象不会被使用。
 - 未知的 `view` 选项是 `W_UNSUPPORTED_VIEW_OPTION`。
 - 非法的视图选择器或分组是 `W_VIEW_INVALID`；Draft 保留合法部分，Strict 将警告升级为错误。
 
 警告不会让文档失效。它们是兼容性表面的一部分：后续版本可以实现行为，而不破坏语法。
+
+## 主题诊断
+
+主题会生效，但主题值仍然像其他类型化数据一样校验。非法字段会被报告并忽略，主题其余部分继续生效。
+
+<DraftStrictDemo
+  id="compile-theme-invalid"
+  :example="data.examples['compile-theme-invalid']"
+/>
+
+`fontSize` 属于几何 token，会被明确拒绝；不支持的 shape、负的宽度、越界的透明度同样如此。未知 Type / Trait 键复用 `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`。重名与内置保留名是错误，整个文档不会渲染：
+
+<ExampleCard
+  id="compile-theme-duplicate"
+  :example="data.examples['compile-theme-duplicate']"
+/>
 
 ## 可以试什么
 
@@ -96,3 +111,4 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
 3. 打开 IR tab，在 Document 里找到命名边的 id（`read`）。
 4. 加一个未解析的点引用。Draft 下状态变成 incomplete。
 5. 把 `memory` 改成字符串并打开 Strict。Draft 保留图并报 `W_PROPERTY_INVALID`；Strict 拒绝该文档。
+6. 把主题的 `background` 改成数字并打开 Strict。Draft 保留主题其余部分并警告；Strict 拒绝该文档。

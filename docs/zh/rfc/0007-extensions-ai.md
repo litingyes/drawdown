@@ -44,15 +44,15 @@
 
 ### 1.2 扩展种类
 
-| 种类                | 提供物                   | 是否含代码 | V1              |
-| ------------------- | ------------------------ | ---------- | --------------- |
-| vocabulary          | 类型、Trait、属性 Schema | 否（JSON） | 内置 core/graph |
-| theme               | Token 与语义映射         | 否         | 仅内置          |
-| shape               | 几何原语                 | 否         | 内置            |
-| component           | 视觉组件 + 插槽          | 否         | Deferred        |
-| renderer            | 渲染后端                 | 是         | 仅 SVG          |
-| layout              | 布局引擎                 | 是         | 仅内置 layered  |
-| importer / exporter | 格式转换                 | 是         | Deferred        |
+| 种类                | 提供物                   | 是否含代码 | V1                                      |
+| ------------------- | ------------------------ | ---------- | --------------------------------------- |
+| vocabulary          | 类型、Trait、属性 Schema | 否（JSON） | 内置 core/graph                         |
+| theme               | Token 与语义映射         | 否         | 内置 + 声明主题（V1.3）；扩展清单仍暂缓 |
+| shape               | 几何原语                 | 否         | 内置                                    |
+| component           | 视觉组件 + 插槽          | 否         | Deferred                                |
+| renderer            | 渲染后端                 | 是         | 仅 SVG                                  |
+| layout              | 布局引擎                 | 是         | 仅内置 layered                          |
+| importer / exporter | 格式转换                 | 是         | Deferred                                |
 
 ### 1.3 注册、命名与能力
 

@@ -137,3 +137,28 @@ void test("formatter keeps view selectors and groups canonical", () => {
     [],
   );
 });
+
+void test("theme blocks stay valid and idempotent after formatting", () => {
+  const source = [
+    'graph "Theme" {',
+    '  theme "Paper" {',
+    '    background: "#fffdf7"',
+    '    types: { service: { fill: "#eef2ff", shape: diamond } }',
+    '    traits: { critical: { stroke: "#b91c1c" } }',
+    "  }",
+    '  a: service "A" with critical',
+    "}",
+    "",
+  ].join("\n");
+
+  const once = formatText(source);
+
+  assert.equal(formatText(once), once);
+
+  const reparsed = parse(createSourceFile(once, "formatted.draw"));
+
+  assert.deepEqual(
+    reparsed.diagnostics.map((diagnostic) => diagnostic.message),
+    [],
+  );
+});

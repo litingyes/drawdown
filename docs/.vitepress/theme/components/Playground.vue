@@ -9,11 +9,7 @@ import {
 } from "../../examples/catalog/index.ts";
 import { EXAMPLE_PAGES } from "../../examples/catalog/types.ts";
 import { labelsFor, pickText } from "../../lib/labels.ts";
-import {
-  type Direction,
-  type RenderedDiagnostic,
-  type ThemeKey,
-} from "../../lib/types.ts";
+import { type Direction, type RenderedDiagnostic } from "../../lib/types.ts";
 import { type SessionSummary } from "../../lib/playground.ts";
 import CopyButton from "./CopyButton.vue";
 import DiagnosticsList from "./DiagnosticsList.vue";
@@ -37,7 +33,8 @@ const presetId = ref(PLAYGROUND_DEFAULT_ID);
 const viewName = ref("auto");
 const viewNames = ref<readonly string[]>([]);
 const direction = ref<"auto" | Direction>("auto");
-const theme = ref<ThemeKey>("default");
+const theme = ref("auto");
+const themeNames = ref<readonly string[]>([]);
 const strict = ref(false);
 const tab = ref("diagram");
 const loading = ref(true);
@@ -73,6 +70,7 @@ onMounted(async () => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("example");
     const requestedView = params.get("view");
+    const requestedTheme = params.get("theme");
     const spec = requested === null ? undefined : EXAMPLES_BY_ID.get(requested);
 
     if (spec !== undefined) {
@@ -81,8 +79,12 @@ onMounted(async () => {
       text.value = spec.source;
 
       viewName.value = requestedView ?? "auto";
-    } else if (requestedView !== null) {
-      viewName.value = requestedView;
+
+      theme.value = requestedTheme ?? spec.theme ?? "auto";
+    } else {
+      if (requestedView !== null) viewName.value = requestedView;
+
+      if (requestedTheme !== null) theme.value = requestedTheme;
     }
 
     createSession(false);
@@ -105,8 +107,8 @@ function createSession(markRebuilt: boolean) {
   session = engine.createSession(text.value, {
     ...(direction.value === "auto" ? {} : { direction: direction.value }),
     ...(viewName.value === "auto" ? {} : { view: viewName.value }),
+    ...(theme.value === "auto" ? {} : { theme: theme.value }),
     strict: strict.value,
-    theme: theme.value,
   });
 
   applyResult(session.result, markRebuilt);
@@ -117,12 +119,28 @@ function applyResult(result: PipelineResult | PipelineUpdate, isNew: boolean) {
 
   viewNames.value = result.views.map((entry) => entry.name);
 
+  themeNames.value = result.themes.map((entry) => entry.name);
+
   if (
     result.state.status === "valid" &&
     viewName.value !== "auto" &&
     !viewNames.value.includes(viewName.value)
   ) {
     viewName.value = "auto";
+
+    createSession(true);
+
+    updateUrl(presetId.value);
+
+    return;
+  }
+
+  if (
+    result.state.status === "valid" &&
+    theme.value !== "auto" &&
+    result.themeError !== undefined
+  ) {
+    theme.value = "auto";
 
     createSession(true);
 
@@ -249,6 +267,8 @@ function onReset() {
 
   viewName.value = spec.view ?? "auto";
 
+  theme.value = spec.theme ?? "auto";
+
   error.value = "";
 
   createSession(true);
@@ -267,6 +287,8 @@ function onPresetChange(event: Event) {
   text.value = spec.source;
 
   viewName.value = spec.view ?? "auto";
+
+  theme.value = spec.theme ?? "auto";
 
   error.value = "";
 
@@ -292,9 +314,11 @@ function onDirectionChange(event: Event) {
 }
 
 function onThemeChange(event: Event) {
-  theme.value = (event.target as HTMLSelectElement).value as ThemeKey;
+  theme.value = (event.target as HTMLSelectElement).value;
 
   createSession(true);
+
+  updateUrl(presetId.value);
 }
 
 function onStrictChange(event: Event) {
@@ -312,6 +336,9 @@ function updateUrl(id: string) {
 
   if (viewName.value === "auto") url.searchParams.delete("view");
   else url.searchParams.set("view", viewName.value);
+
+  if (theme.value === "auto") url.searchParams.delete("theme");
+  else url.searchParams.set("theme", theme.value);
 
   window.history.replaceState({}, "", url);
 }
@@ -383,9 +410,13 @@ function downloadSvg() {
         <label class="dd-field">
           <span>{{ labels.options.theme }}</span>
           <select :value="theme" @change="onThemeChange">
+            <option value="auto">{{ labels.options.auto }}</option>
             <option value="default">{{ labels.options.defaultTheme }}</option>
             <option value="blueprint">
               {{ labels.options.blueprintTheme }}
+            </option>
+            <option v-for="name in themeNames" :key="name" :value="name">
+              {{ name }}
             </option>
           </select>
         </label>

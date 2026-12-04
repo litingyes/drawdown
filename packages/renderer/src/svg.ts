@@ -28,13 +28,13 @@ export function renderSvg(scene: SceneGraph, options: RenderOptions = {}) {
   lines.push("  <defs>");
 
   lines.push(
-    `    <marker id="dd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${scene.markerColor}"/></marker>`,
+    `    <marker id="dd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${escapeAttribute(scene.markerColor)}"/></marker>`,
   );
 
   lines.push("  </defs>");
 
   lines.push(
-    `  <rect x="0" y="0" width="${scene.width}" height="${scene.height}" fill="${scene.background}"/>`,
+    `  <rect x="0" y="0" width="${scene.width}" height="${scene.height}" fill="${escapeAttribute(scene.background)}"/>`,
   );
 
   for (const object of scene.objects) {
@@ -171,7 +171,7 @@ function renderObject(object: SceneObject, depth: number) {
 
       if (object.background !== undefined) {
         lines.push(
-          `${indent}<rect x="${number(bounds.x)}" y="${number(bounds.y)}" width="${number(bounds.width)}" height="${number(bounds.height)}" rx="4" fill="${object.background}"/>`,
+          `${indent}<rect x="${number(bounds.x)}" y="${number(bounds.y)}" width="${number(bounds.width)}" height="${number(bounds.height)}" rx="4" fill="${escapeAttribute(object.background)}"/>`,
         );
       }
 
@@ -185,7 +185,7 @@ function renderObject(object: SceneObject, depth: number) {
       const y = number(bounds.y + bounds.height / 2);
 
       lines.push(
-        `${indent}<text${shared} x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" font-size="${number(object.fontSize ?? 13)}"${object.fontWeight === undefined ? "" : ` font-weight="${object.fontWeight}"`} fill="${object.textColor ?? "#0f172a"}">${escapeText(object.text)}</text>`,
+        `${indent}<text${shared} x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" font-size="${number(object.fontSize ?? 13)}"${object.fontWeight === undefined ? "" : ` font-weight="${object.fontWeight}"`} fill="${escapeAttribute(object.textColor ?? "#0f172a")}">${escapeText(object.text)}</text>`,
       );
 
       break;
@@ -219,7 +219,7 @@ function fillStyle(object: SceneObject) {
       ? ""
       : ` fill-opacity="${number(object.fillOpacity)}"`;
 
-  return ` fill="${object.fill}"${opacity}`;
+  return ` fill="${escapeAttribute(object.fill)}"${opacity}`;
 }
 
 function strokeStyle(object: SceneObject) {
@@ -235,7 +235,7 @@ function strokeStyle(object: SceneObject) {
       ? ""
       : ` stroke-dasharray="${object.dash.join(" ")}"`;
 
-  return ` stroke="${object.stroke}"${width}${dash}`;
+  return ` stroke="${escapeAttribute(object.stroke)}"${width}${dash}`;
 }
 
 function number(value: number) {

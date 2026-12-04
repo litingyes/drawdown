@@ -18,6 +18,7 @@ import {
   type Statement,
   type TextChange,
 } from "@drawdown/language";
+import { type ThemeSpec } from "@drawdown/theme";
 import { extractExplicitId } from "../draft.ts";
 import { siteKeyOf } from "../graph/keys.ts";
 import { type ResolutionGraph, type SiteRecord } from "../graph/types.ts";
@@ -50,7 +51,7 @@ export interface SessionSnapshot {
   readonly locations: ReadonlyMap<Id, SourceLocation>;
   readonly references: readonly ReferenceLocation[];
   readonly views: readonly ViewSpec[];
-  readonly themes: readonly string[];
+  readonly themes: readonly ThemeSpec[];
   readonly imports: readonly string[];
   readonly parseDiagnostics: readonly Diagnostic[];
   readonly resolvedDiagnostics: readonly Diagnostic[];

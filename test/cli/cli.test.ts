@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -471,4 +477,135 @@ void test("check reports invalid view selectors by mode", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+void test("build renders declared and built-in themes", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-theme-"));
+
+  try {
+    const input = join(directory, "themes.draw");
+    const output = join(directory, "themes.svg");
+    const missingOutput = join(directory, "missing.svg");
+
+    writeFileSync(
+      input,
+      [
+        'graph "CLI" {',
+        '  theme "Paper" {',
+        '    background: "#fffdf7"',
+        '    types: { service: { fill: "#112233" } }',
+        "  }",
+        '  theme "Night" {',
+        '    extends: "Paper"',
+        '    background: "#0f172a"',
+        "  }",
+        '  a: service "A"',
+        "}",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const auto = run(["build", input, "--out", output]);
+
+    assert.equal(auto.code, 0);
+
+    const paper = readFileSync(output, "utf8");
+
+    assert.match(paper, /#fffdf7/);
+
+    assert.match(paper, /#112233/);
+
+    const night = run(["build", input, "--theme", "Night", "--out", output]);
+
+    assert.equal(night.code, 0);
+
+    assert.match(readFileSync(output, "utf8"), /#0f172a/);
+
+    const byId = run(["build", input, "--theme", "theme-2", "--out", output]);
+
+    assert.equal(byId.code, 0);
+
+    assert.match(readFileSync(output, "utf8"), /#0f172a/);
+
+    const blueprint = run([
+      "build",
+      input,
+      "--theme",
+      "blueprint",
+      "--out",
+      output,
+    ]);
+
+    assert.equal(blueprint.code, 0);
+
+    assert.match(readFileSync(output, "utf8"), /#f8fafc/);
+
+    const missing = run([
+      "build",
+      input,
+      "--theme",
+      "Missing",
+      "--out",
+      missingOutput,
+    ]);
+
+    assert.equal(missing.code, 1);
+
+    assert.match(missing.err, /theme `Missing` is not declared/);
+
+    assert.match(missing.err, /declared themes: Paper, Night/);
+
+    assert.equal(existsSync(missingOutput), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+void test("check reports theme diagnostics by mode", () => {
+  const directory = mkdtempSync(join(tmpdir(), "drawdown-theme-check-"));
+
+  try {
+    const input = join(directory, "themes.draw");
+
+    writeFileSync(
+      input,
+      [
+        'graph "CLI" {',
+        '  theme "Bad" {',
+        "    background: 3",
+        "  }",
+        '  a: service "A"',
+        "}",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const draft = run(["check", input]);
+
+    assert.equal(draft.code, 0);
+
+    assert.match(draft.out, /valid/);
+
+    assert.match(draft.err, /W_THEME_INVALID/);
+
+    const strict = run(["check", input, "--strict"]);
+
+    assert.equal(strict.code, 1);
+
+    assert.match(strict.out, /invalid/);
+
+    assert.match(strict.err, /W_THEME_INVALID/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+void test("help documents the theme flag", () => {
+  const result = run(["help"]);
+
+  assert.equal(result.code, 0);
+
+  assert.match(result.out, /--theme <name>/);
 });

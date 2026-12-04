@@ -183,6 +183,7 @@ interface Relationship {
 - 父元素必须声明 `container` 能力，否则警告。
 - 视觉分组不属于 IR；它在 View 层表达。
 - View 选择（`include` / `exclude`）与视图级 `groups` 是投影输入，不进入 IR。见[视图选择规范](view-selection.md)。
+- Theme 声明是只影响绘制的投影输入，不进入 IR。见[主题 DSL 规范](theme-dsl.md)。
 
 ## 6. 注解
 

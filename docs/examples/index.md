@@ -35,6 +35,7 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 | View and layout | Projection and direction                        | [View and layout](/examples/views)             |
 | View and layout | Container frames and deterministic layout       | [View and layout](/examples/views)             |
 | Theme           | Type-to-shape mapping and trait accents         | [Theme and rendering](/examples/themes)        |
+| Theme           | Declared themes, inheritance and selection      | [Theme and rendering](/examples/themes)        |
 | Rendering       | Scene Graph, SVG and accessibility attributes   | [Theme and rendering](/examples/themes)        |
 | Compiler        | Valid / invalid / incomplete, Draft / Strict    | [Compiler and diagnostics](/examples/compiler) |
 | Compiler        | Error recovery, Typed IR and source map         | [Compiler and diagnostics](/examples/compiler) |
@@ -45,8 +46,8 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 
 ## What is not here yet
 
-The examples only show implemented behaviour. Compound layout, a custom Theme
-DSL, Canvas/HTML backends, cross-file imports and domain models are still on
+The examples only show implemented behaviour. Compound layout, theme geometry
+tokens, Canvas/HTML backends, cross-file imports and domain models are still on
 the [roadmap](/roadmap). They are not faked with screenshots.
 
 ## Try it yourself

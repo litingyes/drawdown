@@ -1,9 +1,9 @@
 # RFC 0006 · 主题与渲染
 
-- 状态：Accepted（V1 实现内置主题 + SVG）
+- 状态：Accepted（V1 实现内置主题 + SVG；V1.3 增加声明式 Theme DSL）
 - 阶段：设计对话第六阶段
-- 对应决策：T-001 … T-019
-- 实现：`packages/renderer/src/*`
+- 对应决策：T-001 … T-021
+- 实现：`packages/theme/src/*`、`packages/renderer/src/*`
 
 ## 1. Theme 是语义视觉映射
 
@@ -54,7 +54,7 @@ Token 独立于 CSS：CSS 只是 SVG/HTML 后端的输出载体，不是真理�
 - 不修改尺寸与 padding；
 - 否则每次选中都会触发布局重算。
 
-V1 只实现 1–4：内置主题 + 类型映射 + Trait 强调色，没有 View/Element Override 与状态覆盖。
+V1 实现 1–4。V1.3 在内置主题之上增加声明式主题覆盖：类型绘制、Trait 强调、边与分组绘制、形状映射。仍然没有 View/Element Override 与状态覆盖；完整契约见[主题 DSL 规范](../spec/theme-dsl.md)。
 
 ## 4. 几何样式与绘制样式分离
 
@@ -70,7 +70,7 @@ V1 只实现 1–4：内置主题 + 类型映射 + Trait 强调色，没有 View
 形状是可扩展资源，不是枚举：
 
 - 内置：`rounded-rect`、`rect`、`person`、`cylinder`、`queue`、`external`、`note`、`diamond`。
-- V1 实际使用其中 6 种：`rounded-rect`、`person`、`cylinder`、`queue`、`external`、`note`（`diamond` 已实现渲染，但暂无内置类型映射）。
+- 内置 `default` 主题使用其中 6 种；声明主题可以把任意节点类型映射到 8 种中的任意一种。基底主题与声明主题都没有设置 shape 时，使用 registry 的 shape hint。
 - Shape Definition 描述路径/组件契约与几何契约（最小尺寸、文本区域）。
 - Component 不等同于 Shape：Component 是带插槽与语义的视觉组件，Shape 是几何原语。
 
@@ -143,13 +143,13 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 
 | 项目                                                 | 状态                                            |
 | ---------------------------------------------------- | ----------------------------------------------- |
-| 内置 `default` 主题                                  | 已实现                                          |
+| 内置 `default` 与 `blueprint` 主题                   | 已实现                                          |
 | 类型 → 形状/颜色映射                                 | 已实现                                          |
 | Trait 强调（critical/deprecated/externally-visible） | 已实现（改描边/虚线）                           |
 | Scene Graph + semanticId + a11y                      | 已实现                                          |
 | 增量 Scene Patch + 稳定 Scene ID                     | 已实现（`patchScene`、`PipelineSession.scene`） |
 | SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景）         |
-| 自定义 Theme DSL                                     | Deferred（解析但不应用）                        |
+| 声明式 Theme DSL、继承与选择                         | 已实现（V1.3，[规范](../spec/theme-dsl.md)）    |
 | Component / Slot / Asset Registry                    | Deferred                                        |
 | Canvas / HTML Renderer                               | Deferred                                        |
 | 导出 API                                             | Deferred                                        |
@@ -159,4 +159,4 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 - 文本测量是近似值，SVG 在不同字体环境下的视觉宽度可能略有差异。
 - 长标签不换行、不省略；节点宽度按单行估算。
 - 边标签背景是简单矩形，不做避让。
-- 主题只有内置一套，`theme "…"` 区块只解析不应用。
+- 内置主题有两套；声明主题只影响绘制。字号、节点尺寸、间距等几何 token 暂不属于 theme 块。

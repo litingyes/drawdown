@@ -9,6 +9,7 @@
   "dependencies": {
     "@drawdown/core": "workspace:*",
     "@drawdown/language": "workspace:*",
-    "@drawdown/schema": "workspace:*"
+    "@drawdown/schema": "workspace:*",
+    "@drawdown/theme": "workspace:*"
   }
 }

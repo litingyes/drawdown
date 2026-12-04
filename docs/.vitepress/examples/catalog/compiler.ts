@@ -125,20 +125,65 @@ export const COMPILER_EXAMPLES: readonly ExampleSpec[] = [
       zh: "能解析，但暂不生效",
     },
     summary: {
-      en: "import and theme declarations parse and warn; neither is resolved or applied in V1.",
-      zh: "import 与 theme 声明可以解析并给出警告；V1 既不解析导入也不应用主题。",
+      en: "import declarations parse and warn; imports are not resolved in V1.",
+      zh: "import 声明可以解析并给出警告；V1 不解析导入。",
     },
     source: dedent(`
       graph "Warnings" {
         import "base.draw"
 
-        theme "Dark" {
-          background: "#0f172a"
+        a: service "A"
+      }
+    `),
+    diagnosticCodes: ["W_IMPORT_UNSUPPORTED"],
+  },
+  {
+    id: "compile-theme-invalid",
+    page: "compiler",
+    level: "advanced",
+    title: {
+      en: "Theme values are validated",
+      zh: "主题值会校验",
+    },
+    summary: {
+      en: "Invalid theme values warn in Draft and are ignored; Strict rejects the document.",
+      zh: "非法主题值在 Draft 中警告并被忽略；Strict 拒绝文档。",
+    },
+    source: dedent(`
+      graph "Broken theme" {
+        theme "Broken" {
+          background: 3
+          fontSize: 18
+          types: { service: { shape: "star", strokeWidth: -1 } }
         }
+
+        api: service "API"
+      }
+    `),
+    diagnosticCodes: ["W_THEME_INVALID"],
+    variants: { strict: true },
+  },
+  {
+    id: "compile-theme-duplicate",
+    page: "compiler",
+    level: "advanced",
+    title: {
+      en: "Theme names are unique",
+      zh: "主题名必须唯一",
+    },
+    summary: {
+      en: "A duplicate theme name is an error, so nothing renders.",
+      zh: "主题重名是错误，因此不渲染。",
+    },
+    source: dedent(`
+      graph "Duplicate theme" {
+        theme "Brand" { background: "#ffffff" }
+        theme "Brand" { background: "#000000" }
 
         a: service "A"
       }
     `),
-    diagnosticCodes: ["W_IMPORT_UNSUPPORTED", "W_THEME_NOT_APPLIED"],
+    expect: "invalid",
+    diagnosticCodes: ["E_DUPLICATE_THEME"],
   },
 ];

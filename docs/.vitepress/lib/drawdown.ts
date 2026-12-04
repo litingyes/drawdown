@@ -17,12 +17,10 @@ import {
 import { renderSvg, type SceneGraph } from "@drawdown/renderer";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { type ViewProjection } from "@drawdown/view";
-import { themeByKey } from "./themes.ts";
 import {
   type Direction,
   type RenderedDiagnostic,
   type SourceLocationView,
-  type ThemeKey,
 } from "./types.ts";
 
 const registry = createRegistry(builtinVocabularies());
@@ -30,7 +28,7 @@ const registry = createRegistry(builtinVocabularies());
 export interface RenderOptions {
   readonly direction?: Direction;
   readonly strict?: boolean;
-  readonly theme?: ThemeKey;
+  readonly theme?: string;
   readonly title?: string;
   readonly view?: string;
   readonly include?: {
@@ -53,6 +51,7 @@ export interface RenderResult {
   readonly layout?: LayoutResult;
   readonly scene?: SceneGraph;
   readonly viewError?: string;
+  readonly themeError?: string;
 }
 
 export function renderSource(source: string, options: RenderOptions = {}) {
@@ -86,7 +85,7 @@ export function renderSource(source: string, options: RenderOptions = {}) {
   const presented = present(compiled, {
     direction: options.direction,
     registry,
-    theme: themeByKey(options.theme),
+    ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(options.title === undefined ? {} : { title: options.title }),
     ...(options.view === undefined ? {} : { view: options.view }),
   });
@@ -99,6 +98,19 @@ export function renderSource(source: string, options: RenderOptions = {}) {
       ...(locations === undefined ? {} : { locations }),
       status,
       viewError: presented.selector,
+    };
+
+    return result;
+  }
+
+  if (presented.status === "unknown-theme") {
+    const result: RenderResult = {
+      diagnostics,
+      ...(document === undefined ? {} : { document }),
+      ...(draft === undefined ? {} : { draft }),
+      ...(locations === undefined ? {} : { locations }),
+      status,
+      themeError: presented.selector,
     };
 
     return result;
@@ -140,14 +152,14 @@ export function createSession(
   options: {
     readonly direction?: Direction;
     readonly strict?: boolean;
-    readonly theme?: ThemeKey;
+    readonly theme?: string;
     readonly view?: string;
   } = {},
 ) {
   const sessionOptions: PipelineSessionOptions = {
     path: "playground.draw",
     registry,
-    theme: themeByKey(options.theme),
+    ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(options.direction === undefined
       ? {}
       : { direction: options.direction }),

@@ -1,7 +1,7 @@
 import { type TypeRef } from "@drawdown/core";
 
 export interface TypeStyle {
-  readonly shape: string;
+  readonly shape?: string;
   readonly fill: string;
   readonly stroke: string;
   readonly textColor: string;
@@ -44,62 +44,6 @@ export interface Theme {
   readonly group: GroupStyle;
   readonly traitAccents: Readonly<Record<TypeRef, TraitAccent>>;
 }
-
-const FONT_FAMILY =
-  '"Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif';
-
-function style(
-  shape: string,
-  fill: string,
-  stroke: string,
-  options: Partial<TypeStyle> = {},
-) {
-  return {
-    shape,
-    fill,
-    stroke,
-    textColor: "#0f172a",
-    strokeWidth: 1.5,
-    ...options,
-  };
-}
-
-export const defaultTheme: Theme = {
-  id: "default",
-  fontFamily: FONT_FAMILY,
-  fontSize: 13,
-  background: "#ffffff",
-  types: {
-    "graph:node": style("rounded-rect", "#ffffff", "#94a3b8"),
-    "graph:person": style("person", "#fef3c7", "#d97706"),
-    "graph:application": style("rounded-rect", "#dbeafe", "#2563eb"),
-    "graph:service": style("rounded-rect", "#eff6ff", "#3b82f6"),
-    "graph:database": style("cylinder", "#f0fdf4", "#16a34a", { radius: 12 }),
-    "graph:queue": style("queue", "#faf5ff", "#9333ea"),
-    "graph:external": style("external", "#f8fafc", "#64748b", { dash: [5, 4] }),
-    "graph:note": style("note", "#fffbeb", "#f59e0b", { textColor: "#78350f" }),
-    "graph:group": style("group", "#f8fafc", "#cbd5e1"),
-  },
-  fallback: style("rounded-rect", "#ffffff", "#94a3b8"),
-  edge: {
-    stroke: "#64748b",
-    strokeWidth: 1.5,
-    labelColor: "#475569",
-    labelBackground: "#ffffff",
-  },
-  group: {
-    fill: "#f8fafc",
-    fillOpacity: 0.75,
-    stroke: "#cbd5e1",
-    strokeWidth: 1.5,
-    titleColor: "#475569",
-  },
-  traitAccents: {
-    "graph:critical": { stroke: "#dc2626", strokeWidth: 2 },
-    "graph:deprecated": { dash: [4, 3] },
-    "graph:externally-visible": { stroke: "#0f766e" },
-  },
-};
 
 export function resolveTypeStyle(
   theme: Theme,

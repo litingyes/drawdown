@@ -116,6 +116,7 @@ A header-only change produces `header: "updated"` with no object changes. A titl
 | title or canvas size | header only                                                                 |
 | pure reorder         | every object is reused, `reordered` is true                                 |
 | theme color or font  | the header and every object whose fields use the changed token              |
+| theme declaration    | the header and the affected objects; View and Layout are reused             |
 
 The exact set is decided by the fingerprint, not by a table in the code.
 
@@ -128,7 +129,8 @@ import { PipelineSession } from "@drawdown/pipeline";
 
 const session = new PipelineSession(text, {
   path: "diagram.draw",
-  theme: customTheme, // optional, fixed for the session
+  theme: "Night", // optional: a Theme object, a declared name or a built-in name
+  // without it, the first declared theme (or `default`) is resolved on every update
   title: "Orders", // optional; defaults to the graph name
 });
 
@@ -188,9 +190,9 @@ V1.1 intentionally stops at the Render IR:
 
 - the SVG backend rebuilds the whole string; there is no SVG, DOM or Canvas patch protocol yet;
 - `patchScene` builds every candidate object before fingerprinting it; it reuses objects, not traversal, and it does not consume Layout dirty information;
-- a session fixes its theme at construction; changing the theme is done by calling `patchScene` directly;
+- a session resolves its theme from the document on every update; an explicit `Theme` object stays fixed, and a document theme edit is applied through `patchScene`;
 - the z-order is the Scene array order; no separate paint-order model exists;
-- there is no custom theme DSL, Canvas backend or HTML overlay yet;
+- there is no Canvas backend or HTML overlay yet;
 - stable layout repositioning remains a separate M2 milestone (L-012).
 
 ## 9. Tests and metrics

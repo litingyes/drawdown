@@ -150,3 +150,31 @@ void test("renderSource can select a declared view", () => {
 
   assert.equal(missing.svg, undefined);
 });
+
+void test("renderSource applies declared themes and reports unknown ones", () => {
+  const source = [
+    'graph "T" {',
+    '  theme "Paper" {',
+    '    background: "#fffdf7"',
+    "  }",
+    '  a: service "A"',
+    "}",
+    "",
+  ].join("\n");
+
+  const auto = renderSource(source);
+
+  assert.equal(auto.status, "valid");
+
+  assert.match(auto.svg ?? "", /#fffdf7/);
+
+  const selected = renderSource(source, { theme: "Paper" });
+
+  assert.equal(selected.svg, auto.svg);
+
+  const missing = renderSource(source, { theme: "Missing" });
+
+  assert.equal(missing.themeError, "Missing");
+
+  assert.equal(missing.svg, undefined);
+});

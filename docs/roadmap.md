@@ -49,7 +49,8 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 ## M3 · Visuals
 
 - [x] Incremental rendering: Scene Patch + stable Scene ID
-- [ ] Custom Theme DSL takes effect
+- [x] Custom Theme DSL takes effect (V1.3)
+- [ ] Theme geometry tokens (font size, spacing, node size)
 - [ ] Shape Registry extensions
 - [ ] Component / Slot / Asset
 - [ ] Canvas and HTML Overlay backends
@@ -88,6 +89,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 | Formatter idempotence    | `format(format(x)) === format(x)`                                   |
 | CST round-trip           | `printCst(parse(x).cst) === x` for every input                      |
 | Render determinism       | Byte-identical for the same input                                   |
+| Theme paint-only         | A paint-only theme never changes the View, the Layout or geometry   |
 | Syntax error recovery    | Truncated input still yields Draft + diagnostics                    |
 | AI editing               | A single-object change produces only local text changes             |
 

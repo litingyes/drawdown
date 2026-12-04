@@ -17,7 +17,8 @@ Express ideas. Draw structures.
 usage: drawdown <command> [options]
 
 commands:
-  build <file> [--out <file>] [--strict] [--view <name>]   Compile a .draw file to SVG
+  build <file> [--out <file>] [--strict] [--view <name>] [--theme <name>]
+                                           Compile a .draw file to SVG
   apply <file> --ops <file|json>           Project semantic operations back to text
   check <file> [--strict]                  Parse and validate without rendering
   fmt <file> [--write|--check]             Format a .draw file
@@ -29,6 +30,7 @@ options:
   -o, --out <file>   Write the output to a file instead of stdout
   --strict           Treat unknown types, traits and unresolved references as errors
   --view <name>      Render a named view (build)
+  --theme <name>     Render with a declared or built-in theme (build)
   --write            Rewrite the input file in place (fmt / apply)
   --check            Exit 1 when the input is not formatted (fmt)
   --ops <file|json>  Operations to apply (apply)

@@ -6,6 +6,9 @@
 | 视图           | View                       | 从模型中选择与组织内容的投影。                                                    |
 | 布局           | Layout                     | 把 View 转成几何：位置、尺寸、路径、约束。                                        |
 | 主题           | Theme                      | 语义到视觉的映射：Token、类型样式、形状、组件。                                   |
+| 主题 DSL       | Theme DSL                  | 声明式 `theme` 块，在内置或声明基底上覆盖绘制；V1.3 只影响绘制。                  |
+| 声明主题       | Declared Theme             | 文档中的命名 `theme` 块；局部覆盖层，首个声明主题是默认值。                       |
+| 主题选择       | Theme Selection            | 调用方选择 Theme 对象、声明名或内置名；未知选择是调用方错误。                     |
 | 渲染器         | Renderer                   | 把 Scene Graph 输出为 SVG / Canvas / HTML 的后端。                                |
 | 元素           | Element                    | 具有身份的模型对象。节点、组、关系都是元素或一等对象。                            |
 | 关系           | Relationship               | 一等对象，拥有 ID、类型、属性与有序端点列表。                                     |

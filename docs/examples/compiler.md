@@ -115,8 +115,6 @@ Some declarations are accepted by the grammar but have no effect in V1:
 
 - `import "..."` is parsed and reported as `W_IMPORT_UNSUPPORTED`; imports are
   not resolved.
-- `theme "..." { ... }` is parsed and reported as `W_THEME_NOT_APPLIED`; the
-  theme object is not used.
 - Unknown `view` options are `W_UNSUPPORTED_VIEW_OPTION`.
 - Malformed view selectors or groups are `W_VIEW_INVALID`; Draft keeps the
   valid parts and Strict escalates the warning to an error.
@@ -124,6 +122,26 @@ Some declarations are accepted by the grammar but have no effect in V1:
 Warnings do not make a document invalid. They are part of the compatibility
 surface: a later version can implement the behaviour without breaking the
 grammar.
+
+## Theme diagnostics
+
+Themes are applied, but their values are still validated like any other typed
+data. An invalid field is reported and ignored; the rest of the theme applies.
+
+<DraftStrictDemo
+  id="compile-theme-invalid"
+  :example="data.examples['compile-theme-invalid']"
+/>
+
+`fontSize` is a geometry token and is rejected explicitly, as are unsupported
+shapes, negative widths and out-of-range opacity. Unknown Type or Trait keys
+reuse `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`. Duplicate names and the reserved
+built-in names are errors, so the document does not render at all:
+
+<ExampleCard
+  id="compile-theme-duplicate"
+  :example="data.examples['compile-theme-duplicate']"
+/>
 
 ## What to try
 
@@ -136,3 +154,5 @@ Open [the compiler examples](/playground?example=compile-valid) and:
 4. Add an unresolved dotted reference. The status becomes incomplete in Draft.
 5. Set `memory` to a string and open Strict. Draft keeps the diagram with
    `W_PROPERTY_INVALID`; Strict rejects the document.
+6. Set a theme `background` to a number and open Strict. Draft keeps the rest
+   of the theme and warns; Strict rejects the document.

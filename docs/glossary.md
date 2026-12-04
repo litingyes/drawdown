@@ -6,6 +6,9 @@
 | 视图           | View                       | A projection that selects and organizes content from the Model.                                                   |
 | 布局           | Layout                     | Turns a View into geometry: positions, sizes, paths, constraints.                                                 |
 | 主题           | Theme                      | The mapping from semantics to visuals: tokens, type styles, shapes, components.                                   |
+| 主题 DSL       | Theme DSL                  | A declarative `theme` block that overlays paint on a built-in or declared base; V1.3 is paint-only.               |
+| 声明主题       | Declared Theme             | A named `theme` block in the document; a partial overlay, and the first declaration is the default.               |
+| 主题选择       | Theme Selection            | The caller-side choice of a Theme object, declared name or built-in name; an unknown selector is a caller error.  |
 | 渲染器         | Renderer                   | A backend that outputs the Scene Graph as SVG / Canvas / HTML.                                                    |
 | 元素           | Element                    | A model object with identity. Nodes, groups and relationships are all elements or first-class objects.            |
 | 关系           | Relationship               | A first-class object with an ID, a Type, Properties and an ordered list of ends.                                  |

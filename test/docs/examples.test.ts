@@ -163,6 +163,7 @@ void test("strict variants upgrade warnings and incompleteness", () => {
     "compile-incomplete",
     "compile-unknown",
     "compile-properties",
+    "compile-theme-invalid",
   ]) {
     const view = data.examples[id];
 
@@ -229,4 +230,27 @@ void test("view-level groups reach the rendered example", () => {
   assert.match(grouped.svg ?? "", /~vg:Layers:Clients/);
 
   assert.doesNotMatch(grouped.svg ?? "", /data-semantic-id="group:/);
+});
+
+void test("a declared theme changes paint but not layout", () => {
+  const paper = data.examples["theme-custom"];
+  const night = data.examples["theme-custom-night"];
+
+  assert.ok(paper);
+
+  assert.ok(night);
+
+  assert.equal(paper.status, "valid");
+
+  assert.equal(night.status, "valid");
+
+  assert.notEqual(paper.svg, night.svg);
+
+  assert.equal(paper.width, night.width);
+
+  assert.equal(paper.height, night.height);
+
+  assert.match(paper.svg ?? "", /#fffdf7/);
+
+  assert.match(night.svg ?? "", /#0f172a/);
 });

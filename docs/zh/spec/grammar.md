@@ -218,7 +218,7 @@ BareWord        = Identifier ;   (* 作为字符串值 *)
   - `include` / `exclude`：单键选择器对象数组（`type` / `trait` / `id` / `group`）。命中会包含元素及其子树；排除优先。边跟随可见端点。
   - `groups`：扁平的视图级分组。存在时替代该视图的语义包含框；模型不变。
   - 未知选项：`W_UNSUPPORTED_VIEW_OPTION`。详见[视图选择规范](view-selection.md)。
-- `theme "Name" { … }`：解析并保留，V1 不应用（`W_THEME_NOT_APPLIED`）。
+- `theme "Name" { … }` 是只影响绘制的投影输入：默认应用首个声明主题，调用方可以选择其他主题；非法值报 `W_THEME_INVALID`，重名或保留名报 `E_DUPLICATE_THEME`。详见[主题 DSL 规范](theme-dsl.md)。
 - `import "…"`：解析并保留，V1 不解析依赖（`W_IMPORT_UNSUPPORTED`）。
 
 ### 3.7 身份
@@ -278,7 +278,6 @@ graph {
 | 显式 `model { }` 块            | 隐式 model             |
 | 多模型 / 跨文件 import         | 仅解析 import          |
 | View 过滤、View-level grouping | 命名视图、选择器与分组 |
-| Theme DSL 生效                 | 仅解析                 |
 | 参数化 Trait                   | 无参数 Trait           |
 | 通用表达式 / 宏                | 不支持                 |
 | 无损 CST / 文本投影            | CST 与文本投影已实现   |

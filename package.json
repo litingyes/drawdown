@@ -26,6 +26,7 @@
     "@drawdown/pipeline": "workspace:*",
     "@drawdown/renderer": "workspace:*",
     "@drawdown/schema": "workspace:*",
+    "@drawdown/theme": "workspace:*",
     "@drawdown/view": "workspace:*",
     "@interfere/landmines": "^0.4.0",
     "@types/node": "^26.0.0",

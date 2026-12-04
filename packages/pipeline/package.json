@@ -12,6 +12,7 @@
     "@drawdown/layout": "workspace:*",
     "@drawdown/renderer": "workspace:*",
     "@drawdown/schema": "workspace:*",
+    "@drawdown/theme": "workspace:*",
     "@drawdown/view": "workspace:*"
   }
 }

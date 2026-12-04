@@ -570,3 +570,24 @@ void test("insertions at a reference end do not extend the reference span", () =
 
   assertSameAsFull(session);
 });
+
+void test("a theme edit recompiles the theme spec", () => {
+  const text = [
+    'graph "G" {',
+    '  theme "Paper" {',
+    '    background: "#fffdf7"',
+    "  }",
+    '  a: service "A"',
+    "}",
+    "",
+  ].join("\n");
+
+  const { result, session } = update(text, "#fffdf7", "#eeeeee");
+
+  assert.equal(session.result.themes[0]?.background, "#eeeeee");
+
+  assert.ok(
+    result.stats.mode === "assembled" || result.stats.mode === "full",
+    result.stats.mode,
+  );
+});

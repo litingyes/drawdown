@@ -8,13 +8,8 @@ import {
   type LayoutNode,
   type LayoutResult,
 } from "@drawdown/layout";
-import {
-  buildScene,
-  defaultTheme,
-  patchScene,
-  type SceneGraph,
-  type Theme,
-} from "@drawdown/renderer";
+import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
+import { defaultTheme, type Theme } from "@drawdown/theme";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { project } from "@drawdown/view";
 

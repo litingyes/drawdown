@@ -20,6 +20,7 @@ import {
   type NodeDeclaration,
   type QualifiedName,
   type Statement,
+  type ThemeDeclaration,
   type ViewDeclaration,
 } from "@drawdown/language";
 import {
@@ -27,6 +28,7 @@ import {
   DEFAULT_TYPE,
   type CapabilityRegistry,
 } from "@drawdown/schema";
+import { collectThemes, type ThemeSpec } from "@drawdown/theme";
 import {
   createDraftDocument,
   extractExplicitId,
@@ -65,7 +67,7 @@ export interface ResolveContext {
 export interface ResolveResult {
   readonly draft: ReturnType<typeof createDraftDocument>;
   readonly views: readonly ViewSpec[];
-  readonly themes: readonly string[];
+  readonly themes: readonly ThemeSpec[];
   readonly imports: readonly string[];
   readonly diagnostics: readonly Diagnostic[];
   readonly entries: readonly SymbolEntry[];
@@ -96,7 +98,8 @@ class Resolver {
     readonly scope: Scope;
   }[] = [];
   private readonly views: ViewSpec[] = [];
-  private readonly themes: string[] = [];
+  private readonly pendingThemes: ThemeDeclaration[] = [];
+  private readonly themes: ThemeSpec[] = [];
   private readonly imports: string[] = [];
   private readonly annotations: Annotation[] = [];
   private readonly ignored = new Set<SymbolEntry>();
@@ -141,6 +144,22 @@ class Resolver {
         report: (severity, code, message, span, related) =>
           this.report(severity, code, message, span, related),
       }),
+    );
+
+    this.themes.push(
+      ...collectThemes(
+        this.pendingThemes.map((statement) => ({
+          name: statement.name,
+          properties: statement.properties.entries,
+          span: statement.span,
+        })),
+        {
+          strict: this.options.strict,
+          registry: this.options.registry,
+          report: (severity, code, message, span, related) =>
+            this.report(severity, code, message, span, related),
+        },
+      ),
     );
 
     const elements = this.buildElements();
@@ -205,14 +224,7 @@ class Resolver {
 
           break;
         case "theme":
-          this.themes.push(statement.name);
-
-          this.report(
-            "warning",
-            DIAGNOSTIC_CODES.themeNotApplied,
-            `theme \`${statement.name}\` is parsed but themes are not applied in V1`,
-            statement.span,
-          );
+          this.pendingThemes.push(statement);
 
           break;
         case "import":

@@ -1,6 +1,45 @@
 import { dedent } from "../../lib/text.ts";
 import { type ExampleSpec } from "./types.ts";
 
+const CUSTOM_THEME = dedent(`
+  graph "Paper and Night" {
+    theme "Paper" {
+      background: "#fffdf7"
+      fontFamily: "Georgia, serif"
+      types: {
+        service: { fill: "#eef2ff", stroke: "#4338ca", radius: 4 },
+        database: { shape: "rect", fill: "#f0fdf4", stroke: "#15803d" },
+        queue: { shape: "diamond", fill: "#fef3c7", stroke: "#b45309" }
+      }
+      traits: {
+        critical: { stroke: "#b91c1c", strokeWidth: 2.5 }
+      }
+      edge: { stroke: "#94a3b8", labelColor: "#334155", labelBackground: "#fffdf7" }
+      group: { fill: "#f5f5f4", fillOpacity: 0.6, stroke: "#d6d3d1", titleColor: "#57534e" }
+    }
+
+    theme "Night" {
+      extends: "Paper"
+      background: "#0f172a"
+      types: {
+        service: { fill: "#1e293b", stroke: "#38bdf8", textColor: "#e2e8f0" },
+        database: { shape: "rect", fill: "#022c22", stroke: "#34d399", textColor: "#d1fae5" },
+        queue: { shape: "diamond", fill: "#451a03", stroke: "#fbbf24", textColor: "#fef3c7" }
+      }
+      edge: { stroke: "#64748b", labelColor: "#cbd5e1", labelBackground: "#0f172a" }
+      group: { fill: "#111827", fillOpacity: 0.7, stroke: "#334155", titleColor: "#cbd5e1" }
+    }
+
+    core: group "Core" {
+      api: service "API" with critical
+      db: database "DB"
+    }
+    events: queue "Events"
+    api -> db: "save"
+    api -> events: "publish"
+  }
+`);
+
 export const THEME_EXAMPLES: readonly ExampleSpec[] = [
   {
     id: "theme-shapes",
@@ -47,5 +86,35 @@ export const THEME_EXAMPLES: readonly ExampleSpec[] = [
         api -> legacy
       }
     `),
+  },
+  {
+    id: "theme-custom",
+    page: "themes",
+    level: "intermediate",
+    title: {
+      en: "Declare a theme",
+      zh: "声明主题",
+    },
+    summary: {
+      en: "A theme block is a partial overlay: the first declared theme is applied by default.",
+      zh: "theme 块是局部覆盖层：默认应用文档中第一个声明的主题。",
+    },
+    source: CUSTOM_THEME,
+    gallery: true,
+  },
+  {
+    id: "theme-custom-night",
+    page: "themes",
+    level: "advanced",
+    title: {
+      en: "Select a declared theme",
+      zh: "选择已声明的主题",
+    },
+    summary: {
+      en: "The same source and layout rendered with the Night theme, which extends Paper.",
+      zh: "同一份源文件与布局，使用继承 Paper 的 Night 主题渲染。",
+    },
+    source: CUSTOM_THEME,
+    theme: "Night",
   },
 ];

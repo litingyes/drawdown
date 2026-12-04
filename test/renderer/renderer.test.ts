@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compileText } from "@drawdown/compiler";
 import { layout } from "@drawdown/layout";
-import { buildScene, defaultTheme, renderSvg } from "@drawdown/renderer";
+import { buildScene, renderSvg } from "@drawdown/renderer";
+import { defaultTheme, type Theme } from "@drawdown/theme";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { project } from "@drawdown/view";
 
 const registry = createRegistry(builtinVocabularies());
 
-function sceneOf(source: string) {
+function sceneOf(source: string, theme: Theme = defaultTheme) {
   const result = compileText(source, { path: "test.draw" });
 
   assert.equal(result.state.status, "valid");
@@ -19,7 +20,7 @@ function sceneOf(source: string) {
   const projection = project(result.state.document, { registry });
   const layoutResult = layout(projection);
 
-  return buildScene(layoutResult, defaultTheme, {
+  return buildScene(layoutResult, theme, {
     title: result.ast.graph?.name,
   });
 }
@@ -118,4 +119,60 @@ void test("order-system matches the checked-in golden SVG", () => {
   const expected = readFile("examples/expected/order-system.svg");
 
   assert.equal(renderSvg(sceneOf(source)), expected);
+});
+
+void test("a theme maps a semantic type to a different scene shape", () => {
+  const service = defaultTheme.types["graph:service"];
+
+  assert.ok(service);
+
+  const theme: Theme = {
+    ...defaultTheme,
+    types: {
+      ...defaultTheme.types,
+      "graph:service": { ...service, shape: "diamond" },
+    },
+  };
+
+  const scene = sceneOf('graph "G" {\n  a: service "A"\n}\n', theme);
+  const node = scene.objects.find((object) => object.id === "node:a");
+
+  assert.equal(node?.kind, "diamond");
+
+  const plain = sceneOf('graph "G" {\n  a: service "A"\n}\n');
+
+  assert.equal(
+    plain.objects.find((object) => object.id === "node:a")?.kind,
+    "rect",
+  );
+});
+
+void test("theme-provided paint values cannot inject svg attributes", () => {
+  const service = defaultTheme.types["graph:service"];
+
+  assert.ok(service);
+
+  const theme: Theme = {
+    ...defaultTheme,
+    background: 'x" onload="alert(1)',
+    edge: { ...defaultTheme.edge, stroke: 'y" onload="alert(2)' },
+    types: {
+      ...defaultTheme.types,
+      "graph:service": {
+        ...service,
+        fill: '<script>&"',
+        textColor: 'z"><img src=x onerror=alert(3)>',
+      },
+    },
+  };
+
+  const svg = renderSvg(sceneOf('graph "G" {\n  a: service "A"\n}\n', theme));
+
+  assert.doesNotMatch(svg, / onload="alert/);
+
+  assert.doesNotMatch(svg, /<img /);
+
+  assert.match(svg, /&lt;script&gt;&amp;&quot;/);
+
+  assert.match(svg, /fill="x&quot; onload=&quot;alert\(1\)"/);
 });

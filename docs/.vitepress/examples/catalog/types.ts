@@ -33,7 +33,7 @@ export interface ExampleSpec {
   readonly diagnosticCodes?: readonly string[];
   readonly direction?: Direction;
   readonly strict?: boolean;
-  readonly theme?: ThemeKey;
+  readonly theme?: string;
   readonly view?: string;
   readonly variants?: {
     readonly directions?: boolean;

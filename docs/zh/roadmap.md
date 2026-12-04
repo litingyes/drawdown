@@ -49,7 +49,8 @@
 ## M3 · 视觉
 
 - [x] 增量渲染：Scene Patch + 稳定 Scene ID
-- [ ] 自定义 Theme DSL 生效
+- [x] 自定义 Theme DSL 生效（V1.3）
+- [ ] 主题几何 token（字号、间距、节点尺寸）
 - [ ] Shape Registry 扩展
 - [ ] Component / Slot / Asset
 - [ ] Canvas 与 HTML Overlay 后端
@@ -88,6 +89,7 @@
 | Formatter 幂等     | `format(format(x)) === format(x)`                    |
 | CST 回放           | `printCst(parse(x).cst) === x` 恒成立                |
 | 渲染确定性         | 相同输入字节一致                                     |
+| 主题只影响绘制     | 只改绘制的主题不改变 View、Layout 或几何             |
 | 语法错误恢复       | 截断输入仍产出 Draft + 诊断                          |
 | AI 编辑            | 单对象修改只产生局部文本变更                         |
 

@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { compileText } from "@drawdown/compiler";
 import { layout } from "@drawdown/layout";
 import { PipelineSession, present } from "@drawdown/pipeline";
-import { buildScene, defaultTheme, type Theme } from "@drawdown/renderer";
+import { buildScene } from "@drawdown/renderer";
+import { defaultTheme, type Theme } from "@drawdown/theme";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { isDirection, project, type Direction } from "@drawdown/view";
 
@@ -452,6 +453,7 @@ function valueFuzz(seed: number, base: string, steps: number) {
     full: 0,
     invalid: 0,
     "no-view": 0,
+    "no-theme": 0,
   };
 
   const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };
@@ -523,6 +525,7 @@ function structuralFuzz(seed: number, base: string, steps: number) {
     full: 0,
     invalid: 0,
     "no-view": 0,
+    "no-theme": 0,
   };
 
   const sceneModes = { reused: 0, patched: 0, rebuilt: 0, none: 0 };
