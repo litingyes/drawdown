@@ -48,11 +48,11 @@ theme "Night" {
 }
 ```
 
-完整键表、继承与校验规则见 [V1.3 主题 DSL 规范](/zh/spec/theme-dsl)。
+完整键表、继承与校验规则见 [V1.4 主题 DSL 规范](/zh/spec/theme-dsl)。
 
 ## 选择主题
 
-同一份源码与布局可以用另一个已声明主题渲染。第二张卡片使用 `Night`；文档中除了选中的主题之外没有任何变化。
+同一份源码可以用另一个已声明主题渲染。第二张卡片使用 `Night`；该主题只影响绘制，所以布局不变，只有绘制变化。
 
 <ExampleCard id="theme-custom-night" :example="data.examples['theme-custom-night']" />
 
@@ -70,6 +70,43 @@ pnpm exec drawdown build platform.draw --theme blueprint
 ```
 
 未知名称是调用方错误，不是编译错误：`present` 返回 `unknown-theme`，会话报 `no-theme` 且不返回旧 Scene，CLI 不写文件并以非零码退出，Playground 回落到 `auto`。
+
+## 几何 token 移动布局
+
+绘制与几何是两个独立集合。主题自己的 `geometry` 对象是唯一能移动节点的主题输入；没有该对象的主题继承基的几何。
+
+<ExampleCard id="theme-geometry" :example="data.examples['theme-geometry']" />
+
+源码声明了 `Compact` 与 `Roomy`。`Compact` 设置字号、标签字号、间距、内边距与节点尺寸；`Roomy` 继承它，只覆盖间距与节点尺寸，其余 token 全部继承。
+
+<ExampleCard
+  id="theme-geometry-roomy"
+  :example="data.examples['theme-geometry-roomy']"
+/>
+
+| Token              | 默认值 | 作用                         |
+| ------------------ | ------ | ---------------------------- |
+| `fontSize`         | 13     | 节点标签字号与节点宽度测量   |
+| `labelFontSize`    | 12     | 边标签与分组标题文字及标签框 |
+| `nodeGap`          | 56     | 同层节点间距                 |
+| `layerGap`         | 120    | 层间距                       |
+| `padding`          | 40     | 画布内边距                   |
+| `groupPadding`     | 24     | 分组框内边距                 |
+| `groupTitleHeight` | 26     | 分组标题带高度               |
+| `minNodeWidth`     | 120    | 节点宽度下限                 |
+| `nodeHeight`       | 48     | 固定单行节点高度             |
+
+节点宽度使用主题字号与 `minNodeWidth`；标签框按 `labelFontSize / 12` 缩放。默认值逐字节复现旧几何，因此既有文档与主题不会移动。
+
+`labelFontSize` 只作用于 Scene：修改它永远不会重排图。`geometry` 中的其余 token 都在布局前解析，进入几何键，并在变化时触发确定性重算。
+
+```draw
+theme "Compact" {
+  geometry: { fontSize: 12, nodeGap: 32, nodeHeight: 40 }
+}
+```
+
+优先级：布局层的显式 `LayoutOptions` 字段 > 解析后的主题几何 > 内置默认值。`direction` 不是几何 token；调用方与视图方向仍然生效。
 
 ## Trait 增加强调
 
@@ -101,18 +138,18 @@ Scene 也是增量渲染的单位。未变化的对象在更新之间保持身�
 
 ## 还没有实现
 
-V1.3 的主题只影响绘制。`fontSize`、节点尺寸、间距等几何 token 会被拒绝；字号、间距与 padding 仍在[路线图](/zh/roadmap)上。主题不能按视图选择，不能从 npm 扩展加载，也不能引入 Component / Slot。
+V1.4 的主题包含绘制与可选几何。主题仍不能按视图选择，不能从 npm 扩展加载，也不能引入 Component / Slot。节点标签不换行，所以 `nodeHeight` 是固定值，较大的 `fontSize` 需要手动配合更大的节点高度。没有按类型或按元素的几何 token，也没有 `ViewState` 持久化。
 
 Component / Slot、Canvas/HTML 后端、PNG/PDF 导出、键盘导航都还在后续。V1 的生产路径是内置主题 + SVG 后端。
 
 ## 可以试什么
 
-在 [Playground 的声明主题示例](/zh/playground?example=theme-custom)里：
+在 [Playground 的几何 token 示例](/zh/playground?example=theme-geometry)里：
 
-1. 改 `Paper` 的背景。画布变了；Layout tab 没变。
-2. 在 `auto`、`Night` 与 `blueprint` 之间切换。布局不变，绘制变化。
-3. 加第三个主题并写 `extends: "Night"`。文本一合法，它就出现在 Theme 控件里。
-4. 删掉一个 `fill`，观察基底类型样式透出来。
-5. 重命名主题但保持选择。在名称恢复之前，会话报 `no-theme`。
-6. 写 `fontSize: 20` 并打开 Strict。Draft 警告并忽略；Strict 拒绝文档。
+1. 改 `Compact` 的 `nodeGap` 或 `layerGap`。Layout tab 变化；View tab 不变。
+2. 在 `auto`、`Roomy` 与 `default` 之间切换主题。布局跟随所选主题的解析几何。
+3. 给 `Roomy` 加一个 `fontSize`。节点宽度与画布变化；边标签仍使用 `labelFontSize`。
+4. 只改 `labelFontSize`。文字与标签框变化，但 Layout tab 完全不变。
+5. 写 `nodeHeight: 0` 并打开 Strict。Draft 警告并忽略该字段；Strict 拒绝文档。
+6. 打开[声明主题](/zh/playground?example=theme-custom)，改 `Paper` 的背景。画布变了；Layout tab 没变。
 7. 给颜色值加 `<`，查看 SVG。值会被转义。

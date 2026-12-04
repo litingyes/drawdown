@@ -95,7 +95,7 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
   :example="data.examples['compile-theme-invalid']"
 />
 
-`fontSize` 属于几何 token，会被明确拒绝；不支持的 shape、负的宽度、越界的透明度同样如此。未知 Type / Trait 键复用 `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`。重名与内置保留名是错误，整个文档不会渲染：
+主题几何只有一种写法：`geometry` 对象。顶层 `fontSize` 会被明确拒绝，非法或未知的几何 token 同样会报告，Draft/Strict 规则一致。不支持的 shape、负的宽度、越界的透明度也照旧拒绝。未知 Type / Trait 键复用 `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`。重名与内置保留名是错误，整个文档不会渲染：
 
 <ExampleCard
   id="compile-theme-duplicate"
@@ -112,3 +112,4 @@ Draft 对每条被违反的约束报一个 `W_PROPERTY_INVALID`，并保持文�
 4. 加一个未解析的点引用。Draft 下状态变成 incomplete。
 5. 把 `memory` 改成字符串并打开 Strict。Draft 保留图并报 `W_PROPERTY_INVALID`；Strict 拒绝该文档。
 6. 把主题的 `background` 改成数字并打开 Strict。Draft 保留主题其余部分并警告；Strict 拒绝该文档。
+7. 写 `geometry: { nodeHeight: 0 }` 并打开 Strict。Draft 丢弃该字段并保留其余部分；Strict 拒绝该文档。

@@ -109,13 +109,13 @@ interface LayoutState {
 }
 ```
 
-状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `nodeGap`、`layerGap`、`padding` 或 `direction` 也必须让几何失效。
+状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight` 或 `direction` 也必须让几何失效。
 
 ### 4.2 几何键
 
 几何键是所有可能改变几何的输入的规范化 JSON 指纹：
 
-- intent：`direction`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`；
+- intent：`direction`、`fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight`；
 - 节点：`id`、`label`、`order`；
 - 组：`id`、`parentId`、`order`、`memberIds`；
 - 边：`id`、`source`、`target`、`directed`、`bidirectional`、`order`。
@@ -207,5 +207,5 @@ V1.1 有意停在几何复用：
 - 确定性结构 fuzz：破坏文档、在无效状态上断言等价，再恢复到最后一个有效文本；
 - 复用断言：未变 View 条目保持对象 identity；只改元数据时几何不变；标签与结构变化时几何重算；
 - Scene 补丁断言：每次更新都等于冷构建的 `buildScene`，未变化的 Scene 对象保持 identity；
-- 选项变化（`nodeGap`、显式方向）绝不能被陈旧的 `LayoutState` 掩盖；
+- 选项变化（`fontSize`、`nodeGap`、`minNodeWidth`、`nodeHeight`、显式方向）绝不能被陈旧的 `LayoutState` 掩盖；
 - 现有 formatter、CST、编译器与 golden SVG 测试保持不变。

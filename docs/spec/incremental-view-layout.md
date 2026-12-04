@@ -109,13 +109,13 @@ interface LayoutState {
 }
 ```
 
-The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `nodeGap`, `layerGap`, `padding` or `direction` must invalidate geometry even when the View is unchanged.
+The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight` or `direction` must invalidate geometry even when the View is unchanged.
 
 ### 4.2 Geometry key
 
 The key is a canonical JSON fingerprint of every input that can change geometry:
 
-- intent: `direction`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`;
+- intent: `direction`, `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight`;
 - nodes: `id`, `label`, `order`;
 - groups: `id`, `parentId`, `order`, `memberIds`;
 - edges: `id`, `source`, `target`, `directed`, `bidirectional`, `order`.
@@ -207,5 +207,5 @@ Stable repositioning is the next layout milestone (M2, L-012). It needs a separa
 - a deterministic structural fuzz that corrupts the document, asserts equivalence on invalid states, and recovers to the last valid text;
 - reuse assertions: unchanged View items keep object identity; metadata-only changes keep geometry; label and structural changes recompute it;
 - Scene patch assertions: every update equals a cold `buildScene`, and unchanged Scene objects keep their identity;
-- option changes (`nodeGap`, explicit direction) must never be hidden by a stale `LayoutState`;
+- option changes (`fontSize`, `nodeGap`, `minNodeWidth`, `nodeHeight`, explicit direction) must never be hidden by a stale `LayoutState`;
 - existing formatter, CST, compiler and golden SVG tests remain unchanged.

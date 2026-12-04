@@ -4,6 +4,7 @@ import { buildScene, type SceneGraph } from "@drawdown/renderer";
 import { type CapabilityRegistry } from "@drawdown/schema";
 import { resolveTheme, type Theme } from "@drawdown/theme";
 import { project, type Direction, type ViewProjection } from "@drawdown/view";
+import { layoutOptionsOf } from "./geometry.ts";
 import { selectView } from "./selection.ts";
 
 export interface PresentOptions {
@@ -72,7 +73,7 @@ export function present(result: CompileResult, options: PresentOptions) {
     ...(selected.groups === undefined ? {} : { groups: selected.groups }),
   });
 
-  const layoutResult = layout(projected);
+  const layoutResult = layout(projected, layoutOptionsOf(theme.theme));
   const title = options.title ?? result.ast.graph?.name;
 
   const scene = buildScene(

@@ -117,7 +117,6 @@ export default defineConfig({
             "packages/compiler/src/resolver.ts": 711,
             "packages/schema/src/properties.ts": 817,
             "packages/language/src/parser.ts": 1100,
-            "packages/layout/src/layered.ts": 503,
           },
         },
       ],

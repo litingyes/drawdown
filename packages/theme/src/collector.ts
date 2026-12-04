@@ -4,6 +4,7 @@ import {
   type TypeRef,
 } from "@drawdown/core";
 import { canonicalizeTypeRef, type CapabilityRegistry } from "@drawdown/schema";
+import { type ThemeGeometry } from "./model.ts";
 import {
   type EdgeStyleSpec,
   type GroupStyleSpec,
@@ -32,6 +33,7 @@ export interface DraftTheme {
   base: string;
   readonly background?: string;
   readonly fontFamily?: string;
+  readonly geometry?: Partial<ThemeGeometry>;
   readonly types: Record<TypeRef, TypeStyleSpec>;
   readonly traits: Record<TypeRef, TraitAccentSpec>;
   readonly edge?: EdgeStyleSpec;
@@ -61,6 +63,7 @@ export function parseTheme(
   let base = "default";
   let background: string | undefined;
   let fontFamily: string | undefined;
+  let geometry: Partial<ThemeGeometry> | undefined;
   let types: Record<TypeRef, TypeStyleSpec> = {};
   let traits: Record<TypeRef, TraitAccentSpec> = {};
   let edge: EdgeStyleSpec | undefined;
@@ -95,6 +98,10 @@ export function parseTheme(
         );
 
         break;
+      case "geometry":
+        geometry = parseGeometry(entry, source.name, options);
+
+        break;
       case "types":
         types = parseTypes(entry, options);
 
@@ -114,7 +121,7 @@ export function parseTheme(
       case "fontSize":
         themeInvalid(
           options,
-          `theme \`${source.name}\` fontSize is a geometry token and is not applied by a paint-only theme`,
+          `theme \`${source.name}\` fontSize is a geometry token and must be declared under \`geometry\``,
           entry.span,
         );
 
@@ -136,6 +143,7 @@ export function parseTheme(
     base,
     ...(background === undefined ? {} : { background }),
     ...(fontFamily === undefined ? {} : { fontFamily }),
+    ...(geometry === undefined ? {} : { geometry }),
     types,
     traits,
     ...(edge === undefined ? {} : { edge }),
@@ -303,6 +311,83 @@ function parseGroup(
     entry.span,
     options,
   );
+}
+
+type GeometryToken = keyof ThemeGeometry;
+
+const GEOMETRY_TOKENS: ReadonlySet<string> = new Set([
+  "fontSize",
+  "labelFontSize",
+  "nodeGap",
+  "layerGap",
+  "padding",
+  "groupPadding",
+  "groupTitleHeight",
+  "minNodeWidth",
+  "nodeHeight",
+]);
+
+const POSITIVE_GEOMETRY: ReadonlySet<string> = new Set([
+  "fontSize",
+  "labelFontSize",
+  "minNodeWidth",
+  "nodeHeight",
+]);
+
+function isGeometryToken(key: string): key is GeometryToken {
+  return GEOMETRY_TOKENS.has(key);
+}
+
+function parseGeometry(
+  entry: ThemePropertyInput,
+  name: string,
+  options: ThemeCollectorOptions,
+) {
+  if (!isValueObject(entry.value)) {
+    themeInvalid(
+      options,
+      `theme \`${name}\` geometry must be an object`,
+      entry.span,
+    );
+
+    return undefined;
+  }
+
+  const result: {
+    -readonly [Key in keyof ThemeGeometry]?: ThemeGeometry[Key];
+  } = {};
+
+  for (const [key, value] of Object.entries(entry.value)) {
+    if (!isGeometryToken(key)) {
+      themeInvalid(
+        options,
+        `theme \`${name}\` geometry option \`${key}\` is not supported and will be ignored`,
+        entry.span,
+      );
+
+      continue;
+    }
+
+    const positive = POSITIVE_GEOMETRY.has(key);
+
+    if (
+      typeof value !== "number" ||
+      !Number.isFinite(value) ||
+      (positive ? value <= 0 : value < 0)
+    ) {
+      themeInvalid(
+        options,
+        `theme \`${name}\` geometry.${key} must be a finite number ${positive ? "greater than 0" : "greater than or equal to 0"}`,
+        entry.span,
+      );
+
+      continue;
+    }
+
+    result[key] = value;
+  }
+
+  return Object.keys(result).length === 0 ? undefined : result;
 }
 
 function readTopLevelString(

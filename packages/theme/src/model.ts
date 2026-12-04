@@ -1,5 +1,17 @@
 import { type TypeRef } from "@drawdown/core";
 
+export interface ThemeGeometry {
+  readonly fontSize: number;
+  readonly labelFontSize: number;
+  readonly nodeGap: number;
+  readonly layerGap: number;
+  readonly padding: number;
+  readonly groupPadding: number;
+  readonly groupTitleHeight: number;
+  readonly minNodeWidth: number;
+  readonly nodeHeight: number;
+}
+
 export interface TypeStyle {
   readonly shape?: string;
   readonly fill: string;
@@ -36,39 +48,11 @@ export interface TraitAccent {
 export interface Theme {
   readonly id: string;
   readonly fontFamily: string;
-  readonly fontSize: number;
   readonly background: string;
+  readonly geometry: ThemeGeometry;
   readonly types: Readonly<Record<TypeRef, TypeStyle>>;
   readonly fallback: TypeStyle;
   readonly edge: EdgeStyle;
   readonly group: GroupStyle;
   readonly traitAccents: Readonly<Record<TypeRef, TraitAccent>>;
-}
-
-export function resolveTypeStyle(
-  theme: Theme,
-  type: TypeRef,
-  traits: readonly TypeRef[],
-) {
-  const base = theme.types[type] ?? theme.fallback;
-
-  const result: { -readonly [Key in keyof TypeStyle]: TypeStyle[Key] } = {
-    ...base,
-  };
-
-  for (const trait of traits) {
-    const accent = theme.traitAccents[trait];
-
-    if (!accent) continue;
-
-    if (accent.stroke !== undefined) result.stroke = accent.stroke;
-
-    if (accent.strokeWidth !== undefined) {
-      result.strokeWidth = accent.strokeWidth;
-    }
-
-    if (accent.dash !== undefined) result.dash = accent.dash;
-  }
-
-  return result;
 }

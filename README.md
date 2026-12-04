@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, declared themes control paint without changing geometry, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, declared themes control paint and can opt into geometry tokens for font size, spacing and node sizing, and incremental sessions cover parsing, compilation, View projection, layout and Scene rendering. Stable layout and the interactive runtime are still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -124,14 +124,14 @@ pnpm build        # static build; dead links fail the build
 - Draft / Strict validation modes, error recovery
 - named views: multiple `view` blocks, selection by name or id, `include` / `exclude` selectors, flat view-level `groups`, and direction (right / left / up / down)
 - built-in `default` / `blueprint` themes and shapes, Scene Graph, accessibility attributes
-- declarative `theme` blocks: partial overlays, inheritance, caller selection (`--theme`), paint-only rendering
+- declarative `theme` blocks: partial paint overlays, opt-in geometry tokens (font size, spacing, node sizing), inheritance and caller selection (`--theme`)
 - semantic operations + Revision conflict detection (in-memory)
 - CLI: `build` / `apply` / `check` / `fmt` / `ir` / `schema`
 
 ## What does not work yet
 
 - incremental lexing, stable layout repositioning, LSP, MCP server
-- theme geometry tokens, component system, Canvas / HTML rendering
+- component system, Canvas / HTML rendering
 - compound layout, layout constraints, ELK adapter
 - cross-file import and multiple models
 - full JSON Schema (`$ref`, composition keywords, formats, defaults)
@@ -149,7 +149,7 @@ packages/
   compiler/   symbol table, resolution, Draft, validation, pipeline, session, resolution graph
   view/       model → view selection and projection
   layout/     layout graph, deterministic layered engine, geometry
-  theme/      Theme model, built-in themes, declarative theme specs and selection
+  theme/      Theme model, built-in themes, declarative paint/geometry specs and selection
   renderer/   Scene Graph, incremental Scene patch, SVG backend
   operations/ semantic operations, Revision, conflicts
   patch/      text projection, local edits, recompile verification
@@ -180,7 +180,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.1 Incremental View and Layout Specification](docs/spec/incremental-view-layout.md)
 - [V1.1 Property Schema Specification](docs/spec/property-schema.md)
 - [V1.2 View Selection and Grouping Specification](docs/spec/view-selection.md)
-- [V1.3 Theme DSL Specification](docs/spec/theme-dsl.md)
+- [V1.4 Theme DSL Specification](docs/spec/theme-dsl.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
 - [Glossary](docs/glossary.md)

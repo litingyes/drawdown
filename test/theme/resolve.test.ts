@@ -4,6 +4,7 @@ import { compileText } from "@drawdown/compiler";
 import {
   blueprintTheme,
   createTheme,
+  DEFAULT_GEOMETRY,
   defaultTheme,
   resolveTheme,
   type ThemeSpec,
@@ -137,7 +138,7 @@ void test("a declared theme is a partial overlay on its base", () => {
 
   assert.equal(paper.fallback, defaultTheme.fallback);
 
-  assert.equal(paper.fontSize, defaultTheme.fontSize);
+  assert.deepEqual(paper.geometry, defaultTheme.geometry);
 });
 
 void test("an inheritance chain applies the base first and the leaf last", () => {
@@ -234,4 +235,53 @@ void test("an explicit type style keeps the base shape unless it sets one", () =
   assert.equal(service?.stroke, defaultTheme.types["graph:service"]?.stroke);
 
   assert.equal(service?.fill, "#111111");
+});
+
+void test("built-in themes carry the default geometry", () => {
+  assert.deepEqual(defaultTheme.geometry, DEFAULT_GEOMETRY);
+
+  assert.deepEqual(blueprintTheme.geometry, DEFAULT_GEOMETRY);
+});
+
+void test("declared geometry merges over the base chain field by field", () => {
+  const specs = specsOf(`graph "G" {
+  theme "Compact" {
+    geometry: { fontSize: 11, nodeGap: 28, nodeHeight: 36 }
+  }
+  theme "Roomy" {
+    extends: "Compact"
+    geometry: { nodeGap: 64, minNodeWidth: 160 }
+  }
+  n: service "N"
+}`);
+
+  const compact = createTheme(specs[0]!, specs);
+  const roomy = createTheme(specs[1]!, specs);
+
+  assert.deepEqual(compact.geometry, {
+    ...DEFAULT_GEOMETRY,
+    fontSize: 11,
+    nodeGap: 28,
+    nodeHeight: 36,
+  });
+
+  assert.deepEqual(roomy.geometry, {
+    ...compact.geometry,
+    nodeGap: 64,
+    minNodeWidth: 160,
+  });
+});
+
+void test("an unknown geometry base still inherits the default geometry", () => {
+  const specs = specsOf(`graph "G" {
+  theme "T" {
+    extends: "Missing"
+    geometry: { nodeGap: 10 }
+  }
+  n: service "N"
+}`);
+
+  const theme = createTheme(specs[0]!, specs);
+
+  assert.deepEqual(theme.geometry, { ...DEFAULT_GEOMETRY, nodeGap: 10 });
 });

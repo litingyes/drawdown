@@ -106,17 +106,18 @@ Scene header 单独比较：
 
 ### 4.4 常见变更的影响
 
-| 编辑             | Scene 影响                                   |
-| ---------------- | -------------------------------------------- |
-| trait 或类型样式 | 形状对象更新；标签可能复用                   |
-| 标签文本         | 形状（可访问性标签与尺寸）和标签对象都更新   |
-| 边标签           | 路径（可访问性标签）和边标签对象都更新       |
-| group 标签       | group 框（可访问性标签）和 group 标题都更新  |
-| 仅位置变化       | 边界或路径点变化的那些对象更新               |
-| 标题或画布尺寸   | 仅 header                                    |
-| 纯重排           | 所有对象复用，`reordered` 为 true            |
-| 主题颜色或字体   | header 以及使用该 token 的所有对象           |
-| 主题声明编辑     | header 与受影响对象更新；View 与 Layout 复用 |
+| 编辑             | Scene 影响                                              |
+| ---------------- | ------------------------------------------------------- |
+| trait 或类型样式 | 形状对象更新；标签可能复用                              |
+| 标签文本         | 形状（可访问性标签与尺寸）和标签对象都更新              |
+| 边标签           | 路径（可访问性标签）和边标签对象都更新                  |
+| group 标签       | group 框（可访问性标签）和 group 标题都更新             |
+| 仅位置变化       | 边界或路径点变化的那些对象更新                          |
+| 标题或画布尺寸   | 仅 header                                               |
+| 纯重排           | 所有对象复用，`reordered` 为 true                       |
+| 主题绘制变化     | header 以及使用该 token 的所有对象；View 与 Layout 复用 |
+| 主题布局几何变化 | header 与受影响对象更新；View 复用，Layout 重算         |
+| 主题标签字号变化 | 文字对象及其标签框更新；View 与 Layout 复用             |
 
 具体集合由指纹决定，不由代码中的固定表决定。
 
@@ -177,7 +178,7 @@ Scene 标题优先取显式 `title`，否则取 graph 名；CLI 自己保留文�
 每次更新的公共结果仍是普通 `CompileResult`，外加可选的 `view`、`layout`、`scene`，以及更新结果上的 `scenePatch`。测试逐字段对比一条全量链：
 
 - `view` 与 `project(...)` 深相等；
-- `layout` 与 `layout(view)` 深相等；
+- `layout` 与使用当前主题布局选项的 `layout(view, layoutOptions)` 深相等；
 - `scene` 与 `buildScene(layout, theme, options)` 深相等；
 - `scenePatch` 精确描述上一版与当前 Scene 之间的差异；
 - 未变化的 Scene 对象与上一版结果中的对象是同一引用。
@@ -190,7 +191,7 @@ V1.1 有意停在 Render IR：
 
 - SVG 后端仍重建整个字符串；尚无 SVG、DOM 或 Canvas 的补丁协议；
 - `patchScene` 先构造全部候选对象再算指纹；它复用对象而不是复用遍历，也不消费 Layout 的脏区信息；
-- 会话在每次 update 时从文档解析主题；显式 `Theme` 对象保持固定，文档主题编辑通过 `patchScene` 生效；
+- 会话在每次 update 时从文档解析主题；显式 `Theme` 对象保持固定。绘制编辑复用 Layout 并通过 `patchScene` 生效；布局几何编辑先重算 Layout；
 - z-order 就是 Scene 数组顺序，没有独立的重绘顺序模型；
 - 尚无 Canvas 后端与 HTML Overlay；
 - 稳定布局重排仍是独立的 M2 里程碑（L-012）。

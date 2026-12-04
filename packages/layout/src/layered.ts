@@ -15,9 +15,8 @@ import {
   type LayoutNode,
   type Point,
   type Rect,
-  type Size,
 } from "./graph.ts";
-import { nodeSize } from "./measure.ts";
+import { nodeSizes } from "./measure.ts";
 
 interface Positioned {
   readonly x: number;
@@ -40,9 +39,7 @@ function pushNeighbor(map: Map<string, string[]>, key: string, value: string) {
  * see docs/rfc/0005-view-layout.md).
  */
 export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
-  const sizes = new Map<string, Size>();
-
-  for (const node of view.nodes) sizes.set(node.id, nodeSize(node.label));
+  const sizes = nodeSizes(view.nodes, intent);
 
   const predecessors = new Map<string, string[]>();
   const successors = new Map<string, string[]>();

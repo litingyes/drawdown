@@ -154,6 +154,7 @@ export const COMPILER_EXAMPLES: readonly ExampleSpec[] = [
         theme "Broken" {
           background: 3
           fontSize: 18
+          geometry: { fontSize: 0, nodeGap: -4 }
           types: { service: { shape: "star", strokeWidth: -1 } }
         }
 

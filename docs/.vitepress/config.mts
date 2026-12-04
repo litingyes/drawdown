@@ -160,8 +160,8 @@ const SECTIONS: readonly DocSection[] = [
       },
       {
         link: "/spec/theme-dsl",
-        en: "V1.3 theme DSL specification",
-        zh: "V1.3 主题 DSL 规范",
+        en: "V1.4 theme DSL specification",
+        zh: "V1.4 主题 DSL 规范",
       },
     ],
   },

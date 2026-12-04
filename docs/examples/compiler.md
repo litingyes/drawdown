@@ -133,9 +133,11 @@ data. An invalid field is reported and ignored; the rest of the theme applies.
   :example="data.examples['compile-theme-invalid']"
 />
 
-`fontSize` is a geometry token and is rejected explicitly, as are unsupported
-shapes, negative widths and out-of-range opacity. Unknown Type or Trait keys
-reuse `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`. Duplicate names and the reserved
+Theme geometry has one spelling: the `geometry` object. A flat `fontSize` is
+rejected explicitly, invalid or unknown geometry tokens are reported, and the
+same Draft/Strict rule applies. Unsupported shapes, negative widths and
+out-of-range opacity are rejected as before. Unknown Type or Trait keys reuse
+`W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`. Duplicate names and the reserved
 built-in names are errors, so the document does not render at all:
 
 <ExampleCard
@@ -156,3 +158,5 @@ Open [the compiler examples](/playground?example=compile-valid) and:
    `W_PROPERTY_INVALID`; Strict rejects the document.
 6. Set a theme `background` to a number and open Strict. Draft keeps the rest
    of the theme and warns; Strict rejects the document.
+7. Set `geometry: { nodeHeight: 0 }` and open Strict. Draft drops the field and
+   keeps the rest; Strict rejects the document.

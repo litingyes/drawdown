@@ -127,6 +127,37 @@ void test("changed layout options are never hidden by an old state", () => {
   assert.deepEqual(update.state.layout, layout(viewOf(BASE), { nodeGap: 80 }));
 });
 
+void test("theme geometry tokens are part of the geometry key", () => {
+  const first = firstState(BASE);
+
+  const update = relayout(viewOf(BASE), first, {
+    fontSize: 20,
+    minNodeWidth: 200,
+    nodeHeight: 80,
+  });
+
+  assert.equal(update.geometry, "recomputed");
+
+  assert.deepEqual(
+    update.state.layout,
+    layout(viewOf(BASE), {
+      fontSize: 20,
+      minNodeWidth: 200,
+      nodeHeight: 80,
+    }),
+  );
+
+  const node = update.state.layout.nodes.find(
+    (candidate) => candidate.id === "a",
+  );
+
+  assert.ok(node);
+
+  assert.equal(node.height, 80);
+
+  assert.ok(node.width >= 200);
+});
+
 void test("an edge label appearing later keeps geometry and adds a label point", () => {
   const source = [
     'graph "G" {',

@@ -4,6 +4,7 @@ import {
   type EdgeStyle,
   type GroupStyle,
   type Theme,
+  type ThemeGeometry,
   type TraitAccent,
   type TypeStyle,
 } from "./model.ts";
@@ -136,8 +137,8 @@ function merge(base: Theme, spec: ThemeSpec) {
   return {
     id: spec.name,
     fontFamily: spec.fontFamily ?? base.fontFamily,
-    fontSize: base.fontSize,
     background: spec.background ?? base.background,
+    geometry: overlay<ThemeGeometry>(base.geometry, spec.geometry ?? {}),
     types,
     fallback: base.fallback,
     edge: overlay<EdgeStyle>(base.edge, spec.edge ?? {}),
@@ -153,6 +154,35 @@ function overlay<T extends object>(base: T, patch: object) {
     if (value === undefined) continue;
 
     Reflect.set(result, key, value);
+  }
+
+  return result;
+}
+
+/** Resolve the paint for one semantic type, then apply trait accents. */
+export function resolveTypeStyle(
+  theme: Theme,
+  type: TypeRef,
+  traits: readonly TypeRef[],
+) {
+  const base = theme.types[type] ?? theme.fallback;
+
+  const result: { -readonly [Key in keyof TypeStyle]: TypeStyle[Key] } = {
+    ...base,
+  };
+
+  for (const trait of traits) {
+    const accent = theme.traitAccents[trait];
+
+    if (!accent) continue;
+
+    if (accent.stroke !== undefined) result.stroke = accent.stroke;
+
+    if (accent.strokeWidth !== undefined) {
+      result.strokeWidth = accent.strokeWidth;
+    }
+
+    if (accent.dash !== undefined) result.dash = accent.dash;
   }
 
   return result;

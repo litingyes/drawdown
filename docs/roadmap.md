@@ -50,7 +50,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 - [x] Incremental rendering: Scene Patch + stable Scene ID
 - [x] Custom Theme DSL takes effect (V1.3)
-- [ ] Theme geometry tokens (font size, spacing, node size)
+- [x] Theme geometry tokens (font size, spacing, node size) (V1.4)
 - [ ] Shape Registry extensions
 - [ ] Component / Slot / Asset
 - [ ] Canvas and HTML Overlay backends
@@ -76,22 +76,23 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## Quality metrics
 
-| Metric                   | Target                                                              |
-| ------------------------ | ------------------------------------------------------------------- |
-| Incremental ≡ full       | Semantics and diagnostics match on every incremental path           |
-| Presentation ≡ full      | View and Layout match a full project + layout on every update       |
-| Layout reuse safety      | Geometry is reused only when the geometry key is unchanged          |
-| No stale presentation    | An invalid document returns no View or Layout                       |
-| Scene patch ≡ cold scene | Every update's Scene equals a cold `buildScene` of the final Layout |
-| Scene object identity    | Unchanged Scene objects are returned by identity                    |
-| View selection ≡ cold    | A selected view equals a cold projection with the same selectors    |
-| View groups stay visual  | View-level groups never enter the IR or change semantic containment |
-| Formatter idempotence    | `format(format(x)) === format(x)`                                   |
-| CST round-trip           | `printCst(parse(x).cst) === x` for every input                      |
-| Render determinism       | Byte-identical for the same input                                   |
-| Theme paint-only         | A paint-only theme never changes the View, the Layout or geometry   |
-| Syntax error recovery    | Truncated input still yields Draft + diagnostics                    |
-| AI editing               | A single-object change produces only local text changes             |
+| Metric                   | Target                                                                |
+| ------------------------ | --------------------------------------------------------------------- |
+| Incremental ≡ full       | Semantics and diagnostics match on every incremental path             |
+| Presentation ≡ full      | View and Layout match a full project + layout on every update         |
+| Layout reuse safety      | Geometry is reused only when the geometry key is unchanged            |
+| No stale presentation    | An invalid document returns no View or Layout                         |
+| Scene patch ≡ cold scene | Every update's Scene equals a cold `buildScene` of the final Layout   |
+| Scene object identity    | Unchanged Scene objects are returned by identity                      |
+| View selection ≡ cold    | A selected view equals a cold projection with the same selectors      |
+| View groups stay visual  | View-level groups never enter the IR or change semantic containment   |
+| Formatter idempotence    | `format(format(x)) === format(x)`                                     |
+| CST round-trip           | `printCst(parse(x).cst) === x` for every input                        |
+| Render determinism       | Byte-identical for the same input                                     |
+| Theme paint-only         | A paint-only theme never changes the View, the Layout or geometry     |
+| Theme geometry isolation | Only resolved layout geometry changes recompute Layout; labels do not |
+| Syntax error recovery    | Truncated input still yields Draft + diagnostics                      |
+| AI editing               | A single-object change produces only local text changes               |
 
 ## Non-goals
 

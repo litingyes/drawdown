@@ -1,6 +1,6 @@
 # RFC 0005 · View 与布局
 
-- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组）
+- 状态：Accepted（V1 实现内置 layered；ELK/约束/复合布局 Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组；V1.4 接受主题几何 token 作为 intent 默认值）
 - 阶段：设计对话第五阶段
 - 对应决策：L-001 … L-018
 - 实现：`packages/view/src/*`、`packages/layout/src/*`、`packages/pipeline/src/*`
@@ -135,7 +135,7 @@ V1 可自动验证：确定性、容器包含、方向、文本宽度；视觉�
 8. 去重相邻点，保证输出确定性。
 9. 增量路径：比较几何键；复用几何并重物化元数据，或全量重排。参见[增量视图投影与布局规范](../spec/incremental-view-layout.md)。
 
-参数：`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`。
+参数：`fontSize = 13`、`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`、`minNodeWidth = 120`、`nodeHeight = 48`。解析后的主题 `geometry` 会覆盖这些默认值；显式 `LayoutOptions` 字段又覆盖主题。
 
 文本测量：无字体引擎，按字符启发式（CJK 全宽，拉丁 0.58 × 字号）；节点最小宽 120、高 48。
 

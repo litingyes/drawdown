@@ -1,4 +1,5 @@
 import { type SourceSpan, type TypeRef, type Value } from "@drawdown/core";
+import { type ThemeGeometry } from "./model.ts";
 
 export interface TypeStyleSpec {
   readonly shape?: string;
@@ -39,6 +40,7 @@ export interface ThemeSpec {
   readonly base: string;
   readonly background?: string;
   readonly fontFamily?: string;
+  readonly geometry?: Partial<ThemeGeometry>;
   readonly types: Readonly<Record<TypeRef, TypeStyleSpec>>;
   readonly traits: Readonly<Record<TypeRef, TraitAccentSpec>>;
   readonly edge?: EdgeStyleSpec;

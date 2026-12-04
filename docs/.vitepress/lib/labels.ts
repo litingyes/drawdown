@@ -252,7 +252,7 @@ const EN: Labels = {
   },
   theme: {
     caveat:
-      "Blueprint is a built-in theme. Declared themes are applied by default; use the Theme control to compare them.",
+      "Blueprint is a built-in theme. Declared themes are applied by default; use the Theme control to compare them. A theme with a geometry object also moves the layout.",
     sameLayout: "Same layout, different paint",
   },
   table: {
@@ -384,7 +384,7 @@ const ZH: Labels = {
   },
   theme: {
     caveat:
-      "Blueprint 是内置主题。文档声明的主题默认生效；用 Theme 控件比较不同主题。",
+      "Blueprint 是内置主题。文档声明的主题默认生效；用 Theme 控件比较不同主题。带 geometry 对象的主题会同时移动布局。",
     sameLayout: "布局相同，绘制不同",
   },
   table: {

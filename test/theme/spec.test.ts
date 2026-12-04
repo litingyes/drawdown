@@ -297,3 +297,128 @@ void test("duplicate canonical keys are rejected for direct theme sources", () =
     diagnostics.some((entry) => entry.includes("is declared more than once")),
   );
 });
+
+void test("geometry tokens compile into a partial spec", () => {
+  const result = compiled(`graph "G" {
+  theme "Compact" {
+    geometry: {
+      fontSize: 11,
+      labelFontSize: 10,
+      nodeGap: 28,
+      layerGap: 64,
+      padding: 20,
+      groupPadding: 12,
+      groupTitleHeight: 20,
+      minNodeWidth: 88,
+      nodeHeight: 36
+    }
+  }
+  n: service "N"
+}`);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.deepEqual(result.themes[0]?.geometry, {
+    fontSize: 11,
+    labelFontSize: 10,
+    nodeGap: 28,
+    layerGap: 64,
+    padding: 20,
+    groupPadding: 12,
+    groupTitleHeight: 20,
+    minNodeWidth: 88,
+    nodeHeight: 36,
+  });
+});
+
+void test("an empty geometry object stays paint-only", () => {
+  const result = compiled(`graph "G" {
+  theme "Paint" {
+    geometry: {}
+  }
+  n: service "N"
+}`);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.equal(result.themes[0]?.geometry, undefined);
+});
+
+void test("invalid geometry fields warn and are dropped in Draft", () => {
+  const source = `graph "G" {
+  theme "Bad" {
+    geometry: {
+      fontSize: 12,
+      labelFontSize: 0,
+      nodeGap: -4,
+      nodeHeight: "tall",
+      nope: 1
+    }
+  }
+  n: service "N"
+}`;
+
+  const result = compiled(source);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.deepEqual(result.themes[0]?.geometry, { fontSize: 12 });
+
+  const invalid = result.state.diagnostics.filter(
+    (diagnostic) => diagnostic.code === "W_THEME_INVALID",
+  );
+
+  assert.equal(invalid.length, 4);
+
+  const strict = compiled(source, true);
+
+  assert.equal(strict.state.status, "invalid");
+
+  assert.ok(
+    strict.state.diagnostics.some(
+      (d) => d.code === "W_THEME_INVALID" && d.severity === "error",
+    ),
+  );
+});
+
+void test("a non-object geometry value is ignored", () => {
+  const result = compiled(`graph "G" {
+  theme "Bad" {
+    geometry: 12
+  }
+  n: service "N"
+}`);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.equal(result.themes[0]?.geometry, undefined);
+
+  assert.ok(
+    result.state.diagnostics.some(
+      (d) =>
+        d.code === "W_THEME_INVALID" &&
+        d.message.includes("geometry must be an object"),
+    ),
+  );
+});
+
+void test("a flat fontSize still points at the geometry object", () => {
+  const result = compiled(`graph "G" {
+  theme "Old" {
+    fontSize: 20
+  }
+  n: service "N"
+}`);
+
+  assert.equal(result.state.status, "valid");
+
+  assert.equal(result.themes[0]?.geometry, undefined);
+
+  assert.ok(
+    result.state.diagnostics.some(
+      (d) =>
+        d.code === "W_THEME_INVALID" &&
+        d.message.includes("must be declared under `geometry`"),
+    ),
+  );
+});

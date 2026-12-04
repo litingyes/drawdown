@@ -67,11 +67,14 @@ export interface LayoutResult {
 
 export interface LayoutIntent {
   readonly direction: Direction;
+  readonly fontSize: number;
   readonly nodeGap: number;
   readonly layerGap: number;
   readonly padding: number;
   readonly groupPadding: number;
   readonly groupTitleHeight: number;
+  readonly minNodeWidth: number;
+  readonly nodeHeight: number;
 }
 
 export interface LayoutEngine {
@@ -81,17 +84,23 @@ export interface LayoutEngine {
 
 export interface LayoutOptions {
   readonly direction?: Direction;
+  readonly fontSize?: number;
   readonly nodeGap?: number;
   readonly layerGap?: number;
   readonly padding?: number;
   readonly groupPadding?: number;
   readonly groupTitleHeight?: number;
+  readonly minNodeWidth?: number;
+  readonly nodeHeight?: number;
 }
 
 export const DEFAULT_INTENT: Omit<LayoutIntent, "direction"> = {
+  fontSize: 13,
   nodeGap: 56,
   layerGap: 120,
   padding: 40,
   groupPadding: 24,
   groupTitleHeight: 26,
+  minNodeWidth: 120,
+  nodeHeight: 48,
 };

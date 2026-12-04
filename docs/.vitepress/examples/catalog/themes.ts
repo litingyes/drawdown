@@ -40,6 +40,46 @@ const CUSTOM_THEME = dedent(`
   }
 `);
 
+const GEOMETRY_THEME = dedent(`
+  graph "Geometry" {
+    theme "Compact" {
+      geometry: {
+        fontSize: 11,
+        labelFontSize: 10,
+        nodeGap: 28,
+        layerGap: 64,
+        padding: 20,
+        groupPadding: 12,
+        groupTitleHeight: 20,
+        minNodeWidth: 88,
+        nodeHeight: 36
+      }
+    }
+
+    theme "Roomy" {
+      extends: "Compact"
+      geometry: {
+        nodeGap: 64,
+        layerGap: 140,
+        minNodeWidth: 140,
+        nodeHeight: 56
+      }
+    }
+
+    view "Right" {
+      direction: right
+    }
+
+    core: group "Core" {
+      api: service "Order API"
+      db: database "PostgreSQL"
+    }
+    client: application "Client"
+    client -> core.api: "POST /orders"
+    core.api -> core.db: "save"
+  }
+`);
+
 export const THEME_EXAMPLES: readonly ExampleSpec[] = [
   {
     id: "theme-shapes",
@@ -116,5 +156,35 @@ export const THEME_EXAMPLES: readonly ExampleSpec[] = [
     },
     source: CUSTOM_THEME,
     theme: "Night",
+  },
+  {
+    id: "theme-geometry",
+    page: "themes",
+    level: "intermediate",
+    title: {
+      en: "Geometry tokens move the layout",
+      zh: "几何 token 移动布局",
+    },
+    summary: {
+      en: "An explicit geometry object sets font size, spacing and node sizing before layout.",
+      zh: "显式 geometry 对象在布局前设置字号、间距与节点尺寸。",
+    },
+    source: GEOMETRY_THEME,
+    gallery: true,
+  },
+  {
+    id: "theme-geometry-roomy",
+    page: "themes",
+    level: "advanced",
+    title: {
+      en: "Geometry inherits field by field",
+      zh: "几何按字段继承",
+    },
+    summary: {
+      en: "Roomy extends Compact and overrides only the gaps and node size; the rest is inherited.",
+      zh: "Roomy 继承 Compact，只覆盖间距与节点尺寸，其余字段继承。",
+    },
+    source: GEOMETRY_THEME,
+    theme: "Roomy",
   },
 ];

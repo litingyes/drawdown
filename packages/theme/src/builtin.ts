@@ -2,11 +2,24 @@ import {
   type EdgeStyle,
   type GroupStyle,
   type Theme,
+  type ThemeGeometry,
   type TypeStyle,
 } from "./model.ts";
 
 const FONT_FAMILY =
   '"Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif';
+
+export const DEFAULT_GEOMETRY: ThemeGeometry = {
+  fontSize: 13,
+  labelFontSize: 12,
+  nodeGap: 56,
+  layerGap: 120,
+  padding: 40,
+  groupPadding: 24,
+  groupTitleHeight: 26,
+  minNodeWidth: 120,
+  nodeHeight: 48,
+};
 
 function style(
   shape: string | undefined,
@@ -58,7 +71,7 @@ const DEFAULT_GROUP: GroupStyle = {
 export const defaultTheme: Theme = {
   id: "default",
   fontFamily: FONT_FAMILY,
-  fontSize: 13,
+  geometry: DEFAULT_GEOMETRY,
   background: "#ffffff",
   types: {
     "graph:node": style("rounded-rect", "#ffffff", "#94a3b8"),
@@ -92,7 +105,7 @@ export const blueprintTheme: Theme = {
   },
   fallback: blueprintStyle(undefined, "#ffffff", "#2563eb"),
   fontFamily: FONT_FAMILY,
-  fontSize: defaultTheme.fontSize,
+  geometry: DEFAULT_GEOMETRY,
   group: {
     fill: "#eff6ff",
     fillOpacity: 0.6,

@@ -5,11 +5,7 @@ import {
   type CompileSessionUpdate,
 } from "@drawdown/compiler";
 import { type TextChange } from "@drawdown/language";
-import {
-  relayout,
-  type LayoutOptions,
-  type LayoutState,
-} from "@drawdown/layout";
+import { relayout, type LayoutState } from "@drawdown/layout";
 import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
 import {
   builtinVocabularies,
@@ -18,6 +14,7 @@ import {
 } from "@drawdown/schema";
 import { resolveTheme, type Theme } from "@drawdown/theme";
 import { reproject, type Direction, type ViewProjection } from "@drawdown/view";
+import { layoutOptionsOf } from "./geometry.ts";
 import { selectView, type SelectedView } from "./selection.ts";
 import { type PipelineResult, type PipelineUpdate } from "./types.ts";
 
@@ -37,7 +34,6 @@ export class PipelineSession {
   private readonly registry: CapabilityRegistry;
   private readonly direction: Direction | undefined;
   private readonly viewSelector: string | undefined;
-  private readonly layoutOptions: LayoutOptions;
   private readonly themeOption: Theme | string | undefined;
   private readonly title: string | undefined;
   private layoutState: LayoutState | undefined;
@@ -52,9 +48,6 @@ export class PipelineSession {
     this.viewSelector = options.view;
     this.themeOption = options.theme;
     this.title = options.title;
-
-    this.layoutOptions =
-      options.direction === undefined ? {} : { direction: options.direction };
 
     this.layoutState = undefined;
     this.sceneState = undefined;
@@ -129,7 +122,11 @@ export class PipelineSession {
       this.projectionOptions(resolution.view, direction),
     );
 
-    const update = relayout(projection.view, undefined, this.layoutOptions);
+    const update = relayout(
+      projection.view,
+      undefined,
+      layoutOptionsOf(theme.theme),
+    );
 
     const scene = buildScene(
       update.state.layout,
@@ -274,7 +271,11 @@ export class PipelineSession {
       previous?.view,
     );
 
-    const update = relayout(projection.view, previous, this.layoutOptions);
+    const update = relayout(
+      projection.view,
+      previous,
+      layoutOptionsOf(theme.theme),
+    );
 
     const scene = patchScene(update.state.layout, theme.theme, {
       ...this.sceneOptions(compileResult),

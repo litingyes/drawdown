@@ -150,6 +150,7 @@ function toSpec(draft: DraftTheme) {
     base: draft.base,
     ...(draft.background === undefined ? {} : { background: draft.background }),
     ...(draft.fontFamily === undefined ? {} : { fontFamily: draft.fontFamily }),
+    ...(draft.geometry === undefined ? {} : { geometry: draft.geometry }),
     types: draft.types,
     traits: draft.traits,
     ...(draft.edge === undefined ? {} : { edge: draft.edge }),

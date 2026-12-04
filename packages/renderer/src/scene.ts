@@ -5,7 +5,12 @@ import {
   type Point,
   type Rect,
 } from "@drawdown/layout";
-import { resolveTypeStyle, type Theme, type TypeStyle } from "@drawdown/theme";
+import {
+  DEFAULT_GEOMETRY,
+  resolveTypeStyle,
+  type Theme,
+  type TypeStyle,
+} from "@drawdown/theme";
 
 export type SceneObjectKind =
   | "group"
@@ -125,18 +130,24 @@ export function buildScene(
       },
       text: node.label,
       textColor: style.textColor,
-      fontSize: theme.fontSize,
+      fontSize: theme.geometry.fontSize,
       fontWeight: 500,
       textAnchor: "middle",
       semanticId: node.id,
     });
   }
 
+  const labelFontSize = theme.geometry.labelFontSize;
+  const labelScale = labelFontSize / DEFAULT_GEOMETRY.labelFontSize;
+
   for (const edge of layout.edges) {
     if (edge.label === undefined || edge.labelPoint === undefined) continue;
 
-    const width = Math.round(measureText(edge.label, 12) + 12);
-    const height = 20;
+    const width = Math.round(
+      measureText(edge.label, labelFontSize) + 12 * labelScale,
+    );
+
+    const height = Math.round(20 * labelScale);
 
     objects.push({
       id: `edge-label:${edge.id}`,
@@ -150,7 +161,7 @@ export function buildScene(
       text: edge.label,
       textColor: theme.edge.labelColor,
       background: theme.edge.labelBackground,
-      fontSize: 12,
+      fontSize: labelFontSize,
       textAnchor: "middle",
       semanticId: edge.id,
     });
@@ -162,13 +173,13 @@ export function buildScene(
       kind: "text",
       bounds: {
         x: group.x + 12,
-        y: group.y + 6,
+        y: group.y + round(6 * labelScale),
         width: Math.max(24, group.width - 24),
-        height: 20,
+        height: Math.round(20 * labelScale),
       },
       text: group.label,
       textColor: theme.group.titleColor,
-      fontSize: 12,
+      fontSize: labelFontSize,
       fontWeight: 600,
       textAnchor: "start",
       semanticId: group.id,

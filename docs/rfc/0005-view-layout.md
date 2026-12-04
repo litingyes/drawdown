@@ -1,6 +1,6 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping)
+- Status: Accepted (V1 implements a built-in layered engine; ELK/constraints/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults)
 - Stage: fifth stage of the design conversation
 - Corresponding decisions: L-001 … L-018
 - Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
@@ -135,7 +135,7 @@ The built-in `layered` engine:
 8. Deduplicate adjacent points to guarantee deterministic output.
 9. Incremental path: compare geometry keys; reuse geometry and rematerialize metadata, or recompute the full layout. See the [incremental view and layout specification](../spec/incremental-view-layout.md).
 
-Parameters: `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`.
+Parameters: `fontSize = 13`, `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`, `minNodeWidth = 120`, `nodeHeight = 48`. A resolved theme `geometry` object overrides these defaults; an explicit `LayoutOptions` field overrides the theme.
 
 Text measurement: no font engine; a per-character heuristic (CJK full width, Latin 0.58 × font size); minimum node width 120, height 48.
 

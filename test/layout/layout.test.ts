@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compileText } from "@drawdown/compiler";
-import { layout } from "@drawdown/layout";
+import { layout, type LayoutOptions } from "@drawdown/layout";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { project, type Direction } from "@drawdown/view";
 
@@ -15,6 +15,16 @@ function layoutOf(source: string, direction: Direction = "down") {
   if (result.state.status !== "valid") throw new Error("unreachable");
 
   return layout(project(result.state.document, { registry, direction }));
+}
+
+function layoutWith(source: string, options: LayoutOptions) {
+  const result = compileText(source, { path: "test.draw" });
+
+  assert.equal(result.state.status, "valid");
+
+  if (result.state.status !== "valid") throw new Error("unreachable");
+
+  return layout(project(result.state.document, { registry }), options);
 }
 
 const CHAIN =
@@ -91,4 +101,48 @@ void test("self edges do not produce infinite points", () => {
   assert.ok(edge);
 
   assert.ok(edge.points.length >= 3);
+});
+
+void test("node sizing options change node rectangles", () => {
+  const result = layoutWith(CHAIN, {
+    fontSize: 20,
+    minNodeWidth: 200,
+    nodeHeight: 80,
+  });
+
+  for (const node of result.nodes) {
+    assert.equal(node.height, 80);
+
+    assert.ok(node.width >= 200);
+  }
+});
+
+void test("spacing and padding options change the canvas", () => {
+  const plain = layoutOf(CHAIN);
+
+  const roomy = layoutWith(CHAIN, {
+    nodeGap: 120,
+    layerGap: 240,
+    padding: 80,
+  });
+
+  assert.ok(roomy.width > plain.width);
+
+  assert.ok(roomy.height > plain.height);
+});
+
+void test("explicit default options equal the implicit intent", () => {
+  assert.deepEqual(
+    layoutWith(CHAIN, {
+      fontSize: 13,
+      nodeGap: 56,
+      layerGap: 120,
+      padding: 40,
+      groupPadding: 24,
+      groupTitleHeight: 26,
+      minNodeWidth: 120,
+      nodeHeight: 48,
+    }),
+    layoutOf(CHAIN),
+  );
 });

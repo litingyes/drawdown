@@ -221,7 +221,7 @@ An undeclared dotted reference (`a.b`) creates no node: Draft Mode keeps the unr
   - `include` / `exclude`: arrays of single-key selector objects (`type` / `trait` / `id` / `group`). A match contributes the element and its subtree; exclusion wins. Edges follow visible endpoints.
   - `groups`: flat view-level groups. When present, they replace semantic containment for that view; the model is unchanged.
   - Unknown options: `W_UNSUPPORTED_VIEW_OPTION`. See the [view selection specification](view-selection.md).
-- `theme "Name" { … }` is a paint-only projection input: the first declared theme is applied by default, callers may select another, invalid values report `W_THEME_INVALID`, and duplicate or reserved names report `E_DUPLICATE_THEME`. See the [theme DSL specification](theme-dsl.md).
+- `theme "Name" { … }` is a projection input: it overlays paint and optional geometry tokens on a built-in or declared base. The first declared theme is applied by default, callers may select another, invalid values report `W_THEME_INVALID`, and duplicate or reserved names report `E_DUPLICATE_THEME`. Geometry is a JSON-like object under `geometry`; layout-relevant tokens resolve before layout. See the [theme DSL specification](theme-dsl.md).
 - `import "…"`: parsed and preserved; V1 does not resolve dependencies (`W_IMPORT_UNSUPPORTED`).
 
 ### 3.7 Identity

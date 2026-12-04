@@ -60,11 +60,14 @@ export function relayout(
 function geometryKey(view: ViewProjection, intent: LayoutIntent) {
   return canonicalJson({
     direction: intent.direction,
+    fontSize: intent.fontSize,
     nodeGap: intent.nodeGap,
     layerGap: intent.layerGap,
     padding: intent.padding,
     groupPadding: intent.groupPadding,
     groupTitleHeight: intent.groupTitleHeight,
+    minNodeWidth: intent.minNodeWidth,
+    nodeHeight: intent.nodeHeight,
     nodes: view.nodes.map((node) => [node.id, node.label, node.order]),
     groups: view.groups.map((group) => [
       group.id,

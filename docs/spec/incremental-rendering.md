@@ -106,17 +106,18 @@ A header-only change produces `header: "updated"` with no object changes. A titl
 
 ### 4.4 What a change usually touches
 
-| Edit                 | Scene effect                                                                |
-| -------------------- | --------------------------------------------------------------------------- |
-| trait or type style  | the shape object is updated; the label may be reused                        |
-| label text           | the shape (accessibility label and bounds) and the label object are updated |
-| edge label           | the path (accessibility label) and the edge label object are updated        |
-| group label          | the group frame (accessibility label) and the group title are updated       |
-| position only        | the objects whose bounds or points moved are updated                        |
-| title or canvas size | header only                                                                 |
-| pure reorder         | every object is reused, `reordered` is true                                 |
-| theme color or font  | the header and every object whose fields use the changed token              |
-| theme declaration    | the header and the affected objects; View and Layout are reused             |
+| Edit                  | Scene effect                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| trait or type style   | the shape object is updated; the label may be reused                                       |
+| label text            | the shape (accessibility label and bounds) and the label object are updated                |
+| edge label            | the path (accessibility label) and the edge label object are updated                       |
+| group label           | the group frame (accessibility label) and the group title are updated                      |
+| position only         | the objects whose bounds or points moved are updated                                       |
+| title or canvas size  | header only                                                                                |
+| pure reorder          | every object is reused, `reordered` is true                                                |
+| theme paint change    | the header and every object whose fields use the changed token; View and Layout are reused |
+| theme layout geometry | the header and the affected objects; View is reused, the Layout is recomputed              |
+| theme label font size | the text objects and their label boxes; View and Layout are reused                         |
 
 The exact set is decided by the fingerprint, not by a table in the code.
 
@@ -177,7 +178,7 @@ A `cached` update can still produce a `patched` Scene when only the title change
 The public result of every update remains an ordinary `CompileResult` plus optional `view`, `layout`, `scene` and, for updates, a `scenePatch`. The test suite compares every update against a fresh chain:
 
 - `view` deep-equals `project(...)`;
-- `layout` deep-equals `layout(view)`;
+- `layout` deep-equals `layout(view, layoutOptions)` for the resolved theme;
 - `scene` deep-equals `buildScene(layout, theme, options)`;
 - `scenePatch` describes exactly the delta between the previous and the current Scene;
 - unchanged Scene objects are the same object references as the previous result.
@@ -190,7 +191,7 @@ V1.1 intentionally stops at the Render IR:
 
 - the SVG backend rebuilds the whole string; there is no SVG, DOM or Canvas patch protocol yet;
 - `patchScene` builds every candidate object before fingerprinting it; it reuses objects, not traversal, and it does not consume Layout dirty information;
-- a session resolves its theme from the document on every update; an explicit `Theme` object stays fixed, and a document theme edit is applied through `patchScene`;
+- a session resolves its theme from the document on every update; an explicit `Theme` object stays fixed. A paint edit reuses the Layout and is applied through `patchScene`; a layout geometry edit recomputes the Layout first;
 - the z-order is the Scene array order; no separate paint-order model exists;
 - there is no Canvas backend or HTML overlay yet;
 - stable layout repositioning remains a separate M2 milestone (L-012).

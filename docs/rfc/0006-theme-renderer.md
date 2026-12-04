@@ -1,8 +1,8 @@
 # RFC 0006 · Theme and rendering
 
-- Status: Accepted (V1 implements built-in themes + SVG; V1.3 adds the declarative Theme DSL)
+- Status: Accepted (V1 implements built-in themes + SVG; V1.3 adds the declarative Theme DSL; V1.4 adds opt-in geometry tokens)
 - Stage: sixth stage of the design conversation
-- Corresponding decisions: T-001 … T-021
+- Corresponding decisions: T-001 … T-022
 - Implementation: `packages/theme/src/*`, `packages/renderer/src/*`
 
 ## 1. Theme is a semantic visual mapping
@@ -54,7 +54,7 @@ Runtime states (hover / selected / focused) are a separate State Overlay:
 - they do not change size or padding;
 - otherwise every selection would trigger a layout recompute.
 
-V1 implements 1–4. V1.3 adds declarative theme overlays on top of the built-in themes: type paint, Trait accents, edge and group paint, and shape mapping. There are still no View/Element Overrides and no state overlay; the full contract is in the [theme DSL specification](../spec/theme-dsl.md).
+V1 implements 1–4. V1.3 adds declarative theme overlays on top of the built-in themes: type paint, Trait accents, edge and group paint, and shape mapping. V1.4 adds an explicit `geometry` object for font size, spacing, padding and node sizing; layout-relevant tokens resolve before layout. There are still no View/Element Overrides and no state overlay; the full contract is in the [theme DSL specification](../spec/theme-dsl.md).
 
 ## 4. Geometry style and paint style are separate
 
@@ -64,6 +64,8 @@ They must stay separate:
 - Paint style: fill, stroke, shadow, opacity — does not affect Layout.
 
 This constraint guarantees “a theme swap does not reflow and a selection does not deform”.
+
+V1.4 makes the split explicit in the DSL: `geometry` carries `fontSize`, `labelFontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth` and `nodeHeight`, and only those tokens can move the Layout. `shape`, `radius`, `strokeWidth`, `dash` and colors stay paint-only so existing documents keep their geometry.
 
 ## 5. Shape Registry
 
@@ -146,6 +148,7 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 | Built-in `default` and `blueprint` themes               | Implemented                                                        |
 | Type → Shape/color mapping                              | Implemented                                                        |
 | Declared Theme DSL, inheritance and selection           | Implemented (V1.3, [spec](../spec/theme-dsl.md))                   |
+| Theme geometry tokens (font size, spacing, node sizing) | Implemented (V1.4, [spec](../spec/theme-dsl.md))                   |
 | Trait emphasis (critical/deprecated/externally-visible) | Implemented (changes stroke/dash)                                  |
 | Scene Graph + semanticId + a11y                         | Implemented                                                        |
 | Incremental Scene Patch + stable Scene ID               | Implemented (`patchScene`, `PipelineSession.scene`)                |
@@ -157,6 +160,6 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 ## 11. Known limitations
 
 - Text measurement is approximate; SVG visual widths may differ slightly across font environments.
-- Long labels do not wrap and are not truncated; node width is estimated for a single line.
+- Long labels do not wrap and are not truncated; node width is estimated for a single line. `nodeHeight` is fixed and must be paired with a larger `fontSize` manually.
 - Edge label backgrounds are simple rectangles that do not avoid collisions.
-- There are two built-in themes; declared themes are paint-only. Geometry tokens (font size, node size, spacing) are not part of the theme block yet.
+- There are two built-in themes. Declared themes support paint and opt-in geometry tokens; per-view selection, per-element overrides and `ViewState` remain deferred.

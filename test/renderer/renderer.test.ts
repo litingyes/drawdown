@@ -58,6 +58,38 @@ void test("the critical trait changes the stroke color", () => {
   assert.equal(shape?.stroke, "#dc2626");
 });
 
+void test("theme geometry controls node and label text sizes", () => {
+  const theme: Theme = {
+    ...defaultTheme,
+    geometry: { ...defaultTheme.geometry, fontSize: 20, labelFontSize: 16 },
+  };
+
+  const scene = sceneOf(
+    'graph "G" {\n  g: group "Group" {\n    a: service "A"\n  }\n  b: service "B"\n  g.a -> b: "read"\n}\n',
+    theme,
+  );
+
+  const nodeLabel = scene.objects.find((object) => object.id === "label:g.a");
+
+  const edgeLabel = scene.objects.find((object) =>
+    object.id.startsWith("edge-label:"),
+  );
+
+  const groupLabel = scene.objects.find((object) =>
+    object.id.startsWith("group-label:"),
+  );
+
+  assert.equal(nodeLabel?.fontSize, 20);
+
+  assert.equal(edgeLabel?.fontSize, 16);
+
+  assert.equal(edgeLabel?.bounds.height, 27);
+
+  assert.equal(groupLabel?.fontSize, 16);
+
+  assert.equal(groupLabel?.bounds.height, 27);
+});
+
 void test("groups are rendered before nodes", () => {
   const scene = sceneOf(
     'graph {\n  backend: group "Backend" {\n    api: service "API"\n  }\n}\n',

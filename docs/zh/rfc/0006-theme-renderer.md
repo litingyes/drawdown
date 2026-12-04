@@ -1,8 +1,8 @@
 # RFC 0006 · 主题与渲染
 
-- 状态：Accepted（V1 实现内置主题 + SVG；V1.3 增加声明式 Theme DSL）
+- 状态：Accepted（V1 实现内置主题 + SVG；V1.3 增加声明式 Theme DSL；V1.4 增加可选几何 token）
 - 阶段：设计对话第六阶段
-- 对应决策：T-001 … T-021
+- 对应决策：T-001 … T-022
 - 实现：`packages/theme/src/*`、`packages/renderer/src/*`
 
 ## 1. Theme 是语义视觉映射
@@ -54,7 +54,7 @@ Token 独立于 CSS：CSS 只是 SVG/HTML 后端的输出载体，不是真理�
 - 不修改尺寸与 padding；
 - 否则每次选中都会触发布局重算。
 
-V1 实现 1–4。V1.3 在内置主题之上增加声明式主题覆盖：类型绘制、Trait 强调、边与分组绘制、形状映射。仍然没有 View/Element Override 与状态覆盖；完整契约见[主题 DSL 规范](../spec/theme-dsl.md)。
+V1 实现 1–4。V1.3 在内置主题之上增加声明式主题覆盖：类型绘制、Trait 强调、边与分组绘制、形状映射。V1.4 增加显式 `geometry` 对象，用于字号、间距、内边距与节点尺寸；布局相关 token 在布局前解析。仍然没有 View/Element Override 与状态覆盖；完整契约见[主题 DSL 规范](../spec/theme-dsl.md)。
 
 ## 4. 几何样式与绘制样式分离
 
@@ -64,6 +64,8 @@ V1 实现 1–4。V1.3 在内置主题之上增加声明式主题覆盖：类型
 - 绘制样式：填充、描边、阴影、透明度——不影响布局。
 
 这条约束保证「换主题不重排、选中不变形」。
+
+V1.4 在 DSL 中把这条分离显式化：`geometry` 承载 `fontSize`、`labelFontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth` 与 `nodeHeight`，只有这些 token 能移动 Layout；`shape`、`radius`、`strokeWidth`、`dash` 与颜色仍是纯绘制，因此既有文档的几何保持不变。
 
 ## 5. Shape Registry
 
@@ -150,6 +152,7 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 | 增量 Scene Patch + 稳定 Scene ID                     | 已实现（`patchScene`、`PipelineSession.scene`） |
 | SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景）         |
 | 声明式 Theme DSL、继承与选择                         | 已实现（V1.3，[规范](../spec/theme-dsl.md)）    |
+| 主题几何 token（字号、间距、节点尺寸）               | 已实现（V1.4，[规范](../spec/theme-dsl.md)）    |
 | Component / Slot / Asset Registry                    | Deferred                                        |
 | Canvas / HTML Renderer                               | Deferred                                        |
 | 导出 API                                             | Deferred                                        |
@@ -157,6 +160,6 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 ## 11. 已知限制
 
 - 文本测量是近似值，SVG 在不同字体环境下的视觉宽度可能略有差异。
-- 长标签不换行、不省略；节点宽度按单行估算。
+- 长标签不换行、不省略；节点宽度按单行估算。`nodeHeight` 是固定值，较大的 `fontSize` 需要手动配合。
 - 边标签背景是简单矩形，不做避让。
-- 内置主题有两套；声明主题只影响绘制。字号、节点尺寸、间距等几何 token 暂不属于 theme 块。
+- 内置主题有两套；声明主题支持绘制与可选几何 token；视图级选择、元素级覆盖与 `ViewState` 仍暂缓。

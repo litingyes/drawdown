@@ -60,12 +60,13 @@ theme "Night" {
 ```
 
 The full key table, inheritance and validation rules are in the
-[V1.3 theme DSL specification](/spec/theme-dsl).
+[V1.4 theme DSL specification](/spec/theme-dsl).
 
 ## Select a theme
 
-The same source and layout can render with another declared theme. The second
-card uses `Night`; nothing in the document changes except the selected theme.
+The same source can render with another declared theme. The second card uses
+`Night`; that theme is paint-only, so the layout stays and only the paint
+changes.
 
 <ExampleCard id="theme-custom-night" :example="data.examples['theme-custom-night']" />
 
@@ -88,6 +89,53 @@ themed example is linkable:
 An unknown name is a caller error, not a compile error: `present` returns
 `unknown-theme`, a session reports `no-theme` without a stale Scene, the CLI
 exits without writing a file, and the Playground falls back to `auto`.
+
+## Geometry tokens move the layout
+
+Paint and geometry are two independent sets. A theme's own `geometry` object is
+the only theme input that can move nodes; a theme without one inherits the
+geometry of its base.
+
+<ExampleCard id="theme-geometry" :example="data.examples['theme-geometry']" />
+
+The source declares `Compact` and `Roomy`. `Compact` sets font size, label
+size, gaps, padding and node sizing; `Roomy` extends it and overrides only the
+gaps and node size, so every other token is inherited.
+
+<ExampleCard
+  id="theme-geometry-roomy"
+  :example="data.examples['theme-geometry-roomy']"
+/>
+
+| Token              | Default | Effect                                          |
+| ------------------ | ------- | ----------------------------------------------- |
+| `fontSize`         | 13      | Node label size and node-width measurement      |
+| `labelFontSize`    | 12      | Edge-label and group-title text and label boxes |
+| `nodeGap`          | 56      | Gap between nodes in one layer                  |
+| `layerGap`         | 120     | Gap between layers                              |
+| `padding`          | 40      | Canvas inset                                    |
+| `groupPadding`     | 24      | Group frame padding                             |
+| `groupTitleHeight` | 26      | Group title band                                |
+| `minNodeWidth`     | 120     | Node width floor                                |
+| `nodeHeight`       | 48      | Fixed single-line node height                   |
+
+Node width uses the themed font size and `minNodeWidth`; label boxes scale by
+`labelFontSize / 12`. The defaults reproduce the previous geometry byte for
+byte, so existing documents and themes do not move.
+
+`labelFontSize` stays in the Scene: changing it never re-lays out the diagram.
+Everything else in `geometry` resolves before layout, enters the geometry key,
+and forces a deterministic relayout when it changes.
+
+```draw
+theme "Compact" {
+  geometry: { fontSize: 12, nodeGap: 32, nodeHeight: 40 }
+}
+```
+
+Precedence is: an explicit `LayoutOptions` field at the layout layer > the
+resolved theme geometry > the built-in defaults. `direction` is not a geometry
+token; caller and view direction still apply.
 
 ## Traits add accents
 
@@ -133,10 +181,11 @@ errors. See the [compiler page](/examples/compiler) for examples.
 
 ## What is not implemented
 
-The V1.3 theme is paint-only. Geometry tokens such as `fontSize`, node sizing
-and spacing are rejected; font size, spacing and padding are still on the
-[roadmap](/roadmap). A theme cannot be selected per view, cannot be loaded from
-an npm extension, and cannot introduce components or slots.
+The V1.4 theme has paint and opt-in geometry. A theme still cannot be selected
+per view, cannot be loaded from an npm extension, and cannot introduce
+components or slots. Node labels do not wrap, so `nodeHeight` is fixed and a
+large `fontSize` must be paired with a larger node height by hand. There are no
+per-type or per-element geometry tokens, and `ViewState` is not persisted.
 
 Components and slots, Canvas and HTML backends, export to PNG/PDF, and
 keyboard navigation are still deferred. The built-in themes and the SVG
@@ -144,16 +193,19 @@ backend are the production path in V1.
 
 ## What to try
 
-Open [Declare a theme in the Playground](/playground?example=theme-custom) and:
+Open [Geometry tokens in the Playground](/playground?example=theme-geometry)
+and:
 
-1. Change `Paper`'s background. The canvas changes; the Layout tab does not.
-2. Switch Theme between `auto`, `Night` and `blueprint`. The layout stays; the
-   paint changes.
-3. Add a third theme with `extends: "Night"`. It joins the Theme control as
-   soon as the text is valid.
-4. Remove a fill and watch the base type style show through.
-5. Rename a theme and keep the selection. The session reports `no-theme` until
-   the name exists again.
-6. Set `fontSize: 20` and open Strict. Draft warns and ignores it; Strict
-   rejects the document.
+1. Change `Compact`'s `nodeGap` or `layerGap`. The Layout tab moves; the View
+   tab does not.
+2. Switch Theme between `auto`, `Roomy` and `default`. The layout follows the
+   resolved geometry of the selected theme.
+3. Add a `fontSize` to `Roomy`. Node widths and the canvas change; edge labels
+   keep `labelFontSize`.
+4. Change only `labelFontSize`. Text and label boxes change, but the Layout tab
+   stays identical.
+5. Set `nodeHeight: 0` and open Strict. Draft warns and ignores the field;
+   Strict rejects the document.
+6. Open [Declare a theme](/playground?example=theme-custom) and change
+   `Paper`'s background. The canvas changes; the Layout tab does not.
 7. Add `<` to a color and inspect the SVG. The value is escaped.

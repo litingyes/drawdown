@@ -89,6 +89,28 @@ void test("the blueprint theme keeps layout and changes paint", () => {
   assert.equal(THEMES.blueprint.id, "blueprint");
 });
 
+void test("theme geometry changes layout while paint does not", () => {
+  const source = `graph "Geometry" {\n  theme "Compact" {\n    geometry: { nodeHeight: 80, minNodeWidth: 200 }\n  }\n  theme "Paint" {\n    background: "#fafafa"\n  }\n  a: service "A"\n  b: database "B"\n  a -> b\n}\n`;
+
+  const compact = renderSource(source);
+  const paint = renderSource(source, { theme: "Paint" });
+  const plain = renderSource(source, { theme: "default" });
+
+  assert.equal(compact.status, "valid");
+
+  assert.equal(paint.status, "valid");
+
+  const compactNode = compact.layout?.nodes.find((node) => node.id === "a");
+
+  assert.equal(compactNode?.height, 80);
+
+  assert.ok((compactNode?.width ?? 0) >= 200);
+
+  assert.deepEqual(paint.layout, plain.layout);
+
+  assert.notDeepEqual(compact.layout, plain.layout);
+});
+
 void test("labels are escaped before reaching the svg", () => {
   const result = renderSource(
     `graph "X" {\n  a: service "A <script>alert(1)</script>"\n}\n`,
