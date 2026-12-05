@@ -1,9 +1,7 @@
-export interface IdentifiedNode {
-  readonly id: string;
-}
+import { type Id } from "@drawdown/core";
 
 export function assignBaseLayers(
-  nodes: readonly IdentifiedNode[],
+  ids: readonly Id[],
   predecessors: ReadonlyMap<string, string[]>,
 ) {
   const layerOf = new Map<string, number>();
@@ -33,13 +31,13 @@ export function assignBaseLayers(
     return layer;
   };
 
-  for (const node of nodes) assignLayer(node.id);
+  for (const id of ids) assignLayer(id);
 
   return layerOf;
 }
 
 export function buildLayers(
-  nodes: readonly IdentifiedNode[],
+  ids: readonly Id[],
   layerOf: ReadonlyMap<string, number>,
 ) {
   let layerCount = 0;
@@ -52,10 +50,10 @@ export function buildLayers(
     () => [],
   );
 
-  for (const node of nodes) {
-    const layer = layerOf.get(node.id) ?? 0;
+  for (const id of ids) {
+    const layer = layerOf.get(id) ?? 0;
 
-    layers[layer]!.push(node.id);
+    layers[layer]!.push(id);
   }
 
   return layers;

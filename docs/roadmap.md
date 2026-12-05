@@ -41,7 +41,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 - [ ] ELK adapter (freeze the Layout Graph / Intent first, then integrate)
 - [x] Layout constraints: direction, alignment, order, pin (V1.5)
-- [ ] Compound Layout: layout inside containers + connections across containers
+- [x] Compound Layout: layout inside containers + connections across containers (V1.6)
 - [ ] Layout stability: Previous Layout + ViewState
 - [ ] Web Worker execution
 - [ ] Layout quality evaluation set (edge crossings, overlaps, stability)
@@ -76,23 +76,25 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## Quality metrics
 
-| Metric                   | Target                                                                |
-| ------------------------ | --------------------------------------------------------------------- |
-| Incremental ≡ full       | Semantics and diagnostics match on every incremental path             |
-| Presentation ≡ full      | View and Layout match a full project + layout on every update         |
-| Layout reuse safety      | Geometry is reused only when the geometry key is unchanged            |
-| No stale presentation    | An invalid document returns no View or Layout                         |
-| Scene patch ≡ cold scene | Every update's Scene equals a cold `buildScene` of the final Layout   |
-| Scene object identity    | Unchanged Scene objects are returned by identity                      |
-| View selection ≡ cold    | A selected view equals a cold projection with the same selectors      |
-| View groups stay visual  | View-level groups never enter the IR or change semantic containment   |
-| Formatter idempotence    | `format(format(x)) === format(x)`                                     |
-| CST round-trip           | `printCst(parse(x).cst) === x` for every input                        |
-| Render determinism       | Byte-identical for the same input                                     |
-| Theme paint-only         | A paint-only theme never changes the View, the Layout or geometry     |
-| Theme geometry isolation | Only resolved layout geometry changes recompute Layout; labels do not |
-| Syntax error recovery    | Truncated input still yields Draft + diagnostics                      |
-| AI editing               | A single-object change produces only local text changes               |
+| Metric                    | Target                                                                   |
+| ------------------------- | ------------------------------------------------------------------------ |
+| Incremental ≡ full        | Semantics and diagnostics match on every incremental path                |
+| Presentation ≡ full       | View and Layout match a full project + layout on every update            |
+| Layout reuse safety       | Geometry is reused only when the geometry key is unchanged               |
+| No stale presentation     | An invalid document returns no View or Layout                            |
+| Scene patch ≡ cold scene  | Every update's Scene equals a cold `buildScene` of the final Layout      |
+| Scene object identity     | Unchanged Scene objects are returned by identity                         |
+| View selection ≡ cold     | A selected view equals a cold projection with the same selectors         |
+| View groups stay visual   | View-level groups never enter the IR or change semantic containment      |
+| Compound containment      | Sibling frames never overlap; every child stays inside its nearest frame |
+| Flat layout compatibility | A View without containment groups keeps the V1.5 Layout byte for byte    |
+| Formatter idempotence     | `format(format(x)) === format(x)`                                        |
+| CST round-trip            | `printCst(parse(x).cst) === x` for every input                           |
+| Render determinism        | Byte-identical for the same input                                        |
+| Theme paint-only          | A paint-only theme never changes the View, the Layout or geometry        |
+| Theme geometry isolation  | Only resolved layout geometry changes recompute Layout; labels do not    |
+| Syntax error recovery     | Truncated input still yields Draft + diagnostics                         |
+| AI editing                | A single-object change produces only local text changes                  |
 
 ## Non-goals
 

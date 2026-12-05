@@ -46,7 +46,7 @@ customer: person "Customer"
 
 别名在各自作用域内唯一。同一个别名可以出现在不同组里；限定 id 会把它们区分开。同一作用域里重复声明是 `E_DUPLICATE_SYMBOL`。
 
-V1 使用扁平布局：先把所有节点排好，再让每个组框围绕成员向外扩。Compound Layout 仍是后续工作；见[视图与布局](/zh/examples/views)。
+包含关系同时也是一个布局作用域：容器先在内部排好，再作为整体参与父级布局，因此同级容器不会重叠。见 [V1.6 Compound Layout 规范](/zh/spec/compound-layout)与[视图与布局](/zh/examples/views)。
 
 ## 属性、Trait 与 Annotation
 

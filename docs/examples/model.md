@@ -64,9 +64,10 @@ Aliases are unique within their scope. The same alias can exist in different
 groups; the qualified id keeps them apart. A duplicate in one scope is
 `E_DUPLICATE_SYMBOL`.
 
-V1 uses flattened layout: all nodes are laid out first, and each group frame
-expands around its members. Compound layout is still deferred; see
-[View and layout](/examples/views).
+Containment is also a layout scope: a container lays out its interior first,
+then participates in its parent as one block, so sibling containers cannot
+overlap. See the [V1.6 compound layout specification](/spec/compound-layout)
+and [View and layout](/examples/views).
 
 ## Properties, traits and annotations
 

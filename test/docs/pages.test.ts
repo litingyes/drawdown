@@ -43,3 +43,9 @@ void test("the layout constraints specification exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/spec/layout-constraints.md`));
 });
+
+void test("the compound layout specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/compound-layout.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/compound-layout.md`));
+});

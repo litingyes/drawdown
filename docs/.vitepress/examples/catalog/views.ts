@@ -126,12 +126,12 @@ export const VIEW_EXAMPLES: readonly ExampleSpec[] = [
     page: "views",
     level: "intermediate",
     title: {
-      en: "Containers are derived",
-      zh: "容器框是派生的",
+      en: "Containers are layout blocks",
+      zh: "容器是布局块",
     },
     summary: {
-      en: "V1 flattens nodes, then expands each group frame around its members.",
-      zh: "V1 先扁平化节点，再围绕成员向外扩出组框。",
+      en: "A semantic container lays out its interior first and then acts as one block, so sibling frames cannot overlap.",
+      zh: "语义容器先排内部，再作为整体参与父级布局，因此同级容器框不会重叠。",
     },
     source: dedent(`
       graph "Platform" {
@@ -162,6 +162,45 @@ export const VIEW_EXAMPLES: readonly ExampleSpec[] = [
         core.orders -> data.db
         core.orders -> data.events
         core.identity -- data.cache
+      }
+    `),
+    gallery: true,
+  },
+  {
+    id: "view-compound",
+    page: "views",
+    level: "advanced",
+    title: {
+      en: "Nested containers",
+      zh: "嵌套容器",
+    },
+    summary: {
+      en: "A nested container is laid out inside its parent: the platform wraps its edge and core scopes.",
+      zh: "嵌套容器先在父级内部排好：platform 包住 edge 与 core 两个作用域。",
+    },
+    source: dedent(`
+      graph "Nested" {
+        view "Wide" {
+          direction: right
+        }
+
+        client: application "Client"
+
+        platform: group "Platform" {
+          edge: group "Edge" {
+            gateway: service "Gateway"
+          }
+
+          core: group "Core" {
+            api: service "API"
+            db: database "Primary DB"
+          }
+
+          edge.gateway -> core.api
+          core.api -> core.db
+        }
+
+        client -> platform.edge.gateway
       }
     `),
     gallery: true,

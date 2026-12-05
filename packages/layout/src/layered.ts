@@ -1,3 +1,4 @@
+import { type Id } from "@drawdown/core";
 import { type ViewProjection } from "@drawdown/view";
 import {
   boundaryPoint,
@@ -15,207 +16,239 @@ import {
   type LayoutNode,
   type Point,
   type Rect,
+  type Size,
 } from "./graph.ts";
-import { applyAlignLayers, orderLayer, pinLayer } from "./constraints.ts";
-import { assignBaseLayers, buildLayers } from "./layers.ts";
 import { nodeSizes } from "./measure.ts";
-
-interface Positioned {
-  readonly x: number;
-  readonly y: number;
-}
-
-function pushNeighbor(map: Map<string, string[]>, key: string, value: string) {
-  const list = map.get(key);
-
-  if (list) list.push(value);
-  else map.set(key, [value]);
-}
+import { placeScope, type ScopePlacement } from "./placement.ts";
+import { buildScopeTree, type LayoutScope } from "./scope.ts";
 
 /**
- * Deterministic layered layout (a compact Sugiyama-style pipeline):
- * layer assignment by longest path, barycenter ordering, then coordinates.
+ * Deterministic layered layout with compound containment.
  *
- * View constraints refine the pipeline: `align` merges layers, `order` and
- * `pin` refine the within-layer sequence. Containment is rendered by deriving
- * group boxes from their members; V1 does not reserve space for groups during
- * layering (compound layout is deferred, see docs/rfc/0005-view-layout.md).
+ * Semantic containment is a layout scope: a container's interior is laid out
+ * first, then the container becomes one block in its parent (see
+ * docs/spec/compound-layout.md). View-level groups stay flat overlays whose
+ * frames are derived after placement. Direction is applied inside every scope,
+ * so nested interiors never escape their frames.
  */
 export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
+  const tree = buildScopeTree(view);
   const sizes = nodeSizes(view.nodes, intent);
+  const blockSizes = new Map<Id, Size>();
+  const interiors = new Map<Id, ScopePlacement>();
+  const computed = new Set<Id>();
+  const computing = new Set<Id>();
 
-  const predecessors = new Map<string, string[]>();
-  const successors = new Map<string, string[]>();
+  const computeScope = (
+    scope: LayoutScope,
+    isRoot: boolean,
+  ): ScopePlacement | null => {
+    const blocks: Id[] = [];
 
-  for (const edge of view.edges) {
-    if (
-      (!edge.directed && !edge.bidirectional) ||
-      edge.source === edge.target
-    ) {
-      continue;
-    }
+    for (const id of scope.children) {
+      if (tree.isGroup.has(id)) {
+        const childScope = tree.scopes.get(id);
 
-    if (!sizes.has(edge.source) || !sizes.has(edge.target)) continue;
+        if (childScope === undefined) continue;
 
-    pushNeighbor(predecessors, edge.target, edge.source);
+        if (!computed.has(id)) {
+          if (computing.has(id)) continue;
 
-    pushNeighbor(successors, edge.source, edge.target);
-  }
+          computing.add(id);
 
-  const layerOf = applyAlignLayers(
-    view,
-    assignBaseLayers(view.nodes, predecessors),
-    predecessors,
-  );
+          const placement = computeScope(childScope, false);
 
-  const layers = buildLayers(view.nodes, layerOf);
+          computing.delete(id);
 
-  const orderOf = new Map<string, number>();
+          if (placement === null) continue;
 
-  view.nodes.forEach((node, index) => orderOf.set(node.id, index));
+          const block = {
+            width: round(placement.width + intent.groupPadding * 2),
+            height: round(
+              placement.height +
+                intent.groupPadding * 2 +
+                intent.groupTitleHeight,
+            ),
+          };
 
-  const indexInLayer = new Map<string, number>();
+          computed.add(id);
 
-  const updateIndexes = () => {
-    for (const layer of layers) {
-      layer.forEach((id, index) => indexInLayer.set(id, index));
-    }
-  };
+          interiors.set(id, placement);
 
-  updateIndexes();
+          blockSizes.set(id, block);
 
-  const barycenter = (id: string, neighbors: ReadonlyMap<string, string[]>) => {
-    const list = neighbors.get(id);
+          sizes.set(id, block);
+        }
 
-    if (!list || list.length === 0) return indexInLayer.get(id) ?? 0;
-
-    let sum = 0;
-
-    for (const neighbor of list) sum += indexInLayer.get(neighbor) ?? 0;
-
-    return sum / list.length;
-  };
-
-  for (let pass = 0; pass < 4; pass += 1) {
-    const downward = pass % 2 === 0;
-    const indices: number[] = [];
-
-    for (let index = 0; index < layers.length; index += 1) {
-      indices.push(downward ? index : layers.length - 1 - index);
-    }
-
-    for (const layerIndex of indices) {
-      const layer = layers[layerIndex]!;
-      const neighborMap = downward ? predecessors : successors;
-
-      layer.sort((first, second) => {
-        const difference =
-          barycenter(first, neighborMap) - barycenter(second, neighborMap);
-
-        if (Math.abs(difference) > 1e-9) return difference;
-
-        return (orderOf.get(first) ?? 0) - (orderOf.get(second) ?? 0);
-      });
-
-      updateIndexes();
-    }
-  }
-
-  const constraints = view.constraints;
-
-  if (constraints !== undefined) {
-    for (const layer of layers) {
-      orderLayer(layer, constraints.order);
-
-      pinLayer(layer, constraints.pin);
-    }
-  }
-
-  const horizontal =
-    intent.direction === "right" || intent.direction === "left";
-
-  const reversed = intent.direction === "left" || intent.direction === "up";
-
-  const layerMetrics = layers.map((layer) => {
-    let axis = 0;
-    let cross = 0;
-
-    layer.forEach((id, index) => {
-      const size = sizes.get(id) ?? { width: 0, height: 0 };
-
-      if (horizontal) {
-        axis = Math.max(axis, size.width);
-
-        cross += size.height + (index === 0 ? 0 : intent.nodeGap);
-      } else {
-        axis = Math.max(axis, size.height);
-
-        cross += size.width + (index === 0 ? 0 : intent.nodeGap);
+        if (blockSizes.has(id)) blocks.push(id);
+      } else if (sizes.has(id)) {
+        blocks.push(id);
       }
+    }
+
+    if (!isRoot && blocks.length === 0) return null;
+
+    return placeScope({
+      ids: blocks,
+      sizes,
+      edges: scope.edges,
+      direction: intent.direction,
+      nodeGap: intent.nodeGap,
+      layerGap: intent.layerGap,
+      ...(scope.constraints === undefined
+        ? {}
+        : { constraints: scope.constraints }),
     });
+  };
 
-    return { axis, cross };
-  });
+  const rootPlacement = computeScope(tree.root, true) ?? {
+    positions: new Map<Id, { x: number; y: number }>(),
+    width: 0,
+    height: 0,
+  };
 
-  const maxCross = Math.max(0, ...layerMetrics.map((metric) => metric.cross));
-  const positions = new Map<string, Positioned>();
-  let axisCursor = intent.padding;
+  const nodeRects = new Map<Id, Rect>();
+  const groupRects = new Map<Id, Rect>();
 
-  for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
-    const layer = layers[layerIndex]!;
-    const metrics = layerMetrics[layerIndex]!;
-    const crossStart = intent.padding + (maxCross - metrics.cross) / 2;
-    let crossCursor = crossStart;
+  const place = (
+    scope: LayoutScope,
+    placement: ScopePlacement,
+    originX: number,
+    originY: number,
+  ) => {
+    for (const id of scope.children) {
+      const position = placement.positions.get(id);
 
-    for (const id of layer) {
-      const size = sizes.get(id) ?? { width: 0, height: 0 };
+      if (position === undefined) continue;
 
-      if (horizontal) {
-        positions.set(id, {
-          x: axisCursor + (metrics.axis - size.width) / 2,
-          y: crossCursor,
+      if (tree.isGroup.has(id)) {
+        const block = blockSizes.get(id);
+        const interior = interiors.get(id);
+
+        if (block === undefined || interior === undefined) continue;
+
+        const x = round(originX + position.x);
+        const y = round(originY + position.y);
+
+        groupRects.set(id, {
+          x,
+          y,
+          width: block.width,
+          height: block.height,
         });
 
-        crossCursor += size.height + intent.nodeGap;
+        const childScope = tree.scopes.get(id);
+
+        if (childScope !== undefined) {
+          place(
+            childScope,
+            interior,
+            x + intent.groupPadding,
+            y + intent.groupTitleHeight + intent.groupPadding,
+          );
+        }
       } else {
-        positions.set(id, {
-          x: crossCursor,
-          y: axisCursor + (metrics.axis - size.height) / 2,
-        });
+        const size = sizes.get(id);
 
-        crossCursor += size.width + intent.nodeGap;
+        if (size === undefined) continue;
+
+        nodeRects.set(id, {
+          x: round(originX + position.x),
+          y: round(originY + position.y),
+          width: size.width,
+          height: size.height,
+        });
       }
     }
+  };
 
-    axisCursor += metrics.axis;
+  place(tree.root, rootPlacement, 0, 0);
 
-    if (layerIndex < layers.length - 1) axisCursor += intent.layerGap;
+  for (const group of view.groups) {
+    if (group.kind !== "view") continue;
+
+    const memberRects: Rect[] = [];
+
+    for (const memberId of group.memberIds) {
+      const nodeRect = nodeRects.get(memberId);
+
+      if (nodeRect) memberRects.push(nodeRect);
+
+      const groupRect = groupRects.get(memberId);
+
+      if (groupRect) memberRects.push(groupRect);
+    }
+
+    const union = unionRects(memberRects);
+
+    if (!union) continue;
+
+    const expanded = expandRect(union, intent.groupPadding);
+
+    groupRects.set(group.id, {
+      x: round(expanded.x),
+      y: round(expanded.y - intent.groupTitleHeight),
+      width: round(expanded.width),
+      height: round(expanded.height + intent.groupTitleHeight),
+    });
   }
 
-  const totalAxis = axisCursor + intent.padding;
-  const totalCross = maxCross + intent.padding * 2;
-  const width = round(horizontal ? totalAxis : totalCross);
-  const height = round(horizontal ? totalCross : totalAxis);
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+
+  for (const rect of nodeRects.values()) {
+    minX = Math.min(minX, rect.x);
+
+    minY = Math.min(minY, rect.y);
+  }
+
+  for (const rect of groupRects.values()) {
+    minX = Math.min(minX, rect.x);
+
+    minY = Math.min(minY, rect.y);
+  }
+
+  const shiftX = minX < intent.padding ? intent.padding - minX : 0;
+  const shiftY = minY < intent.padding ? intent.padding - minY : 0;
+
+  const shiftedNodes = new Map<Id, Rect>();
+  const shiftedGroups = new Map<Id, Rect>();
+
+  for (const [id, rect] of nodeRects) {
+    shiftedNodes.set(
+      id,
+      shiftX === 0 && shiftY === 0
+        ? rect
+        : {
+            x: round(rect.x + shiftX),
+            y: round(rect.y + shiftY),
+            width: rect.width,
+            height: rect.height,
+          },
+    );
+  }
+
+  for (const [id, rect] of groupRects) {
+    shiftedGroups.set(
+      id,
+      shiftX === 0 && shiftY === 0
+        ? rect
+        : {
+            x: round(rect.x + shiftX),
+            y: round(rect.y + shiftY),
+            width: rect.width,
+            height: rect.height,
+          },
+    );
+  }
 
   const nodes: LayoutNode[] = view.nodes.map((node) => {
-    const size = sizes.get(node.id) ?? { width: 0, height: 0 };
-
-    const position = positions.get(node.id) ?? {
+    const rect = shiftedNodes.get(node.id) ?? {
       x: intent.padding,
       y: intent.padding,
+      width: 0,
+      height: 0,
     };
-
-    const x = reversed
-      ? horizontal
-        ? width - position.x - size.width
-        : position.x
-      : position.x;
-
-    const y = reversed
-      ? horizontal
-        ? position.y
-        : height - position.y - size.height
-      : position.y;
 
     return {
       id: node.id,
@@ -225,193 +258,32 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
       ...(node.shape === undefined ? {} : { shape: node.shape }),
       ...(node.parentId === undefined ? {} : { parentId: node.parentId }),
       order: node.order,
-      x: round(x),
-      y: round(y),
-      width: size.width,
-      height: size.height,
-    };
-  });
-
-  const nodeRects = new Map<string, Rect>(
-    nodes.map((node) => [
-      node.id,
-      { x: node.x, y: node.y, width: node.width, height: node.height },
-    ]),
-  );
-
-  const groupDepth = (id: string) => {
-    const groupById = new Map(view.groups.map((group) => [group.id, group]));
-    let depth = 0;
-    let current = groupById.get(id);
-
-    while (current?.parentId) {
-      const parent = groupById.get(current.parentId);
-
-      if (!parent) break;
-
-      depth += 1;
-
-      current = parent;
-    }
-
-    return depth;
-  };
-
-  const groupRects = new Map<string, Rect>();
-  const groups: LayoutGroup[] = [];
-
-  const sortedGroups = view.groups.toSorted(
-    (first, second) =>
-      groupDepth(second.id) - groupDepth(first.id) ||
-      first.order - second.order,
-  );
-
-  for (const group of sortedGroups) {
-    const memberRects: Rect[] = [];
-
-    for (const memberId of group.memberIds) {
-      const nodeRect = nodeRects.get(memberId);
-
-      if (nodeRect) memberRects.push(nodeRect);
-
-      const childGroup = groupRects.get(memberId);
-
-      if (childGroup) memberRects.push(childGroup);
-    }
-
-    const union = unionRects(memberRects);
-
-    if (!union) continue;
-
-    const expanded = expandRect(union, intent.groupPadding);
-
-    const rect: Rect = {
-      x: round(expanded.x),
-      y: round(expanded.y - intent.groupTitleHeight),
-      width: round(expanded.width),
-      height: round(expanded.height + intent.groupTitleHeight),
-    };
-
-    groupRects.set(group.id, rect);
-
-    groups.push({
-      id: group.id,
-      label: group.label,
-      ...(group.parentId === undefined ? {} : { parentId: group.parentId }),
       x: rect.x,
       y: rect.y,
       width: rect.width,
       height: rect.height,
-      depth: groupDepth(group.id),
-      order: group.order,
-    });
-  }
+    };
+  });
 
-  groups.sort(
-    (first, second) => first.depth - second.depth || first.order - second.order,
-  );
-
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-
-  for (const node of nodes) {
-    minX = Math.min(minX, node.x);
-
-    minY = Math.min(minY, node.y);
-  }
-
-  for (const group of groups) {
-    minX = Math.min(minX, group.x);
-
-    minY = Math.min(minY, group.y);
-  }
-
-  const shiftX = minX < intent.padding ? intent.padding - minX : 0;
-  const shiftY = minY < intent.padding ? intent.padding - minY : 0;
-
-  const shiftedNodes: LayoutNode[] =
-    shiftX === 0 && shiftY === 0
-      ? nodes
-      : nodes.map((node) => ({
-          ...node,
-          x: round(node.x + shiftX),
-          y: round(node.y + shiftY),
-        }));
-
-  const shiftedGroups: LayoutGroup[] =
-    shiftX === 0 && shiftY === 0
-      ? groups
-      : groups.map((group) => ({
-          ...group,
-          x: round(group.x + shiftX),
-          y: round(group.y + shiftY),
-        }));
-
-  const shiftedById = new Map(shiftedNodes.map((node) => [node.id, node]));
+  const horizontal =
+    intent.direction === "right" || intent.direction === "left";
 
   const edges: LayoutEdge[] = [];
 
   for (const edge of view.edges) {
-    const source = shiftedById.get(edge.source);
-    const target = shiftedById.get(edge.target);
+    const source = shiftedNodes.get(edge.source);
+    const target = shiftedNodes.get(edge.target);
 
     if (!source || !target) continue;
 
-    const sourceRect = rectOf(source);
-    const targetRect = rectOf(target);
-    let points: Point[];
-
-    if (source.id === target.id) {
-      const x = round(sourceRect.x + sourceRect.width);
-      const centerY = round(sourceRect.y + sourceRect.height / 2);
-
-      points = [
-        { x, y: round(centerY - 12) },
-        { x: round(x + 28), y: round(centerY - 28) },
-        { x: round(x + 28), y: round(centerY + 28) },
-        { x, y: round(centerY + 12) },
-      ];
-    } else {
-      const sourceCenter = centerOf(sourceRect);
-      const targetCenter = centerOf(targetRect);
-
-      const sameLayer = horizontal
-        ? Math.abs(sourceCenter.x - targetCenter.x) < 1
-        : Math.abs(sourceCenter.y - targetCenter.y) < 1;
-
-      if (!edge.directed || sameLayer) {
-        points = [
-          clipFromCenter(sourceRect, targetCenter),
-          clipFromCenter(targetRect, sourceCenter),
-        ];
-      } else if (horizontal) {
-        const rightward = targetCenter.x >= sourceCenter.x;
-        const start = boundaryPoint(sourceRect, rightward ? "right" : "left");
-        const end = boundaryPoint(targetRect, rightward ? "left" : "right");
-        const middle = round((start.x + end.x) / 2);
-
-        points = [
-          start,
-          { x: middle, y: start.y },
-          { x: middle, y: end.y },
-          end,
-        ];
-      } else {
-        const downward = targetCenter.y >= sourceCenter.y;
-        const start = boundaryPoint(sourceRect, downward ? "bottom" : "top");
-        const end = boundaryPoint(targetRect, downward ? "top" : "bottom");
-        const middle = round((start.y + end.y) / 2);
-
-        points = [
-          start,
-          { x: start.x, y: middle },
-          { x: end.x, y: middle },
-          end,
-        ];
-      }
-    }
-
-    points = dedupePoints(points);
+    const points = routeEdge(
+      edge.source,
+      edge.target,
+      source,
+      target,
+      edge.directed,
+      horizontal,
+    );
 
     const labelPoint =
       edge.label === undefined ? undefined : pointAtHalf(points);
@@ -429,15 +301,30 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
     });
   }
 
-  const extents: Rect[] = [
-    ...shiftedNodes.map(rectOf),
-    ...shiftedGroups.map((group) => ({
-      x: group.x,
-      y: group.y,
-      width: group.width,
-      height: group.height,
-    })),
-  ];
+  const groups: LayoutGroup[] = view.groups
+    .filter((group) => shiftedGroups.has(group.id))
+    .toSorted(
+      (first, second) =>
+        (tree.depthOf.get(first.id) ?? 0) -
+          (tree.depthOf.get(second.id) ?? 0) || first.order - second.order,
+    )
+    .map((group) => {
+      const rect = shiftedGroups.get(group.id)!;
+
+      return {
+        id: group.id,
+        label: group.label,
+        ...(group.parentId === undefined ? {} : { parentId: group.parentId }),
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        depth: tree.depthOf.get(group.id) ?? 0,
+        order: group.order,
+      };
+    });
+
+  const extents: Rect[] = [...shiftedNodes.values(), ...shiftedGroups.values()];
 
   const union = unionRects(extents);
 
@@ -453,14 +340,63 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
     direction: intent.direction,
     width: Math.max(finalWidth, round(intent.padding * 2)),
     height: Math.max(finalHeight, round(intent.padding * 2)),
-    nodes: shiftedNodes,
+    nodes,
     edges,
-    groups: shiftedGroups,
+    groups,
   };
 }
 
-function rectOf(node: LayoutNode) {
-  return { x: node.x, y: node.y, width: node.width, height: node.height };
+function routeEdge(
+  sourceId: Id,
+  targetId: Id,
+  sourceRect: Rect,
+  targetRect: Rect,
+  directed: boolean,
+  horizontal: boolean,
+) {
+  let points: Point[];
+
+  if (sourceId === targetId) {
+    const x = round(sourceRect.x + sourceRect.width);
+    const centerY = round(sourceRect.y + sourceRect.height / 2);
+
+    points = [
+      { x, y: round(centerY - 12) },
+      { x: round(x + 28), y: round(centerY - 28) },
+      { x: round(x + 28), y: round(centerY + 28) },
+      { x, y: round(centerY + 12) },
+    ];
+  } else {
+    const sourceCenter = centerOf(sourceRect);
+    const targetCenter = centerOf(targetRect);
+
+    const sameLayer = horizontal
+      ? Math.abs(sourceCenter.x - targetCenter.x) < 1
+      : Math.abs(sourceCenter.y - targetCenter.y) < 1;
+
+    if (!directed || sameLayer) {
+      points = [
+        clipFromCenter(sourceRect, targetCenter),
+        clipFromCenter(targetRect, sourceCenter),
+      ];
+    } else if (horizontal) {
+      const rightward = targetCenter.x >= sourceCenter.x;
+      const start = boundaryPoint(sourceRect, rightward ? "right" : "left");
+      const end = boundaryPoint(targetRect, rightward ? "left" : "right");
+      const middle = round((start.x + end.x) / 2);
+
+      points = [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+    } else {
+      const downward = targetCenter.y >= sourceCenter.y;
+      const start = boundaryPoint(sourceRect, downward ? "bottom" : "top");
+      const end = boundaryPoint(targetRect, downward ? "top" : "bottom");
+      const middle = round((start.y + end.y) / 2);
+
+      points = [start, { x: start.x, y: middle }, { x: end.x, y: middle }, end];
+    }
+  }
+
+  return dedupePoints(points);
 }
 
 function dedupePoints(points: readonly Point[]) {

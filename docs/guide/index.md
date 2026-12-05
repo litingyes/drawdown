@@ -38,6 +38,7 @@ source and inspect the IR, Layout, Scene and incremental session stats.
 | —     | [V1.2 view selection spec](../spec/view-selection.md)                        | How does one model produce several diagrams without changing the model?                  |
 | —     | [V1.4 theme DSL spec](../spec/theme-dsl.md)                                  | How does a document declare paint and geometry without changing the model?               |
 | —     | [V1.5 layout constraints spec](../spec/layout-constraints.md)                | How does a view steer alignment, order and pinning without changing the model?           |
+| —     | [V1.6 compound layout spec](../spec/compound-layout.md)                      | How do containers lay out their interior and participate in their parent?                |
 | —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                             |
 | —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                            |
 | —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                             |

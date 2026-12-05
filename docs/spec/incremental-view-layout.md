@@ -72,7 +72,7 @@ Projected items are keyed by semantic id and compared field by field:
 | Item  | Fingerprint                                                                     |
 | ----- | ------------------------------------------------------------------------------- |
 | Node  | `id`, `type`, `label`, `traits`, `shape`, `parentId`, `order`                   |
-| Group | `id`, `label`, `parentId`, `order`, `memberIds`                                 |
+| Group | `kind`, `id`, `label`, `parentId`, `order`, `memberIds`                         |
 | Edge  | `id`, `type`, `label`, `source`, `target`, `directed`, `bidirectional`, `order` |
 
 `shape` and container capability come from the injected registry, so a registry change is observed. Properties, metadata, comments and whitespace do not enter the projection and therefore never dirty it.
@@ -117,13 +117,19 @@ The key is a canonical JSON fingerprint of every input that can change geometry:
 
 - intent: `direction`, `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight`;
 - view constraints: `align`, `order`, `pin`;
-- nodes: `id`, `label`, `order`;
-- groups: `id`, `parentId`, `order`, `memberIds`;
+- nodes: `id`, `parentId`, `label`, `order`;
+- groups: `id`, `kind`, `parentId`, `order`, `memberIds`;
 - edges: `id`, `source`, `target`, `directed`, `bidirectional`, `order`.
+
+The group `kind` is required because it decides whether a group is a compound
+scope (`containment`) or a flat overlay (`view`); node `parentId` is redundant
+with group membership today but keeps the key a function of every layout input.
+Compound layout adds no other field: scope membership, block order and the
+collapsed edges all derive from the same projected fields.
 
 These fields are deliberately absent because they do not affect geometry and are rematerialized from the current View:
 
-- node `type`, `traits`, `shape`, `parentId` (the parent is reflected in group membership);
+- node `type`, `traits`, `shape`;
 - group `label`;
 - edge `label`;
 - view `id`, `name`.
@@ -196,7 +202,7 @@ V1.1 intentionally stops at geometry reuse:
 - the View projection traverses every element and relationship; it reuses objects but not traversal;
 - layout is reused or recomputed, never incrementally repositioned: there is no previous-layout guidance, no movement bound and no `ViewState`;
 - rendering keeps the Scene Graph incremental, but the SVG backend still serializes the whole Scene; see [incremental-rendering.md](incremental-rendering.md);
-- View selection and view-level grouping are handled by reprojection (see [view-selection.md](view-selection.md)); cross-file import remains out of scope;
+- View selection and view-level grouping are handled by reprojection (see [view-selection.md](view-selection.md)); compound scopes are rebuilt from the projected group kinds and membership on every full layout; cross-file import remains out of scope;
 - the session is synchronous and not safe for concurrent callers.
 
 Stable repositioning is the next layout milestone (M2, L-012). It needs a separate quality contract because it cannot promise equality with a cold layout.
@@ -209,4 +215,6 @@ Stable repositioning is the next layout milestone (M2, L-012). It needs a separa
 - reuse assertions: unchanged View items keep object identity; metadata-only changes keep geometry; label and structural changes recompute it;
 - Scene patch assertions: every update equals a cold `buildScene`, and unchanged Scene objects keep their identity;
 - option changes (`fontSize`, `nodeGap`, `minNodeWidth`, `nodeHeight`, explicit direction) must never be hidden by a stale `LayoutState`;
+- a flat-geometry lock pins the V1.5 `LayoutResult` fingerprints for documents without containment groups, so compound layout cannot silently move them;
+- compound relayout assertions (label change recomputes, property change reuses, every update equals a cold layout) use the same full-chain comparison as the flat cases;
 - existing formatter, CST, compiler and golden SVG tests remain unchanged.

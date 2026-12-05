@@ -23,7 +23,18 @@ export interface ProjectedEdge {
   readonly order: number;
 }
 
+/**
+ * How a projected group participates in layout.
+ *
+ * - `containment` groups are semantic containers: their interior is laid out
+ *   first and the group becomes one block in its parent.
+ * - `view` groups are flat view-level overlays: their frame is derived from
+ *   their members after layout and may span layers.
+ */
+export type GroupKind = "containment" | "view";
+
 export interface ProjectedGroup {
+  readonly kind: GroupKind;
   readonly id: Id;
   readonly label: string;
   readonly memberIds: readonly Id[];

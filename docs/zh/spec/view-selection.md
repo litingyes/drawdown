@@ -143,6 +143,8 @@ view "Layers" {
 
 视图组不参与语义操作、身份、源码映射或文本投影，它们是生成的投影对象。
 
+投影组还携带 `kind`。视图组是 `kind: "view"`，保持扁平覆盖层：框在布局之后由成员派生，可以跨层。语义包含组是 `kind: "containment"`，是复合布局作用域的唯一来源；见 [V1.6 Compound Layout 规范](compound-layout.md)。
+
 ## 7. 诊断
 
 | Code                        | 严重性                       | 原因                                                                |

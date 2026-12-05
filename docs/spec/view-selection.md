@@ -192,6 +192,12 @@ Rules:
 View groups do not participate in semantic operations, identity, source maps
 or text projection. They are generated projection objects.
 
+A projected group also carries `kind`. View groups are `kind: "view"` and stay
+flat overlays: their frame derives after layout and may span layers. Semantic
+containment groups are `kind: "containment"` and are the only source of
+compound layout scopes; see the
+[V1.6 compound layout specification](compound-layout.md).
+
 ## 7. Diagnostics
 
 | Code                        | Severity                     | Cause                                                                                                     |

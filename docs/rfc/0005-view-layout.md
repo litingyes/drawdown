@@ -1,8 +1,8 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK/compound layout Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults; V1.5 implements the L2 soft constraints `align` / `order` / `pin`)
+- Status: Accepted (V1 implements a built-in layered engine; ELK Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults; V1.5 implements the L2 soft constraints `align` / `order` / `pin`; V1.6 implements compound layout)
 - Stage: fifth stage of the design conversation
-- Corresponding decisions: L-001 … L-019
+- Corresponding decisions: L-001 … L-020
 - Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
 
 ## 1. A View is a projection, not a diagram
@@ -70,12 +70,12 @@ Principle: automatic first, constraints next, geometry last. AI should not gener
 
 Do not ship only one algorithm:
 
-| Algorithm                | Suits                             | Status                                 |
-| ------------------------ | --------------------------------- | -------------------------------------- |
-| Layered (Sugiyama / ELK) | Flows, dependencies, architecture | V1 built-in, simplified implementation |
-| Stress / Force           | Relationship networks             | Deferred                               |
-| Tree / Radial            | Hierarchies, hub-and-spoke        | Deferred                               |
-| Graphviz                 | Other layouts                     | Deferred                               |
+| Algorithm                | Suits                             | Status                                |
+| ------------------------ | --------------------------------- | ------------------------------------- |
+| Layered (Sugiyama / ELK) | Flows, dependencies, architecture | V1.6 built-in compound implementation |
+| Stress / Force           | Relationship networks             | Deferred                              |
+| Tree / Radial            | Hierarchies, hub-and-spoke        | Deferred                              |
+| Graphviz                 | Other layouts                     | Deferred                              |
 
 Layout engines plug in through a `LayoutEngine` adapter:
 
@@ -94,9 +94,9 @@ Goal: child nodes are laid out inside containers, and containers can connect acr
 
 - Compound Layout: a container lays out its interior first, then participates in the outer layer as a whole.
 - Semantic Port and Layout Port are separate: a business interface and a connection point are not the same thing.
-- V1 simplification: **flattened layout + derived container bounding boxes**. Lay out all nodes first, then expand the bounding box of a container's members into the container frame.
-
-The consequence of this simplification: when a container's members are spread across several layers, the container frame spans layers and may overlap other containers. V1 avoids overlap through example constraints (nodes in the same group stay in the same layer band where possible); Compound Layout is the explicit next step.
+- V1.6 implementation: semantic containment is a layout scope. A container's direct children (nodes and child containers) are placed inside it; the result is wrapped in the group padding and title band, and the container becomes one block in its parent. Scopes recurse, and edges collapse to the lowest scope that separates their endpoints for layering while routing stays node-to-node.
+- View-level groups are not scopes: they remain flat overlays whose frames derive from their members, exactly as V1.2 defined them.
+- The flat simplification is gone for semantic containment: sibling containers never overlap. View groups can still span layers and overlap, by design. The full contract is in the [V1.6 compound layout specification](../spec/compound-layout.md).
 
 ## 7. Stability and ViewState
 
@@ -130,20 +130,20 @@ Metrics:
 - layout stability (movement before and after edits)
 - cold-start time and incremental time
 
-V1 can verify automatically: determinism, container containment, direction, text width; visual quality still needs human review.
+V1.6 can verify automatically: determinism, sibling non-overlap, container containment, direction and text width; visual quality still needs human review.
 
-## 10. V1 layout implementation
+## 10. V1.6 layout implementation
 
 The built-in `layered` engine:
 
-1. Compute the node/group projection from container capabilities.
-2. Longest-path layering (DFS + back-edge guard).
-3. Barycenter ordering (4 passes) to stabilize within-layer order.
-4. Assign coordinates by direction (down / up / left / right).
-5. Container bounding boxes: union of member node and child container rectangles + padding + title height.
-6. Edge routing: orthogonal polylines across layers, straight lines within a layer, self-loops routed via a side loop.
-7. Normalization: containers may extend past the canvas, so shift everything to keep coordinates non-negative.
-8. Deduplicate adjacent points to guarantee deterministic output.
+1. Build containment scopes from the projected group kinds; view groups stay flat overlays.
+2. Collapse each edge to the lowest scope that separates its endpoints.
+3. Process scopes bottom-up. Inside one scope: longest-path layering (DFS + back-edge guard), barycenter ordering (4 passes), then the scope's `align` / `order` / `pin`.
+4. Assign coordinates inside each scope by direction (down / up / left / right); `left` and `up` mirror the flow axis inside the scope, never globally.
+5. Wrap each container interior in `groupPadding` and `groupTitleHeight`; the container becomes one block in its parent.
+6. Derive view-group frames from their member rectangles after placement.
+7. Edge routing: orthogonal polylines across layers, straight lines within a layer, self-loops routed via a side loop, always between real node rectangles.
+8. Normalize the root, shift everything to keep coordinates at or beyond the padding, and deduplicate adjacent points.
 9. Incremental path: compare geometry keys; reuse geometry and rematerialize metadata, or recompute the full layout. See the [incremental view and layout specification](../spec/incremental-view-layout.md).
 
 Parameters: `fontSize = 13`, `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`, `minNodeWidth = 120`, `nodeHeight = 48`. A resolved theme `geometry` object overrides these defaults; an explicit `LayoutOptions` field overrides the theme.
@@ -152,11 +152,11 @@ Text measurement: no font engine; a per-character heuristic (CJK full width, Lat
 
 ## 11. Known limitations
 
-- No Compound Layout: containers spanning layers will overlap.
-- No cross-axis row alignment, no hard constraints and no layout diagnostics; the V1.5 soft constraints are layer-level only.
+- Containers are layout blocks, but a constraint that references nodes in different scopes is ignored; cross-layer row alignment and hard constraints stay deferred.
+- No layout diagnostics; the engine still reports geometry only.
+- Edges are routed between node rectangles and may cross container frames; container ports and boundary attachment are deferred.
 - No ELK adapter; no stable/incremental repositioning, only geometry-keyed reuse; no Web Worker layout execution.
 - Text measurement is approximate; different font rendering may vary.
-- Edge routing does not avoid nodes and may cross them.
-- View groups are flattened boxes around their members; members spread across layers can produce wide or overlapping frames, like semantic containers.
+- View groups are flattened overlays around their members; members spread across layers can produce wide or overlapping frames. This is intentional and separate from compound containment.
 
 These limitations are all recorded in the roadmap, and the interfaces stay unchanged so the implementation can be swapped.

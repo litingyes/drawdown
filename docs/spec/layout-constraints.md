@@ -124,9 +124,10 @@ exactly like an edge that follows its visible endpoints:
 - `pin`: keep an item only when its node is visible.
 
 Filtered constraints are not a diagnostic. When every item is filtered out, the
-projection omits `constraints` entirely. A container is never a layout node, so
-a container id cannot satisfy a constraint; the compiler rejects it, and a
-projection called directly would drop it as non-visible.
+projection omits `constraints` entirely. A container is never a constraint
+target, so a container id cannot satisfy one; the compiler rejects it, and a
+projection called directly would drop it as non-visible. In V1.6 a semantic
+container is a layout block, but constraints still resolve to nodes only.
 
 ## 6. Layout semantics
 
@@ -183,6 +184,23 @@ draws it, possibly inside a layer or against the flow. The layout layer has no
 diagnostic channel, so this is documented rather than reported. Prefer aligning
 nodes that are not connected.
 
+### 6.6 Compound layout scopes
+
+V1.6 turns semantic containment into layout scopes. A constraint applies inside
+one scope:
+
+- an `align` group is applied only when every member is a direct child of the
+  same scope;
+- an `order` pair is applied only when both nodes are direct children of that
+  scope;
+- a `pin` is applied only when its node is a direct child of that scope.
+
+Constraints that span containers are ignored, because a container interior is
+laid out independently from its siblings; layout stays diagnostic-free.
+View-level groups are flat overlays, so their nodes share the root scope and the
+V1.5 behaviour is unchanged. See the
+[V1.6 compound layout specification](compound-layout.md).
+
 ## 7. Determinism and incremental reuse
 
 - The layout stays deterministic: the base ordering, the barycenter passes, the
@@ -226,6 +244,6 @@ them and `store` follows both.
   placement algorithm.
 - View-level spacing, `layout` selection and hard constraints stay deferred.
 - Layout diagnostics (an ignored constraint, a flow contradiction) need a
-  diagnostic channel on `LayoutResult`; V1.5 keeps layout diagnostic-free.
-- Compound layout would let a container's interior participate as a block; the
-  `align` merge is a flat, view-level operation.
+  diagnostic channel on `LayoutResult`; the layout stays diagnostic-free.
+- Compound layout is implemented in V1.6; the remaining scope limit is that a
+  constraint whose members live in different containers is ignored.

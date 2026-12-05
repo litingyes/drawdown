@@ -330,6 +330,7 @@ function containmentGroups(
     }
 
     groups.push({
+      kind: "containment",
       id: element.id,
       label: element.name ?? element.id,
       memberIds,
@@ -382,6 +383,7 @@ function viewGroups(
     for (const memberId of memberIds) claimed.add(memberId);
 
     groups.push({
+      kind: "view",
       id: viewGroupId(viewName, group.name),
       label: group.name,
       memberIds,
@@ -429,6 +431,7 @@ function sameNode(first: ProjectedNode, second: ProjectedNode) {
 
 function sameGroup(first: ProjectedGroup, second: ProjectedGroup) {
   return (
+    first.kind === second.kind &&
     first.id === second.id &&
     first.label === second.label &&
     first.parentId === second.parentId &&

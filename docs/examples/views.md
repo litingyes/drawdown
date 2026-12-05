@@ -94,30 +94,41 @@ declaration order.
 
 Constraints belong to the view, not to the model. They are resolved at compile
 time, filtered to the nodes the view shows, and never enter the IR. A document
-without them keeps the layout it had in V1.4. The full contract is in the
-[V1.5 layout constraints specification](/spec/layout-constraints).
+without them keeps the V1.5 layout; container interiors are governed by the
+[V1.6 compound layout specification](/spec/compound-layout). The constraint
+contract is in the [V1.5 layout constraints specification](/spec/layout-constraints).
 
-## Containers are derived
+## Containers are compound blocks
 
-V1 uses flattened layout:
+A semantic container is a layout scope:
 
-1. Lay out every node.
-2. Expand each group frame around its members.
-3. Route edges between node rectangles.
+1. Lay out the container's direct children inside it.
+2. Wrap that interior in the title band and padding; the container becomes one
+   block.
+3. Place the block in its parent, together with the other blocks and nodes.
+4. Recurse into nested containers.
 
-The group is not a coordinate system of its own. If a group's members are
-spread across several layers, the frame spans those layers; it can become wide
-and may overlap a neighbouring group. The examples avoid that by keeping
-related members near each other, but it is a known simplification, not a
-guarantee.
+A container is therefore one unit at its parent level. Sibling containers are
+separated by the normal layer and node gaps and cannot overlap, and a node from
+one container can no longer appear inside another container's frame.
 
 <ExampleCard id="view-groups" :example="data.examples['view-groups']" />
 
+Nesting follows the same rule at every level: `platform` lays out `edge` and
+`core`, `edge` lays out `gateway`, and `core` lays out `api` and `db`.
+
+<ExampleCard id="view-compound" :example="data.examples['view-compound']" />
+
 Two consequences matter:
 
-- An empty group has no members and is not rendered.
-- An edge to a group is omitted from the projection because the group is not a
-  layout node. Connect its members instead.
+- An empty container has no interior and is not rendered; a container whose
+  only members are empty containers disappears too.
+- An edge to a container is omitted from the projection because a container is
+  not a layout node. Connect its members instead.
+
+View-level groups are different: they remain flat overlays. A view with
+`groups` replaces semantic containment, so those frames still expand around
+their members and may span layers.
 
 ## Determinism
 
@@ -133,10 +144,12 @@ same code path, so its SVG matches the CLI for the same input and options.
 
 `layout` and `spacing` remain design ideas rather than DSL: the engine is
 fixed to `layered` and spacing is a theme geometry token. View constraints are
-layer-level: cross-axis row alignment across layers, hard constraints and
-layout diagnostics are deferred. View groups are flat: nested groups, group
-order inside a group and property/label selectors are deferred. Compound
-layout and cross-file import are still on the [roadmap](/roadmap). Stable
+layer-level and apply inside one layout scope; a constraint that spans
+containers is ignored, and cross-axis row alignment, hard constraints and
+layout diagnostics are deferred. View groups are still flat: nested groups,
+group order inside a group and property/label selectors are deferred. Edges are
+routed between node rectangles after placement, so they may cross a container
+frame. Cross-file import is still on the [roadmap](/roadmap). Stable
 repositioning after an edit is deliberately not promised: when geometry inputs
 change, the session recomputes the full deterministic layout.
 
@@ -144,10 +157,13 @@ change, the session recomputes the full deterministic layout.
 
 Open [Containers in the Playground](/playground?example=view-groups) and:
 
-1. Switch direction. The group frames re-derive around the new node positions.
-2. Add a node to `data`. The frame grows; unrelated edges are re-routed.
+1. Switch direction. Each container mirrors its own interior and the outer
+   blocks follow the new flow axis.
+2. Add a node to `data`. The block grows and the other containers move.
 3. Remove every member of a group. The group disappears from the Layout.
 4. Compare the Layout tab before and after changing only a label. The geometry
    changes; changing only a property does not.
-5. Open the `view-select` example first without a selected view, then with the
+5. Open [Nested containers](/playground?example=view-compound) and add a node
+   inside `core`. Only the `core` block and its parent change size.
+6. Open the `view-select` example first without a selected view, then with the
    `view` query parameter. The node set changes; the source does not.

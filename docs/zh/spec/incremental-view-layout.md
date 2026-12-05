@@ -72,7 +72,7 @@ if (presented.status === "rendered") {
 | 条目 | 指纹                                                                            |
 | ---- | ------------------------------------------------------------------------------- |
 | 节点 | `id`、`type`、`label`、`traits`、`shape`、`parentId`、`order`                   |
-| 组   | `id`、`label`、`parentId`、`order`、`memberIds`                                 |
+| 组   | `kind`、`id`、`label`、`parentId`、`order`、`memberIds`                         |
 | 边   | `id`、`type`、`label`、`source`、`target`、`directed`、`bidirectional`、`order` |
 
 `shape` 与容器能力来自注入的 registry，因此 registry 变化会被观察到。属性、metadata、注释与空白不进入投影，不会弄脏投影。
@@ -117,13 +117,15 @@ interface LayoutState {
 
 - intent：`direction`、`fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight`；
 - 视图约束：`align`、`order`、`pin`；
-- 节点：`id`、`label`、`order`；
-- 组：`id`、`parentId`、`order`、`memberIds`；
+- 节点：`id`、`parentId`、`label`、`order`；
+- 组：`id`、`kind`、`parentId`、`order`、`memberIds`；
 - 边：`id`、`source`、`target`、`directed`、`bidirectional`、`order`。
+
+组的 `kind` 必须进键，因为它决定一个组是复合作用域（`containment`）还是扁平覆盖层（`view`）；节点的 `parentId` 目前虽然可以由组成员关系推出，但保留它可以让键始终覆盖所有布局输入。复合布局没有其他新字段：作用域归属、块顺序与折叠边都由同一批投影字段推导。
 
 以下字段有意不进键，因为它们不影响几何，重物化时从当前 View 读取：
 
-- 节点的 `type`、`traits`、`shape`、`parentId`（父级已经体现在组的成员列表中）；
+- 节点的 `type`、`traits`、`shape`；
 - 组的 `label`；
 - 边的 `label`；
 - view 的 `id`、`name`。
@@ -196,7 +198,7 @@ V1.1 有意停在几何复用：
 - View 投影仍遍历所有元素与关系：它复用对象，但不跳过遍历；
 - 布局只做“复用或全量重算”，不做增量重排：没有上一版布局引导、没有位移上界，也没有 `ViewState`；
 - Scene Graph 保持增量，但 SVG 后端仍整体序列化 Scene；见 [incremental-rendering.md](incremental-rendering.md)；
-- View 选择与视图级分组由重投影处理（见 [view-selection.md](view-selection.md)）；跨文件 import 仍不在范围内；
+- View 选择与视图级分组由重投影处理（见 [view-selection.md](view-selection.md)）；复合作用域在每次全量布局时由投影组类型与成员关系重建；跨文件 import 仍不在范围内；
 - 会话是同步的，不对并发调用者安全。
 
 稳定重排是后续的布局里程碑（M2、L-012）。它需要单独的质量契约，因为它无法承诺与冷布局逐字段相等。
@@ -209,4 +211,6 @@ V1.1 有意停在几何复用：
 - 复用断言：未变 View 条目保持对象 identity；只改元数据时几何不变；标签与结构变化时几何重算；
 - Scene 补丁断言：每次更新都等于冷构建的 `buildScene`，未变化的 Scene 对象保持 identity；
 - 选项变化（`fontSize`、`nodeGap`、`minNodeWidth`、`nodeHeight`、显式方向）绝不能被陈旧的 `LayoutState` 掩盖；
+- 一个扁平几何锁测试固定住没有容器组的文档的 V1.5 `LayoutResult` 指纹，防止复合布局悄悄移动它们；
+- 复合布局的重排断言（标签变化重算、属性变化复用、每次更新等于冷布局）沿用与扁平用例相同的全链路比较；
 - 现有 formatter、CST、编译器与 golden SVG 测试保持不变。

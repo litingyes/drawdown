@@ -41,7 +41,7 @@
 
 - [ ] ELK Adapter（先冻结 Layout Graph / Intent 再接入）
 - [x] 布局约束：方向、对齐、顺序、pin（V1.5）
-- [ ] Compound Layout：容器内布局 + 跨容器连接
+- [x] Compound Layout：容器内布局 + 跨容器连接（V1.6）
 - [ ] 布局稳定性：Previous Layout + ViewState
 - [ ] Web Worker 执行
 - [ ] 布局质量评测集（边交叉、重叠、稳定性）
@@ -86,6 +86,8 @@
 | 场景对象身份       | 未变化的 Scene 对象按同一引用返回                    |
 | View 选择 ≡ 冷投影 | 选中视图等于相同选择器的冷投影                       |
 | 视图组不进入 IR    | 视图级分组不改变语义包含关系                         |
+| 复合容器包含       | 同级容器框不重叠；每个子项都在最近的容器框内         |
+| 扁平布局兼容       | 没有容器组的 View 与 V1.5 Layout 逐字节一致          |
 | Formatter 幂等     | `format(format(x)) === format(x)`                    |
 | CST 回放           | `printCst(parse(x).cst) === x` 恒成立                |
 | 渲染确定性         | 相同输入字节一致                                     |

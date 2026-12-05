@@ -340,3 +340,21 @@ void test("a constraints-only change reuses every item and replaces the header",
 
   assert.equal(update.removed, 0);
 });
+
+void test("projected groups carry their layout kind", () => {
+  const containment = viewOf(BASE);
+  const container = containment.groups.find((group) => group.id === "g");
+
+  assert.equal(container?.kind, "containment");
+
+  const grouped = project(documentOf(BASE), {
+    registry,
+    groups: [{ name: "Nodes", members: ["a", "b"] }],
+  });
+
+  assert.equal(grouped.groups.length, 1);
+
+  assert.equal(grouped.groups[0]?.kind, "view");
+
+  assert.equal(grouped.groups[0]?.parentId, undefined);
+});

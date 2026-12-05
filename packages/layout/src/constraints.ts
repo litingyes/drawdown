@@ -1,12 +1,11 @@
-import { type ViewProjection } from "@drawdown/view";
+import { type Id } from "@drawdown/core";
 
 export function applyAlignLayers(
-  view: ViewProjection,
-  base: ReadonlyMap<string, number>,
+  ids: readonly Id[],
+  base: ReadonlyMap<Id, number>,
   predecessors: ReadonlyMap<string, string[]>,
+  align: readonly (readonly Id[])[],
 ) {
-  const align = view.constraints?.align ?? [];
-
   if (align.length === 0) return new Map(base);
 
   const parent = new Map<string, string>();
@@ -27,14 +26,14 @@ export function applyAlignLayers(
   const members = new Set<string>();
 
   for (const group of align) {
-    const ids = group.filter((id) => base.has(id));
-    const first = ids[0];
+    const available = group.filter((id) => base.has(id));
+    const first = available[0];
 
     if (first === undefined) continue;
 
     members.add(first);
 
-    for (const id of ids.slice(1)) {
+    for (const id of available.slice(1)) {
       members.add(id);
 
       const firstRoot = rootOf(first);
@@ -57,22 +56,22 @@ export function applyAlignLayers(
 
   for (const id of members) layerOf.set(id, targets.get(rootOf(id)) ?? 0);
 
-  const rounds = view.nodes.length;
+  const rounds = ids.length;
 
   for (let pass = 0; pass < rounds; pass += 1) {
     let changed = false;
 
-    for (const node of view.nodes) {
-      if (members.has(node.id)) continue;
+    for (const id of ids) {
+      if (members.has(id)) continue;
 
-      let wanted = layerOf.get(node.id) ?? 0;
+      let wanted = layerOf.get(id) ?? 0;
 
-      for (const predecessor of predecessors.get(node.id) ?? []) {
+      for (const predecessor of predecessors.get(id) ?? []) {
         wanted = Math.max(wanted, (layerOf.get(predecessor) ?? 0) + 1);
       }
 
-      if (wanted !== (layerOf.get(node.id) ?? 0)) {
-        layerOf.set(node.id, wanted);
+      if (wanted !== (layerOf.get(id) ?? 0)) {
+        layerOf.set(id, wanted);
 
         changed = true;
       }

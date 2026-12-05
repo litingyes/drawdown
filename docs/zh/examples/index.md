@@ -26,7 +26,8 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 | 关系     | 链式关系与命名关系                         | [关系](/zh/examples/relationships)    |
 | 视图布局 | 投影与方向                                 | [视图与布局](/zh/examples/views)      |
 | 视图布局 | 布局约束：align、order 与 pin              | [视图与布局](/zh/examples/views)      |
-| 视图布局 | 容器框与确定性布局                         | [视图与布局](/zh/examples/views)      |
+| 视图布局 | 容器作为布局块与确定性布局                 | [视图与布局](/zh/examples/views)      |
+| 视图布局 | 嵌套容器与按作用域生效的约束               | [视图与布局](/zh/examples/views)      |
 | 主题     | 类型到形状的映射、Trait 强调               | [主题与渲染](/zh/examples/themes)     |
 | 主题     | 声明主题、继承与选择                       | [主题与渲染](/zh/examples/themes)     |
 | 主题     | 几何 token：字号、间距、节点尺寸           | [主题与渲染](/zh/examples/themes)     |
@@ -40,7 +41,7 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 
 ## 还没有的东西
 
-示例只展示已经实现的行为。Compound Layout、Canvas/HTML 后端、视图级主题、跨文件导入和领域模型仍在[路线图](/zh/roadmap)上。这里不会用截图假装它们已经存在。
+示例只展示已经实现的行为。Canvas/HTML 后端、视图级主题、跨文件导入和领域模型仍在[路线图](/zh/roadmap)上。这里不会用截图假装它们已经存在。
 
 ## 自己试
 
