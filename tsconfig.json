@@ -30,5 +30,10 @@
       "@drawdown/cli": ["./packages/cli/src/index.ts"]
     }
   },
-  "include": ["./packages/**/*.ts", "test/**/*.ts", "docs/.vitepress/**/*.d.ts"]
+  "include": [
+    "./packages/**/*.ts",
+    "test/**/*.ts",
+    "docs/.vitepress/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "packages/*/dist"]
 }

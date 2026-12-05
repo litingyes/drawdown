@@ -104,7 +104,7 @@ build; invalid examples are intentional and verified by tests.
 
 ```bash
 pnpm dev          # docs site, including /playground and /examples
-pnpm build        # static build; dead links fail the build
+pnpm build        # packages (ESM + .d.ts), then the docs site; dead links fail
 ```
 
 ## What works today
@@ -130,6 +130,9 @@ pnpm build        # static build; dead links fail the build
 - declarative `theme` blocks: partial paint overlays, opt-in geometry tokens (font size, spacing, node sizing), inheritance and caller selection (`--theme`)
 - semantic operations + Revision conflict detection (in-memory)
 - CLI: `build` / `apply` / `check` / `fmt` / `ir` / `schema`
+- ESM package builds: `pnpm -r build` writes JS, declarations and source maps to
+  `packages/*/dist` with Vite+ `vp pack` (tsdown), while development, tests and
+  the docs site keep running the sources
 
 ## What does not work yet
 
@@ -203,6 +206,14 @@ pnpm test        # node --test test
 pnpm typecheck   # tsc --noEmit, as a cross-check for tsrs
 ```
 
+Build the packages and the docs site:
+
+```bash
+pnpm build       # packages (ESM + .d.ts), then the static docs site
+pnpm -r build    # packages only
+pnpm --filter @drawdown/core build -- --watch   # one package in watch mode
+```
+
 Automatically fix formatting and fixable lint issues:
 
 ```bash
@@ -220,11 +231,11 @@ The documentation site is written and maintained with VitePress:
 
 ```bash
 pnpm dev         # local preview (http://localhost:5173)
-pnpm build       # build the static site into docs/.vitepress/dist
+pnpm build       # packages, then the static site into docs/.vitepress/dist
 pnpm preview     # preview the build output
 ```
 
-`pnpm build` renders both locales and fails on dead links. Packages have no build step: Node runs `.ts` directly and TypeScript is only used for type checking; the docs site is built separately with VitePress.
+`pnpm build` renders both locales and fails on dead links. Development, tests and the docs site run the TypeScript sources directly; the package build is for distribution. `vp pack` is Vite+'s bundled tsdown and its configuration is the `pack` block in `vite.config.ts`. Each package keeps `exports` on `src` inside the workspace, while `publishConfig` points `pnpm pack` / `pnpm publish` at the ESM build (and, for the CLI, at the built binary). Publishing uses pnpm: npm ignores `publishConfig`.
 
 ## The name
 

@@ -8,7 +8,7 @@ import {
 
 # 工具链
 
-Drawdown 直接运行 TypeScript 源码，包没有构建步骤；文档站单独用 VitePress 构建。CLI 与 Playground 使用同一个编译器和渲染器。
+Drawdown 在开发、测试和文档站中直接运行 TypeScript 源码。包另有可选的 ESM 构建，包含声明文件和 source map；`vp pack` 是 Vite+ 内置的 tsdown，配置位于 `vite.config.ts` 的 `pack` 块。CLI 与 Playground 使用同一个编译器和渲染器。
 
 ## CLI
 
@@ -20,6 +20,15 @@ Drawdown 直接运行 TypeScript 源码，包没有构建步骤；文档站单�
 | `pnpm exec drawdown ir <file>`                 | 打印 Typed IR                  |
 | `pnpm exec drawdown apply <file> --ops <json>` | 应用语义操作并打印投影后的文本 |
 | `pnpm exec drawdown schema`                    | 打印能力清单                   |
+
+## 包构建
+
+`pnpm -r build` 为每个包生成 `dist/index.js`、`dist/index.d.ts` 和 source map。工作区内 `exports` 仍解析 `src`；`publishConfig` 让 `pnpm pack` / `pnpm publish` 使用构建产物（CLI 的 `bin` 指向 `dist/index.js`）。构建仅 ESM，目标 Node 24，与 `engines` 一致。
+
+```bash
+pnpm -r build
+pnpm --filter @drawdown/core build -- --watch
+```
 
 ## 格式化
 

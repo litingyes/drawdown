@@ -4,7 +4,7 @@ Drawdown describes structure with text, and the engine handles layout and visual
 
 ## Requirements
 
-- Node.js ≥ 24 (the repository runs TypeScript directly, so there is no build step)
+- Node.js ≥ 24 (development runs TypeScript directly; building packages is optional)
 - pnpm
 
 ## Install

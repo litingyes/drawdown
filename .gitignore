@@ -3,6 +3,7 @@ node_modules/
 examples/out/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+packages/*/dist/
 .vite-hooks/_
 *.log
 .DS_Store

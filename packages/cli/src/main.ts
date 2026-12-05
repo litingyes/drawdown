@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-import { pathToFileURL } from "node:url";
 import { hasFlag, parseArgs } from "./args.ts";
 import { applyCommand } from "./commands/apply.ts";
 import { buildCommand } from "./commands/build.ts";
@@ -91,10 +89,4 @@ export function main(argv: readonly string[], io: CliIo = processIo) {
 
       return 2;
   }
-}
-
-const entry = process.argv[1];
-
-if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
-  process.exitCode = main(process.argv.slice(2));
 }

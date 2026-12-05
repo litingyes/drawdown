@@ -8,9 +8,11 @@ import {
 
 # Tooling
 
-Drawdown runs its TypeScript sources directly. There is no package build step;
-the docs site is built separately with VitePress. The CLI is the same compiler
-and renderer the Playground uses.
+Drawdown runs its TypeScript sources directly in development, tests and the
+docs site. The packages also have an opt-in ESM build with declarations and
+source maps; `vp pack` is Vite+'s tsdown integration, configured by the `pack`
+block in `vite.config.ts`. The CLI is the same compiler and renderer the
+Playground uses.
 
 ## CLI
 
@@ -22,6 +24,19 @@ and renderer the Playground uses.
 | `pnpm exec drawdown ir <file>`                 | Print the Typed IR                                     |
 | `pnpm exec drawdown apply <file> --ops <json>` | Apply semantic operations and print the projected text |
 | `pnpm exec drawdown schema`                    | Print the capability manifest                          |
+
+## Packages
+
+`pnpm -r build` writes `dist/index.js`, `dist/index.d.ts` and source maps for
+every package. Inside the workspace `exports` keeps resolving `src`;
+`publishConfig` points `pnpm pack` / `pnpm publish` at the build (and the CLI
+`bin` at `dist/index.js`). The build is ESM-only and targets Node 24, matching
+`engines`.
+
+```bash
+pnpm -r build
+pnpm --filter @drawdown/core build -- --watch
+```
 
 ## Formatting
 

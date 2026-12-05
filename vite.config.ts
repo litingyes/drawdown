@@ -1,11 +1,29 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  pack: {
+    entry: ["src/index.ts"],
+    format: ["esm"],
+    platform: "node",
+    target: "node24",
+    fixedExtension: false,
+    sourcemap: true,
+    dts: { sourcemap: true },
+    clean: true,
+    exports: {
+      devExports: true,
+      bin: false,
+    },
+    deps: {
+      neverBundle: [/^@drawdown\//],
+    },
+  },
   fmt: {
     ignorePatterns: [
       "examples/**",
       "docs/.vitepress/cache/**",
       "docs/.vitepress/dist/**",
+      "packages/*/dist/**",
     ],
     printWidth: 80,
     semi: true,
@@ -30,6 +48,7 @@ export default defineConfig({
       "docs/.vitepress/cache/**",
       "docs/.vitepress/dist/**",
       "examples/out/**",
+      "packages/*/dist/**",
     ],
     jsPlugins: [{ name: "landmines", specifier: "@interfere/landmines" }],
     overrides: [

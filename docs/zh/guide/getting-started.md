@@ -4,7 +4,7 @@ Drawdown 用文本描述结构，由引擎完成布局与视觉。这一页会�
 
 ## 环境要求
 
-- Node.js ≥ 24（仓库直接运行 TypeScript，不需要构建步骤）
+- Node.js ≥ 24（开发时直接运行 TypeScript；构建包是可选的）
 - pnpm
 
 ## 安装
