@@ -1,11 +1,13 @@
-import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { type ParsedArgs } from "../args.ts";
+import { loadExtensionContext } from "../extensions.ts";
 import { type CliIo } from "../io.ts";
 
-export function schemaCommand(_args: ParsedArgs, io: CliIo) {
-  const registry = createRegistry(builtinVocabularies());
+export function schemaCommand(args: ParsedArgs, io: CliIo) {
+  const context = loadExtensionContext(args, io);
 
-  io.out(`${JSON.stringify(registry.manifest(), null, 2)}\n`);
+  if (context === null) return 1;
+
+  io.out(`${JSON.stringify(context.registry.manifest(), null, 2)}\n`);
 
   return 0;
 }

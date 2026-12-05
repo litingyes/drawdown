@@ -1,0 +1,24 @@
+{
+  "name": "@drawdown/extensions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
+  "dependencies": {
+    "@drawdown/core": "workspace:*",
+    "@drawdown/schema": "workspace:*",
+    "@drawdown/theme": "workspace:*"
+  }
+}

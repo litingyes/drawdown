@@ -4,8 +4,9 @@ import { createSourceFile } from "@drawdown/core";
 import { compile } from "@drawdown/compiler";
 import { present } from "@drawdown/pipeline";
 import { renderSvg } from "@drawdown/renderer";
-import { builtinVocabularies, createRegistry } from "@drawdown/schema";
+import { resolveTheme, type Theme } from "@drawdown/theme";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { loadExtensionContext } from "../extensions.ts";
 import { type CliIo } from "../io.ts";
 import { printDiagnostics, readTextFile } from "./shared.ts";
 
@@ -24,7 +25,14 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   if (text === null) return 2;
 
   const source = createSourceFile(text, path);
-  const result = compile(source, { strict: hasFlag(args, "--strict") });
+  const context = loadExtensionContext(args, io);
+
+  if (context === null) return 1;
+
+  const result = compile(source, {
+    strict: hasFlag(args, "--strict"),
+    registry: context.registry,
+  });
 
   printDiagnostics(result.state.diagnostics, source, io);
 
@@ -34,13 +42,38 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
     return 1;
   }
 
-  const registry = createRegistry(builtinVocabularies());
   const title = result.ast.graph?.name ?? basename(path);
   const view = flagValue(args, "--view");
-  const theme = flagValue(args, "--theme");
+  const themeName = flagValue(args, "--theme");
+  let theme: Theme | undefined;
+
+  if (themeName !== undefined) {
+    const documentNames = new Set(result.themes.map((entry) => entry.name));
+
+    const availableThemes = [
+      ...result.themes,
+      ...context.themes.filter((entry) => !documentNames.has(entry.name)),
+    ];
+
+    const selection = resolveTheme(availableThemes, themeName);
+
+    if (selection.status === "unknown") {
+      const declared = availableThemes.map((entry) => entry.name).join(", ");
+
+      io.err(
+        `error: theme \`${selection.selector}\` is not declared; built-in themes are default and blueprint\n`,
+      );
+
+      if (declared.length > 0) io.err(`declared themes: ${declared}\n`);
+
+      return 1;
+    }
+
+    theme = selection.theme;
+  }
 
   const presented = present(result, {
-    registry,
+    registry: context.registry,
     title,
     ...(view === undefined ? {} : { view }),
     ...(theme === undefined ? {} : { theme }),

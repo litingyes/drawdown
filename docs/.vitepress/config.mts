@@ -178,6 +178,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.7 stable layout specification",
         zh: "V1.7 稳定布局规范",
       },
+      {
+        link: "/spec/extension-manifest",
+        en: "V1.8 declarative extension manifest specification",
+        zh: "V1.8 声明式扩展清单规范",
+      },
     ],
   },
   {

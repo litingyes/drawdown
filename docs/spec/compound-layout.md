@@ -27,8 +27,8 @@ Non-goals:
 
 - Ports; attaching an edge to a container boundary.
 - Edge routing that avoids containers; container-aware paths.
-- Cross-axis row alignment across layers, hard constraints, layout stability,
-  `ViewState` or a Web Worker.
+- Cross-axis row alignment across layers, hard constraints, layout stability
+  (stable repositioning landed in V1.7), `ViewState` and a Web Worker.
 - Changing the DSL, the grammar, the Typed IR or the text projection.
 - Changing how view-level groups select or organize nodes.
 
@@ -244,7 +244,7 @@ input). `LayoutState` and the session modes are unchanged:
   ports and boundary attachment are deferred.
 - Cross-axis row alignment across layers needs a row grid; hard constraints and
   layout diagnostics remain deferred.
-- Layout stability (`ViewState`, previous-layout guidance) and Web Worker
+- Previous-layout guidance landed in V1.7 as stable repositioning; `ViewState` and Web Worker
   execution are later milestones.
 - The ELK adapter can replace the engine later because `LayoutEngine`,
   `LayoutIntent` and `LayoutResult` did not change.

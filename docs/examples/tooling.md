@@ -82,6 +82,41 @@ is not in the manifest, it is not in the compiler. In the properties column a
 `*` marks a required property; a type without a schema accepts any property,
 and the built-in graph schemas are open by design.
 
+## Declarative extensions
+
+An extension is an npm package with a `drawdown` field. The host loads it
+explicitly with `--extension`; the compiler keeps receiving the same
+`CapabilityRegistry` interface.
+
+```json
+{
+  "drawdown": {
+    "apiVersion": "0.1",
+    "id": "acme.aws",
+    "engines": { "drawdown": ">=0.1.0 <0.2.0" },
+    "provides": {
+      "vocabularies": ["./vocabularies/aws.json"],
+      "themes": [{ "name": "aws-console", "path": "./themes/aws.json" }]
+    }
+  }
+}
+```
+
+```bash
+pnpm exec drawdown build examples/extensions/aws/aws.draw \
+  --extension examples/extensions/aws \
+  --theme aws-console \
+  --out /tmp/aws.svg
+
+pnpm exec drawdown schema --extension examples/extensions/aws
+```
+
+Vocabulary files add types, traits and property schemas; theme files use the
+same paint and geometry rules as a `theme` block. `schema --extension` includes
+the extension vocabulary, so an agent sees the same capabilities the compiler
+uses. Extensions are declarative in this version: no shapes, components,
+renderers, importers or sandbox. See the [V1.8 specification](/spec/extension-manifest).
+
 ## Determinism and tests
 
 - Two renders of the same source are byte-identical.

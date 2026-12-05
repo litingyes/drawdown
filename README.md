@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, view-level constraints (same-layer alignment, within-layer order, cross-axis pinning) steer the layered layout, declared themes control paint and can opt into geometry tokens for font size, spacing and node sizing, incremental sessions cover parsing, compilation, View projection, layout and Scene rendering; semantic containers lay out as compound blocks, so nested containers no longer overlap; an opt-in stable layout keeps surviving blocks in their layer and order between edits. The interactive runtime is still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, view-level constraints (same-layer alignment, within-layer order, cross-axis pinning) steer the layered layout, declared themes control paint and can opt into geometry tokens for font size, spacing and node sizing, incremental sessions cover parsing, compilation, View projection, layout and Scene rendering; semantic containers lay out as compound blocks, so nested containers no longer overlap; an opt-in stable layout keeps surviving blocks in their layer and order between edits; declarative extension manifests compose third-party vocabularies and themes into the same compiler without changing it. The interactive runtime is still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -128,6 +128,7 @@ pnpm build        # packages (ESM + .d.ts), then the docs site; dead links fail
 - compound layout: a semantic container lays out its interior first and participates in its parent as one block; view-level groups stay flat overlays
 - built-in `default` / `blueprint` themes and shapes, Scene Graph, accessibility attributes
 - declarative `theme` blocks: partial paint overlays, opt-in geometry tokens (font size, spacing, node sizing), inheritance and caller selection (`--theme`)
+- declarative extension manifests: `--extension <package>` loads a `drawdown` manifest, composes its vocabularies into the capability registry and its themes into selection, with `apiVersion` / `engines` checks and per-extension transactional loading
 - semantic operations + Revision conflict detection (in-memory)
 - CLI: `build` / `apply` / `check` / `fmt` / `ir` / `schema`
 - ESM package builds: `pnpm -r build` writes JS, declarations and source maps to
@@ -137,6 +138,7 @@ pnpm build        # packages (ESM + .d.ts), then the docs site; dead links fail
 ## What does not work yet
 
 - incremental lexing, LSP, MCP server
+- extension auto-discovery, extension sandbox and code extensions (shapes / components / renderers / importers)
 - ViewState, layout overrides, movement bounds and assisted dragging
 - component system, Canvas / HTML rendering
 - cross-axis row alignment, hard layout constraints, container ports, ELK adapter
@@ -153,6 +155,7 @@ packages/
   core/       Typed IR, diagnostics, values, source locations
   language/   lexer, parser, AST, CST, formatter, incremental parser session
   schema/     vocabulary, type/capability registry, manifest
+  extensions/ manifest loading, vocabulary composition and extension themes
   compiler/   symbol table, resolution, Draft, validation, pipeline, session, resolution graph
   view/       model → view selection and projection
   layout/     layout graph, deterministic compound layered engine, geometry
@@ -190,6 +193,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.5 Layout Constraints Specification](docs/spec/layout-constraints.md)
 - [V1.6 Compound Layout Specification](docs/spec/compound-layout.md)
 - [V1.7 Stable Layout Specification](docs/spec/stable-layout.md)
+- [V1.8 Declarative Extension Manifest Specification](docs/spec/extension-manifest.md)
 - [V1.4 Theme DSL Specification](docs/spec/theme-dsl.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)

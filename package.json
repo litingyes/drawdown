@@ -19,6 +19,7 @@
     "@drawdown/cli": "workspace:*",
     "@drawdown/compiler": "workspace:*",
     "@drawdown/core": "workspace:*",
+    "@drawdown/extensions": "workspace:*",
     "@drawdown/language": "workspace:*",
     "@drawdown/layout": "workspace:*",
     "@drawdown/operations": "workspace:*",

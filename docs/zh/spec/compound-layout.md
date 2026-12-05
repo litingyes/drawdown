@@ -21,7 +21,7 @@
 
 - Port；把边接到容器边界。
 - 绕开容器的边路由；容器感知的路径。
-- 跨层行对齐、硬约束、布局稳定性、`ViewState` 与 Web Worker。
+- 跨层行对齐、硬约束、`ViewState` 与 Web Worker。稳定布局已在 V1.7 落地，不在本规范范围。
 - 修改 DSL、语法、Typed IR 或文本投影。
 - 修改视图级分组的节点选择与组织方式。
 
@@ -189,7 +189,7 @@ axisStart = axisExtent - cursor - layerAxis
 - 容器是块，但约束目标仍必须是节点；引用不同作用域节点的约束会被忽略。
 - 边在节点之间路由，仍可能穿过容器框；容器 Port 与边界附着推迟。
 - 跨层行对齐需要行网格；硬约束与布局诊断仍推迟。
-- 布局稳定性（`ViewState`、上一版布局引导）与 Web Worker 属于后续里程碑。
+- 上一版布局引导已在 V1.7 以稳定布局落地；`ViewState` 与 Web Worker 仍属后续里程碑。
 - 因为 `LayoutEngine`、`LayoutIntent` 与 `LayoutResult` 未变，ELK 适配器以后可以替换引擎。
 
 ## 11. 示例

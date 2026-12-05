@@ -237,7 +237,7 @@ V1.1 intentionally stops at a conservative boundary:
 - rendering has no incremental path; View projection and layout reuse are specified in [incremental-view-layout.md](incremental-view-layout.md);
 - a session is synchronous and not safe for concurrent callers.
 
-The next steps are incremental lexing, nested syntax windows and stable layout repositioning. The declaration → edge resolution graph and structural dirty-region assembly are specified in [dependency-graph.md](dependency-graph.md); incremental View, Layout and Scene reuse are specified in [incremental-view-layout.md](incremental-view-layout.md) and [incremental-rendering.md](incremental-rendering.md).
+The next steps are incremental lexing and nested syntax windows; stable layout repositioning landed in V1.7 and declarative extension loading in V1.8. The declaration → edge resolution graph and structural dirty-region assembly are specified in [dependency-graph.md](dependency-graph.md); incremental View, Layout and Scene reuse are specified in [incremental-view-layout.md](incremental-view-layout.md) and [incremental-rendering.md](incremental-rendering.md).
 
 ## 9. Tests and metrics
 

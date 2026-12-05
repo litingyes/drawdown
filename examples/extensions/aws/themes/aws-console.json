@@ -1,0 +1,30 @@
+{
+  "extends": "default",
+  "background": "#f8fafc",
+  "geometry": {
+    "nodeGap": 28
+  },
+  "types": {
+    "aws:lambda": {
+      "fill": "#fef3c7",
+      "stroke": "#b45309",
+      "textColor": "#78350f"
+    },
+    "aws:s3": {
+      "fill": "#e0f2fe",
+      "stroke": "#0369a1",
+      "textColor": "#0c4a6e"
+    },
+    "aws:sqs": {
+      "fill": "#ede9fe",
+      "stroke": "#6d28d9",
+      "textColor": "#4c1d95"
+    }
+  },
+  "traits": {
+    "aws:managed": {
+      "stroke": "#db2777",
+      "strokeWidth": 2
+    }
+  }
+}

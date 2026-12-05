@@ -1,9 +1,9 @@
 # RFC 0007 · Extension system, AI-native protocol and interaction runtime
 
-- Status: Proposed
+- Status: Proposed (V1.8 implements declarative extension loading for vocabularies and themes; code extensions, MCP and the interaction runtime remain Deferred)
 - Stage: seventh stage (not written in the design conversation; filled in during repository initialization)
-- Corresponding decisions: E-001 … E-014
-- Implementation: Some of the interfaces for types, operations and the capability manifest are already in the repository; the full extension system and MCP are Deferred
+- Corresponding decisions: E-001 … E-014, E-018
+- Implementation: Types, operations and the capability manifest are in the repository; V1.8 adds the declarative manifest loader (`packages/extensions`). Code extensions, MCP and the interaction runtime are Deferred.
 
 ## 0. Why this phase
 
@@ -44,15 +44,15 @@ One extension = one npm package + a `drawdown` manifest field in `package.json`.
 
 ### 1.2 Extension kinds
 
-| Kind                | Provides                       | Contains code | V1                                                                          |
-| ------------------- | ------------------------------ | ------------- | --------------------------------------------------------------------------- |
-| vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph                                                         |
-| theme               | Tokens and semantic mapping    | No            | Built-in + declared paint and geometry (V1.4); extension manifests Deferred |
-| shape               | Geometric primitives           | No            | Built-in                                                                    |
-| component           | Visual components + slots      | No            | Deferred                                                                    |
-| renderer            | Rendering backend              | Yes           | SVG only                                                                    |
-| layout              | Layout engine                  | Yes           | Built-in layered only                                                       |
-| importer / exporter | Format conversion              | Yes           | Deferred                                                                    |
+| Kind                | Provides                       | Contains code | V1                                                                     |
+| ------------------- | ------------------------------ | ------------- | ---------------------------------------------------------------------- |
+| vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph; V1.8 declarative manifests                        |
+| theme               | Tokens and semantic mapping    | No            | Built-in + declared paint and geometry (V1.4); extension themes (V1.8) |
+| shape               | Geometric primitives           | No            | Built-in; extension shapes deferred                                    |
+| component           | Visual components + slots      | No            | Deferred                                                               |
+| renderer            | Rendering backend              | Yes           | SVG only                                                               |
+| layout              | Layout engine                  | Yes           | Built-in layered only                                                  |
+| importer / exporter | Format conversion              | Yes           | Deferred                                                               |
 
 ### 1.3 Registration, naming and capabilities
 
@@ -235,22 +235,22 @@ interface ViewState {
 
 ## 5. Decision record
 
-| ID    | Decision                                                                                                                            | Status                                                                   |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Proposed                                                                 |
-| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Proposed                                                                 |
-| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)                                    |
-| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                                                 |
-| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                                                   |
-| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Proposed                                                                 |
-| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (in-memory operations + structural text projection Implemented) |
-| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                                                   |
-| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)                                      |
-| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                                                 |
-| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                                                 |
-| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Proposed                                                                 |
-| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                                                 |
-| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                                                 |
+| ID    | Decision                                                                                                                            | Status                                                       |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Accepted (V1.8 loader Implemented)                           |
+| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Partial (vocabulary/theme Implemented; other kinds Deferred) |
+| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)                        |
+| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                                     |
+| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                                       |
+| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Accepted (Implemented)                                       |
+| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (Implemented, including chain rewriting)            |
+| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                                       |
+| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)                          |
+| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                                     |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                                     |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Partial (declarative data only; code extensions Deferred)    |
+| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                                     |
+| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                                     |
 
 ## 6. Open questions
 
@@ -263,21 +263,22 @@ interface ViewState {
 
 ## 7. Phased rollout
 
-| Phase         | Content                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| V1 (complete) | Built-in types/capabilities, semantic operations, Revision, `schema --json`, `ir --json`                 |
-| V1.1          | CST text projection (structural operations), operation dry-run, extension manifest loading (declarative) |
-| V2            | Shape/Theme extensions, ELK adapter, MCP server, LSP                                                     |
-| V3            | Interaction runtime, ViewState, undo/redo, collaboration                                                 |
+| Phase         | Content                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| V1 (complete) | Built-in types/capabilities, semantic operations, Revision, `schema --json`, `ir --json` |
+| V1.1          | CST text projection (structural operations), operation dry-run                           |
+| V1.8          | Declarative extension manifest loading: vocabulary and theme provides                    |
+| V2            | Shape/Theme extensions, ELK adapter, MCP server, LSP                                     |
+| V3            | Interaction runtime, ViewState, undo/redo, collaboration                                 |
 
 ## 8. V1 implementation status
 
-| Item                                       | Status                                                                                 |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Semantic operations + Revision + conflicts | Implemented (`packages/operations`)                                                    |
-| Capability manifest                        | Implemented (`drawdown schema --json`)                                                 |
-| Extension manifest and loading             | Deferred                                                                               |
-| Lossless CST                               | Implemented (`packages/language`)                                                      |
-| Text projection                            | Implemented for structural operations (`packages/patch`); move/annotate/chain deferred |
-| MCP / LSP                                  | Deferred                                                                               |
-| ViewState / interaction runtime            | Deferred                                                                               |
+| Item                                       | Status                                                                |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| Semantic operations + Revision + conflicts | Implemented (`packages/operations`)                                   |
+| Capability manifest                        | Implemented (`drawdown schema --json`)                                |
+| Extension manifest and loading             | Implemented for vocabularies and themes (V1.8, `packages/extensions`) |
+| Lossless CST                               | Implemented (`packages/language`)                                     |
+| Text projection                            | Implemented for every operation (`packages/patch`)                    |
+| MCP / LSP                                  | Deferred                                                              |
+| ViewState / interaction runtime            | Deferred                                                              |

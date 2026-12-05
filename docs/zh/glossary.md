@@ -62,6 +62,9 @@
 | 稳定布局       | Stable Layout              | 可选的布局模式：用上一版放置引导重排，存活块保持层与层内顺序，仍存活的层保持横轴起点。                                     |
 | 布局快照       | Layout Snapshot            | 会话内记录每个块的 scope、layer、index 与层起点；稳定重排消费它，它不进入 IR 或 Scene。                                    |
 | 位移           | Layout Movement            | 一次重排后报告的保持、移动、新增与删除的节点矩形数量。                                                                     |
+| 扩展           | Extension                  | 带 `drawdown` 清单的 npm 包，提供声明式 vocabulary 与 theme。                                                              |
+| 扩展清单       | Extension Manifest         | `package.json` 中的 `drawdown` 字段：`apiVersion`、`id`、`engines` 与 provide 列表。                                       |
+| 扩展宿主       | Extension Host             | 负责解析扩展 specifier 并读取其 JSON 文件的环境；加载器本身不做 I/O。                                                      |
 | 呈现会话       | Pipeline Session           | 编译器 session + View 投影 + Layout + Scene，随文本编辑更新。                                                              |
 | 场景补丁       | Scene Patch                | 两个 Scene Graph 之间的差异：新增、更新、删除的对象 id、最终 z-order 与复用计数。                                          |
 | 稳定场景 ID    | Stable Scene ID            | 由语义 id 与对象角色派生的 Scene 对象 id；语义 id 不变时跨编辑稳定。                                                       |

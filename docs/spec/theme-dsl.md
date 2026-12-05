@@ -29,7 +29,7 @@ Non-goals:
 - Per-view theme or geometry selection (`view { theme: ... }` is not part of
   V1.4).
 - Per-element geometry overrides, dragging or `ViewState`.
-- npm extension themes and theme manifests (E-002 remains Deferred).
+- extension themes are loaded from declarative manifests (V1.8); theme manifests that need code remain deferred.
 - Token aliases, semantic token indirection or CSS expressions.
 - Component recipes, slots or rich nodes.
 
@@ -149,9 +149,9 @@ responsible for a readable combination and values are not clamped.
   group. Themes are document-level; the declaring scope has no effect.
 - `types` and `traits` keys are object keys, so they must be single
   identifiers. They are canonicalized with TYPE-001: `service` becomes
-  `graph:service`. Namespaced type keys are not expressible in V1.4 because
-  object keys cannot contain `.` or `:`; this arrives with extension
-  vocabularies.
+  `graph:service`. Namespaced type keys are not expressible in a document theme because
+  object keys cannot contain `.` or `:`; V1.8 extension theme JSON can write
+  them directly, while document theme syntax remains future work.
 - Unknown Type or Trait keys are `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT` in
   Draft and errors in Strict. The canonical key is kept, so an extension that
   registers the Type later can match it.
@@ -313,9 +313,7 @@ Numbers are rounded to two decimals by the Layout, Scene and SVG layers.
 - Node labels do not wrap. `nodeHeight` is fixed, so a large `fontSize` needs a
   manually larger `nodeHeight` and `groupTitleHeight`.
 - No node padding, per-type sizing or per-edge label size tokens.
-- No extension themes; only document declarations and the built-ins.
-- `types`/`traits` keys are identifiers, so namespaced keys are not writable
-  yet.
+- Extension themes are available through declarative manifests (V1.8). A document theme cannot extend an extension theme, and document theme keys are identifiers, so a namespaced type such as `aws:lambda` is only writable in an extension theme JSON.
 - Colors are not validated as CSS; theming accepts any non-empty string and
   relies on SVG attribute escaping.
 - Group frames always use the `group` section; a `graph:group` type style is
@@ -335,4 +333,5 @@ Numbers are rounded to two decimals by the Layout, Scene and SVG layers.
 | CLI `--theme` and Playground selection           | Implemented                                           |
 | Paint tokens never change geometry               | Implemented and tested                                |
 | SVG attribute escaping                           | Implemented                                           |
-| Per-view themes, ViewState, extension themes     | Deferred                                              |
+| Per-view themes, ViewState                       | Deferred                                              |
+| Extension themes through manifests               | Available (V1.8); document themes cannot extend them  |

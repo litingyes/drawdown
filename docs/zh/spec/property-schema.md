@@ -77,7 +77,7 @@ graph "Plan" {
 
 Trait 与 Type 一样接受点号命名空间写法：`with demo.audited` 会归一化为 `demo:audited`。
 
-Registry 由宿主注入。V1.1 不能在文档里声明 Schema，扩展 manifest 加载仍然是 Deferred（E-001）。
+Registry 由宿主注入。V1.1 不能在文档里声明 Schema；扩展 manifest 加载已在 V1.8 落地（`@drawdown/extensions`）。
 
 ## 3. Schema 语言
 
@@ -289,7 +289,7 @@ Deferred：
 - 属性级源码 span；
 - 应用 `default`、类型转换与 `format`；
 - 跨字段约束（`if` / `then`、依赖）；
-- 在文档中声明 Schema，或从扩展 manifest 加载；
+- 在文档中声明 Schema（扩展 manifest 的 Schema 已在 V1.8 加载）；
 - 带参数的 Trait。
 
 ## 11. 验收不变量

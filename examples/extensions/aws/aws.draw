@@ -1,0 +1,16 @@
+graph "AWS reference" {
+  client: person "Client"
+  web: application "Web"
+
+  api: aws.lambda "Orders Lambda" with aws.managed {
+    runtime: "nodejs22.x"
+    memory: 512
+  }
+  bucket: aws.s3 "Orders bucket"
+  queue: aws.sqs "Events"
+
+  client -> web
+  web -> api: "POST /orders"
+  api -> bucket: "write"
+  api -> queue: "enqueue"
+}

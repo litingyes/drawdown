@@ -6,8 +6,9 @@ import { fmtCommand } from "./commands/fmt.ts";
 import { irCommand } from "./commands/ir.ts";
 import { schemaCommand } from "./commands/schema.ts";
 import { processIo, type CliIo } from "./io.ts";
+import { VERSION } from "./version.ts";
 
-export const VERSION = "0.1.0";
+export { VERSION };
 
 export const HELP = `drawdown ${VERSION}
 Express ideas. Draw structures.
@@ -33,6 +34,7 @@ options:
   --check            Exit 1 when the input is not formatted (fmt)
   --ops <file|json>  Operations to apply (apply)
   --base-revision <hash>  Expected document revision (apply)
+  --extension <path>  Load a declarative extension package (repeatable; build/apply/check/ir/schema)
   --json             Print the structured apply result (apply)
   -h, --help         Show this message
   -v, --version      Print the version

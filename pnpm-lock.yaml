@@ -194,6 +194,9 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:packages/core
+      '@drawdown/extensions':
+        specifier: workspace:*
+        version: link:packages/extensions
       '@drawdown/language':
         specifier: workspace:*
         version: link:packages/language
@@ -248,6 +251,9 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+      '@drawdown/extensions':
+        specifier: workspace:*
+        version: link:../extensions
       '@drawdown/language':
         specifier: workspace:*
         version: link:../language
@@ -289,6 +295,18 @@ importers:
         version: link:../theme
 
   packages/core: {}
+
+  packages/extensions:
+    dependencies:
+      '@drawdown/core':
+        specifier: workspace:*
+        version: link:../core
+      '@drawdown/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@drawdown/theme':
+        specifier: workspace:*
+        version: link:../theme
 
   packages/language:
     dependencies:

@@ -1,0 +1,16 @@
+{
+  "name": "@drawdown-examples/aws",
+  "version": "0.1.0",
+  "private": true,
+  "drawdown": {
+    "apiVersion": "0.1",
+    "id": "examples.aws",
+    "engines": { "drawdown": ">=0.1.0 <0.2.0" },
+    "provides": {
+      "vocabularies": ["./vocabularies/aws.json"],
+      "themes": [
+        { "name": "aws-console", "path": "./themes/aws-console.json" }
+      ]
+    }
+  }
+}

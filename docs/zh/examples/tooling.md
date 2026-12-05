@@ -61,6 +61,35 @@ pnpm exec drawdown schema
 
 清单由编译器使用的同一个 registry 生成。清单里没有的类型，编译器里也没有。属性列里的 `*` 表示 required；没有 Schema 的类型接受任意属性，内置 graph Schema 刻意保持开放。
 
+## 声明式扩展
+
+一个扩展就是带 `drawdown` 字段的 npm 包。宿主用 `--extension` 显式加载它；编译器仍然只接收同一个 `CapabilityRegistry` 接口。
+
+```json
+{
+  "drawdown": {
+    "apiVersion": "0.1",
+    "id": "acme.aws",
+    "engines": { "drawdown": ">=0.1.0 <0.2.0" },
+    "provides": {
+      "vocabularies": ["./vocabularies/aws.json"],
+      "themes": [{ "name": "aws-console", "path": "./themes/aws.json" }]
+    }
+  }
+}
+```
+
+```bash
+pnpm exec drawdown build examples/extensions/aws/aws.draw \
+  --extension examples/extensions/aws \
+  --theme aws-console \
+  --out /tmp/aws.svg
+
+pnpm exec drawdown schema --extension examples/extensions/aws
+```
+
+vocabulary 文件添加类型、Trait 与属性 Schema；theme 文件沿用 `theme` 块的绘制与几何规则。`schema --extension` 会包含扩展词汇表，Agent 看到的与编译器使用的是同一份能力。本版本的扩展是声明式的：没有 shapes、components、renderers、importers 或沙箱。详见 [V1.8 规范](/zh/spec/extension-manifest)。
+
 ## 确定性与测试
 
 - 同一份源码的两次渲染逐字节相同。

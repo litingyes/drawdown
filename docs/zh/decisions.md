@@ -121,25 +121,26 @@
 
 ## E · 扩展与 AI 协议（第七阶段，本次新增）
 
-| ID    | 决策                                                                                       | 状态     | 实现                                                |
-| ----- | ------------------------------------------------------------------------------------------ | -------- | --------------------------------------------------- |
-| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                      | Proposed | 未实现                                              |
-| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter | Proposed | 未实现                                              |
-| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                              | Accepted | Done（内置）                                        |
-| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                   | Accepted | Done                                                |
-| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                  | Accepted | Done                                                |
-| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                        | Proposed | 未实现                                              |
-| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                               | Accepted | Partial（内存操作 + 文本投影；chain link 改写待做） |
-| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                       | Accepted | Done                                                |
-| E-009 | AI 发现：`drawdown schema --json` + MCP                                                    | Accepted | Partial（CLI 清单）                                 |
-| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                      | Proposed | 未实现                                              |
-| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                         | Proposed | 未实现                                              |
-| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                       | Proposed | 未实现                                              |
-| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                   | Proposed | 未实现                                              |
-| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                               | Accepted | Done（冲突诊断）                                    |
-| E-015 | 移动元素时把声明带显式 `id:` 写进目标容器，并重写所有解析到它的端点                        | Accepted | Done                                                |
-| E-016 | annotation id 与数组顺序由文本决定；投影只对齐，不写入 id                                  | Accepted | Done                                                |
-| E-017 | 链语句按需拆分：未改动段保留为链，被改动或需要固定 id 的链接单独成边并写显式 id            | Accepted | Done                                                |
+| ID    | 决策                                                                                                                         | 状态     | 实现                                              |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------- |
+| E-001 | 扩展单元 = npm 包 + `drawdown` 清单，不修改 Core 语法                                                                        | Accepted | Done（`@drawdown/extensions` 声明式加载）         |
+| E-002 | 扩展种类：vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Partial  | vocabulary + theme 已实现（V1.8）；其余 Deferred  |
+| E-003 | 类型命名空间 `prefix:name`，内置 core / graph，冲突为注册错误                                                                | Accepted | Done（内置）                                      |
+| E-004 | 能力注册表由宿主注入，编译核心保持纯函数                                                                                     | Accepted | Done                                              |
+| E-005 | 未知类型 / Trait：Draft 警告，Strict 错误                                                                                    | Accepted | Done                                              |
+| E-006 | 清单版本 apiVersion + engines；不兼容扩展跳过并诊断                                                                          | Accepted | Done（文档化范围子集；不兼容跳过）                |
+| E-007 | 语义操作是 AI / 画布唯一变更入口，文本是投影                                                                                 | Accepted | Done（内存操作 + 结构文本投影 + chain link 改写） |
+| E-008 | Revision 内容哈希 + baseRevision，冲突结构化、不半写                                                                         | Accepted | Done                                              |
+| E-009 | AI 发现：`drawdown schema --json` + MCP                                                                                      | Accepted | Partial（CLI 清单）                               |
+| E-010 | 布局覆盖属于 ViewState，不进 DSL / IR                                                                                        | Proposed | 未实现                                            |
+| E-011 | 交互编辑映射为操作；拖拽不修改语义                                                                                           | Proposed | 未实现                                            |
+| E-012 | 信任边界：声明式扩展安全，代码扩展显式信任，SVG 净化                                                                         | Partial  | 声明式加载是纯数据、路径受限；代码扩展 Deferred   |
+| E-013 | Undo/Redo = 操作事务日志，文本与画布共享                                                                                     | Proposed | 未实现                                            |
+| E-014 | V1 不做 CRDT，冲突以诊断暴露                                                                                                 | Accepted | Done（冲突诊断）                                  |
+| E-015 | 移动元素时把声明带显式 `id:` 写进目标容器，并重写所有解析到它的端点                                                          | Accepted | Done                                              |
+| E-016 | annotation id 与数组顺序由文本决定；投影只对齐，不写入 id                                                                    | Accepted | Done                                              |
+| E-017 | 链语句按需拆分：未改动段保留为链，被改动或需要固定 id 的链接单独成边并写显式 id                                              | Accepted | Done                                              |
+| E-018 | 声明式扩展加载：显式 specifier、同步宿主、每个扩展一个事务、支持 vocabulary/theme provides、文档化版本范围子集、文件路径受限 | Accepted | Done（V1.8，`@drawdown/extensions`）              |
 
 ## V · 仓库初始化决策
 
@@ -163,3 +164,4 @@
 | V-016 | 第 11 个私有包 `@drawdown/pipeline` 负责呈现会话；View 与 Layout 保留各自层内的增量原语                                                                                                                                                             | 对齐 `CompilerSession`，同时不让依赖方向倒挂；编译器仍在 View/Layout 之下                                                                            |
 | V-017 | 第 12 个私有包 `@drawdown/theme` 负责 Theme 模型、内置主题、主题 spec 与选择；compiler、renderer、pipeline 依赖它                                                                                                                                   | 让 Theme 成为真正的层而不是 renderer 的子模块，并为未来的扩展主题留出位置                                                                            |
 | V-018 | 包增加可选的 ESM 构建：`vp pack`（Vite+ 内置 tsdown）为每个包生成带 source map 的 `dist/index.js` 与 `dist/index.d.ts`；工作区内 `exports` 继续解析 `src`，`publishConfig` 保存 dist 的 exports 与 CLI 的 bin，供 `pnpm pack` / `pnpm publish` 使用 | 开发、测试、文档仍由 Node 直接运行 TS，同时具备可分发的构建产物；`publishConfig` 是 pnpm / yarn 的能力，包保持 private、版本保持 0.0.0，发布另行决定 |
+| V-019 | 第 13 个私有包 `@drawdown/extensions` 负责清单加载与 registry 合成；编译器仍只接收注入的 registry                                                                                                                                                   | 把宿主 I/O 与包解析挡在编译器之外，并给 MCP/LSP 一个可复用的加载器，而不是重复实现清单解析                                                           |

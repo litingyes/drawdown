@@ -237,7 +237,7 @@ V1.1 有意停在保守边界：
 - 渲染没有增量路径；View 投影与布局复用见[增量视图投影与布局规范](incremental-view-layout.md)；
 - session 是同步的，不支持并发调用。
 
-下一步是增量词法、嵌套语法窗口与稳定布局重排。声明 → 边的解析图与结构编辑脏区装配见[依赖图规范](dependency-graph.md)；增量 View、Layout 与 Scene 复用见[增量视图投影与布局规范](incremental-view-layout.md)与[增量场景渲染规范](incremental-rendering.md)。
+下一步是增量词法与嵌套语法窗口；稳定布局重排已在 V1.7 落地，声明式扩展清单加载已在 V1.8 落地。声明 → 边的解析图与结构编辑脏区装配见[依赖图规范](dependency-graph.md)；增量 View、Layout 与 Scene 复用见[增量视图投影与布局规范](incremental-view-layout.md)与[增量场景渲染规范](incremental-rendering.md)。
 
 ## 9. 测试与指标
 

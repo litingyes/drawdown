@@ -60,7 +60,8 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 
 ## M4 · Ecosystem and AI
 
-- [ ] Extension manifest loading (declarative)
+- [x] Extension manifest loading (declarative), vocabulary and theme provides (V1.8)
+- [ ] Extension auto-discovery and dependency resolution
 - [ ] Extension sandbox and permissions
 - [ ] MCP server and LSP
 - [ ] Interactive runtime: selection, dragging, creating edges

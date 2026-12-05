@@ -22,7 +22,7 @@
 
 - 视图级主题或几何选择（V1.4 没有 `view { theme: ... }`）。
 - 元素级几何覆盖、拖拽或 `ViewState`。
-- npm 扩展主题与主题清单（E-002 仍为 Deferred）。
+- 扩展主题通过声明式清单加载（V1.8）；需要代码的主题清单仍 Deferred。
 - token 别名、语义 token 间接层或 CSS 表达式。
 - Component / Slot / 富节点。
 
@@ -127,7 +127,7 @@ theme "Paper" {
 - 主题名在文档内唯一。重名是 `E_DUPLICATE_THEME`，保留第一个声明。
 - `default` 与 `blueprint` 是内置主题名，保留使用；用这两个名字声明主题会报 `E_DUPLICATE_THEME`。
 - 主题可以出现在 graph 块内任何位置，包括 group 内。主题是文档级的，声明作用域不影响生效范围。
-- `types` 与 `traits` 的键是对象键，因此只能是单个标识符。它们按 TYPE-001 规范化：`service` → `graph:service`。对象键不能包含 `.` 或 `:`，所以 V1.4 还无法写带命名空间的类型键；这会在扩展词汇表落地时解决。
+- `types` 与 `traits` 的键是对象键，因此只能是单个标识符。它们按 TYPE-001 规范化：`service` → `graph:service`。对象键不能包含 `.` 或 `:`，所以文档主题还无法写带命名空间的类型键；V1.8 的扩展主题 JSON 可以直接写，文档主题的语法支持仍待后续。
 - 未知 Type / Trait 键在 Draft 中是 `W_UNKNOWN_TYPE` / `W_UNKNOWN_TRAIT`，在 Strict 中是错误。规范化后的键仍会保留，便于扩展注册后匹配。
 
 ### 2.4 顶层几何 token 会被拒绝
@@ -229,8 +229,7 @@ Draft 下忽略非法值，主题其余部分生效；Strict 下同一个码升�
 - 没有视图级主题或几何选择，也没有 `ViewState` 持久化。
 - 节点标签不换行。`nodeHeight` 是固定值，较大的 `fontSize` 需要手动配合更大的 `nodeHeight` 与 `groupTitleHeight`。
 - 没有节点内边距、按类型尺寸或按边标签尺寸的 token。
-- 没有扩展主题；只有文档声明与内置主题。
-- `types` / `traits` 的键是标识符，暂时写不出带命名空间的键。
+- 扩展主题通过声明式清单可用（V1.8）。文档主题不能 extends 扩展主题；文档主题键是标识符，因此 `aws:lambda` 这类命名空间类型只能写在扩展主题 JSON 里。
 - 颜色不按 CSS 语法校验；任何非空字符串都可接受，安全由 SVG 属性转义保证。
 - 分组框始终使用 `group` 段；`graph:group` 类型样式不会用于分组框。
 
@@ -248,4 +247,5 @@ Draft 下忽略非法值，主题其余部分生效；Strict 下同一个码升�
 | CLI `--theme` 与 Playground 选择          | 已实现                                            |
 | 绘制不改变几何的保证                      | 已实现并有测试                                    |
 | SVG 属性转义                              | 已实现                                            |
-| 视图级主题、ViewState、扩展主题           | 暂缓                                              |
+| 视图级主题、ViewState                     | 暂缓                                              |
+| 声明式扩展主题                            | 可用（V1.8）；文档主题不能 extends 扩展主题       |

@@ -121,6 +121,8 @@ export default defineConfig({
             "packages/theme/src/types.ts": 7,
             "packages/theme/src/values.ts": 7,
             "packages/compiler/src/index.ts": 10,
+            "packages/extensions/src/index.ts": 11,
+            "packages/extensions/src/types.ts": 8,
             "packages/schema/src/registry.ts": 11,
             "docs/.vitepress/examples/catalog/index.ts": 7,
             "docs/.vitepress/examples/catalog/types.ts": 15,

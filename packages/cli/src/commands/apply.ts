@@ -7,6 +7,7 @@ import {
   type TextProjectionResult,
 } from "@drawdown/patch";
 import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { loadExtensionContext } from "../extensions.ts";
 import { type CliIo } from "../io.ts";
 import { printDiagnostics } from "./shared.ts";
 
@@ -32,6 +33,10 @@ export function applyCommand(args: ParsedArgs, io: CliIo) {
 
   if (text === null) return 2;
 
+  const context = loadExtensionContext(args, io);
+
+  if (context === null) return 1;
+
   const inputOperations = readOperations(operationsArgument, io);
 
   if (inputOperations === null) return 2;
@@ -45,6 +50,7 @@ export function applyCommand(args: ParsedArgs, io: CliIo) {
     {
       path,
       strict: hasFlag(args, "--strict"),
+      registry: context.registry,
       ...(baseRevision === undefined ? {} : { baseRevision }),
     },
   );

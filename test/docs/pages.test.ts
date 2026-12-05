@@ -55,3 +55,9 @@ void test("the stable layout specification exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/spec/stable-layout.md`));
 });
+
+void test("the extension manifest specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/extension-manifest.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/extension-manifest.md`));
+});

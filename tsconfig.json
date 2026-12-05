@@ -17,6 +17,7 @@
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@drawdown/core": ["./packages/core/src/index.ts"],
+      "@drawdown/extensions": ["./packages/extensions/src/index.ts"],
       "@drawdown/language": ["./packages/language/src/index.ts"],
       "@drawdown/schema": ["./packages/schema/src/index.ts"],
       "@drawdown/theme": ["./packages/theme/src/index.ts"],

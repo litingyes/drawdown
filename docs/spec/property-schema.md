@@ -85,7 +85,7 @@ Traits accept the same dotted namespace form as types: `with demo.audited`
 canonicalizes to `demo:audited`.
 
 The registry is injected by the host. V1.1 has no way to declare a schema in a
-document, and extension-manifest loading remains Deferred (E-001).
+document; extension manifest loading landed in V1.8 (`@drawdown/extensions`).
 
 ## 3. Schema language
 
@@ -346,7 +346,7 @@ Deferred:
 - property-level source spans;
 - applying `default`, coercion and `format`;
 - cross-field constraints (`if` / `then`, dependencies);
-- schemas declared in a document or loaded from an extension manifest;
+- schemas declared in a document (extension manifest schemas load through V1.8);
 - parameterized Traits.
 
 ## 11. Acceptance invariants

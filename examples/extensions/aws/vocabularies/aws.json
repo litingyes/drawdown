@@ -1,0 +1,40 @@
+{
+  "prefix": "aws",
+  "uri": "https://example.com/drawdown/vocabularies/aws",
+  "version": "0.1.0",
+  "types": [
+    {
+      "id": "aws:lambda",
+      "extends": "graph:node",
+      "capabilities": [],
+      "shape": "rounded-rect",
+      "description": "A serverless function.",
+      "schema": {
+        "properties": {
+          "runtime": { "type": "string" },
+          "memory": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "id": "aws:s3",
+      "extends": "graph:database",
+      "capabilities": [],
+      "shape": "cylinder",
+      "description": "An object store."
+    },
+    {
+      "id": "aws:sqs",
+      "extends": "graph:queue",
+      "capabilities": [],
+      "shape": "queue",
+      "description": "A message queue."
+    }
+  ],
+  "traits": [
+    {
+      "id": "aws:managed",
+      "description": "Managed by the cloud provider."
+    }
+  ]
+}
