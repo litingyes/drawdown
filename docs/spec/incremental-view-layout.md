@@ -106,10 +106,12 @@ interface LayoutState {
   readonly view: ViewProjection;
   readonly layout: LayoutResult;
   readonly intent: LayoutIntent;
+  readonly snapshot?: LayoutSnapshot;
+  readonly stability?: "cold" | "stable";
 }
 ```
 
-The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight` or `direction` must invalidate geometry even when the View is unchanged. A change to the view constraints also invalidates geometry, because the constraints are part of the geometry key.
+The state carries the View, the Layout and the resolved intent. Keeping the intent is required: changing `fontSize`, `nodeGap`, `layerGap`, `padding`, `groupPadding`, `groupTitleHeight`, `minNodeWidth`, `nodeHeight` or `direction` must invalidate geometry even when the View is unchanged. A change to the view constraints also invalidates geometry, because the constraints are part of the geometry key. `snapshot` and `stability` were added in V1.7 for [stable layout](stable-layout.md); they are session state and do not enter the geometry key.
 
 ### 4.2 Geometry key
 
@@ -155,7 +157,11 @@ A full `layoutLayered` run is used when:
 - the geometry key differs;
 - a cached node or edge rectangle/point is missing (defensive).
 
-The fallback is normal. It is also the only path that can reposition existing nodes.
+The fallback is normal. It can reposition existing nodes. Since V1.7 a caller can
+opt into [stable layout](stable-layout.md) instead: when the geometry key
+differs, the previous placement guides layering, in-layer order and layer
+offsets, so survivors keep their place. The cold fallback stays the reference
+and the stable path has its own contract.
 
 ## 5. Mode selection
 
@@ -168,6 +174,10 @@ The fallback is normal. It is also the only path that can reposition existing no
 | `relaid`    | previous presentation exists; geometry key changed                                                  | dirty projection as needed; full deterministic layout |
 | `full`      | no previous renderable presentation (initial or after recovery)                                     | full projection and cold layout                       |
 | `invalid`   | the compilation state is not `valid`                                                                | no View, no Layout; clear the cached state            |
+
+`stats.layout` stays `reused` or `recomputed`: stable repositioning is a
+recompute variant, not a fifth mode. Its movement counters are described in
+[stable-layout.md](stable-layout.md).
 
 Typical edits:
 
@@ -200,12 +210,14 @@ V1.1 intentionally stops at geometry reuse:
 
 - lexing is still whole-document and parse windows are top-level statements (see [incremental.md](incremental.md));
 - the View projection traverses every element and relationship; it reuses objects but not traversal;
-- layout is reused or recomputed, never incrementally repositioned: there is no previous-layout guidance, no movement bound and no `ViewState`;
+- layout is reused or recomputed; the opt-in [stable path](stable-layout.md) guides a recompute with the previous placement, but geometry is never patched incrementally, and there is still no movement bound and no `ViewState`;
 - rendering keeps the Scene Graph incremental, but the SVG backend still serializes the whole Scene; see [incremental-rendering.md](incremental-rendering.md);
 - View selection and view-level grouping are handled by reprojection (see [view-selection.md](view-selection.md)); compound scopes are rebuilt from the projected group kinds and membership on every full layout; cross-file import remains out of scope;
 - the session is synchronous and not safe for concurrent callers.
 
-Stable repositioning is the next layout milestone (M2, L-012). It needs a separate quality contract because it cannot promise equality with a cold layout.
+Stable repositioning landed in V1.7 (M2, L-012) as an opt-in mode with its own
+quality contract, because it cannot promise equality with a cold layout. The
+`ViewState`, assisted dragging and movement bounds remain deferred.
 
 ## 9. Tests and metrics
 
@@ -217,4 +229,5 @@ Stable repositioning is the next layout milestone (M2, L-012). It needs a separa
 - option changes (`fontSize`, `nodeGap`, `minNodeWidth`, `nodeHeight`, explicit direction) must never be hidden by a stale `LayoutState`;
 - a flat-geometry lock pins the V1.5 `LayoutResult` fingerprints for documents without containment groups, so compound layout cannot silently move them;
 - compound relayout assertions (label change recomputes, property change reuses, every update equals a cold layout) use the same full-chain comparison as the flat cases;
+- stable repositioning has its own test files (`test/layout/stability.test.ts`, `test/pipeline/stability.test.ts`); they assert that the cold path is unchanged, that survivors keep layer and order, that movement is reported, and that a stable Scene still equals a cold `buildScene` of the current layout;
 - existing formatter, CST, compiler and golden SVG tests remain unchanged.

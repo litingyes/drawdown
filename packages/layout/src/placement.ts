@@ -1,8 +1,14 @@
 import { type Id } from "@drawdown/core";
 import { type Direction } from "@drawdown/view";
-import { applyAlignLayers, orderLayer, pinLayer } from "./constraints.ts";
+import {
+  compactLayers,
+  applyAlignLayers,
+  orderLayer,
+  pinLayer,
+} from "./constraints.ts";
 import { type Size } from "./graph.ts";
 import { assignBaseLayers, buildLayers } from "./layers.ts";
+import { type BlockSnapshot, type LayoutSnapshot } from "./stability.ts";
 
 export interface PlacementEdge {
   readonly source: Id;
@@ -28,6 +34,10 @@ export interface PlacementInput {
   readonly nodeGap: number;
   readonly layerGap: number;
   readonly constraints?: PlacementConstraints;
+  /** Containment group id, or null at the root; matches previous blocks. */
+  readonly scope?: Id | null;
+  /** Previous placement, present only in stable mode. */
+  readonly snapshot?: LayoutSnapshot;
 }
 
 export interface ScopePlacement {
@@ -37,6 +47,10 @@ export interface ScopePlacement {
   >;
   readonly width: number;
   readonly height: number;
+  /** Final layer order after barycenter and the explicit constraints. */
+  readonly layers: readonly (readonly Id[])[];
+  /** Cross-axis start of every layer inside the scope content box. */
+  readonly offsets: readonly number[];
 }
 
 function pushNeighbor(map: Map<string, string[]>, key: string, value: string) {
@@ -59,6 +73,9 @@ export function placeScope(input: PlacementInput) {
   const { ids, sizes, edges, direction, nodeGap, layerGap, constraints } =
     input;
 
+  const scope = input.scope ?? null;
+  const previous = input.snapshot;
+
   const predecessors = new Map<string, string[]>();
   const successors = new Map<string, string[]>();
 
@@ -77,12 +94,30 @@ export function placeScope(input: PlacementInput) {
     pushNeighbor(successors, edge.source, edge.target);
   }
 
-  const layerOf = applyAlignLayers(
+  const align = constraints?.align ?? [];
+
+  const cold = applyAlignLayers(
     ids,
     assignBaseLayers(ids, predecessors),
     predecessors,
-    constraints?.align ?? [],
+    align,
   );
+
+  const stableScope =
+    previous !== undefined &&
+    ids.some((id) => previous.blocks.get(id)?.scope === scope);
+
+  const layerOf =
+    previous === undefined
+      ? cold
+      : stableLayers({
+          ids,
+          cold,
+          predecessors,
+          blocks: previous.blocks,
+          scope,
+          allow: align.length === 0,
+        });
 
   const layers = buildLayers(ids, layerOf);
 
@@ -112,28 +147,39 @@ export function placeScope(input: PlacementInput) {
     return sum / list.length;
   };
 
-  for (let pass = 0; pass < 4; pass += 1) {
-    const downward = pass % 2 === 0;
-    const indices: number[] = [];
+  if (!stableScope) {
+    for (let pass = 0; pass < 4; pass += 1) {
+      const downward = pass % 2 === 0;
+      const indices: number[] = [];
 
-    for (let index = 0; index < layers.length; index += 1) {
-      indices.push(downward ? index : layers.length - 1 - index);
+      for (let index = 0; index < layers.length; index += 1) {
+        indices.push(downward ? index : layers.length - 1 - index);
+      }
+
+      for (const layerIndex of indices) {
+        const layer = layers[layerIndex]!;
+        const neighborMap = downward ? predecessors : successors;
+
+        layer.sort((first, second) => {
+          const difference =
+            barycenter(first, neighborMap) - barycenter(second, neighborMap);
+
+          if (Math.abs(difference) > 1e-9) return difference;
+
+          return (orderOf.get(first) ?? 0) - (orderOf.get(second) ?? 0);
+        });
+
+        updateIndexes();
+      }
     }
-
-    for (const layerIndex of indices) {
-      const layer = layers[layerIndex]!;
-      const neighborMap = downward ? predecessors : successors;
-
-      layer.sort((first, second) => {
-        const difference =
-          barycenter(first, neighborMap) - barycenter(second, neighborMap);
-
-        if (Math.abs(difference) > 1e-9) return difference;
-
-        return (orderOf.get(first) ?? 0) - (orderOf.get(second) ?? 0);
+  } else if (previous !== undefined) {
+    for (let index = 0; index < layers.length; index += 1) {
+      layers[index] = stableOrder({
+        ids,
+        layer: layers[index]!,
+        blocks: previous.blocks,
+        scope,
       });
-
-      updateIndexes();
     }
   }
 
@@ -175,6 +221,21 @@ export function placeScope(input: PlacementInput) {
     0,
   );
 
+  const offsets = layers.map((layer, index) => {
+    const retained =
+      stableScope && previous !== undefined
+        ? reusedOffset({ layer, blocks: previous.blocks, scope })
+        : undefined;
+
+    return retained ?? (maxCross - layerMetrics[index]!.cross) / 2;
+  });
+
+  const crossExtent = layerMetrics.reduce(
+    (largest, metric, index) =>
+      Math.max(largest, offsets[index]! + metric.cross),
+    0,
+  );
+
   const totalAxis = layerMetrics.reduce((sum, metric) => sum + metric.axis, 0);
 
   const axisExtent = totalAxis + layerGap * Math.max(0, layers.length - 1);
@@ -185,10 +246,11 @@ export function placeScope(input: PlacementInput) {
   for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
     const layer = layers[layerIndex]!;
     const metrics = layerMetrics[layerIndex]!;
+    const offset = offsets[layerIndex]!;
 
     const axisStart = reversed ? axisExtent - cursor - metrics.axis : cursor;
 
-    let crossCursor = (maxCross - metrics.cross) / 2;
+    let crossCursor = offset;
 
     for (const id of layer) {
       const size = sizes.get(id) ?? { width: 0, height: 0 };
@@ -215,8 +277,125 @@ export function placeScope(input: PlacementInput) {
     if (layerIndex < layers.length - 1) cursor += layerGap;
   }
 
-  const width = horizontal ? axisExtent : maxCross;
-  const height = horizontal ? maxCross : axisExtent;
+  const width = horizontal ? axisExtent : crossExtent;
+  const height = horizontal ? crossExtent : axisExtent;
 
-  return { positions, width, height } satisfies ScopePlacement;
+  return { positions, width, height, layers, offsets } satisfies ScopePlacement;
+}
+
+interface StableLayersInput {
+  readonly ids: readonly Id[];
+  readonly cold: ReadonlyMap<Id, number>;
+  readonly predecessors: ReadonlyMap<string, readonly string[]>;
+  readonly blocks: ReadonlyMap<Id, BlockSnapshot>;
+  readonly scope: Id | null;
+  readonly allow: boolean;
+}
+
+function stableLayers(input: StableLayersInput) {
+  const { ids, cold, predecessors, blocks, scope, allow } = input;
+
+  if (!allow) return new Map(cold);
+
+  const layered = new Map<Id, number>(cold);
+
+  const order = ids
+    .map((id, index) => ({ id, index }))
+    .toSorted(
+      (first, second) =>
+        (cold.get(first.id) ?? 0) - (cold.get(second.id) ?? 0) ||
+        first.index - second.index,
+    )
+    .map((entry) => entry.id);
+
+  for (const id of order) {
+    const base = cold.get(id) ?? 0;
+    const previous = blocks.get(id);
+    const hint = previous?.scope === scope ? previous.layer : undefined;
+
+    let wanted = hint === undefined ? base : Math.max(base, hint);
+
+    for (const predecessor of predecessors.get(id) ?? []) {
+      wanted = Math.max(wanted, (layered.get(predecessor) ?? 0) + 1);
+    }
+
+    layered.set(id, wanted);
+  }
+
+  return compactLayers(layered);
+}
+
+interface StableOrderInput {
+  readonly ids: readonly Id[];
+  readonly layer: readonly Id[];
+  readonly blocks: ReadonlyMap<Id, BlockSnapshot>;
+  readonly scope: Id | null;
+}
+
+function stableOrder(input: StableOrderInput) {
+  const { ids, layer, blocks, scope } = input;
+
+  const declaration = new Map<Id, number>(
+    ids.map((id, index) => [id, index] as const),
+  );
+
+  const survivors = layer.filter((id) => blocks.get(id)?.scope === scope);
+
+  if (survivors.length === 0) return [...layer];
+
+  const keyOf = new Map<Id, number>();
+
+  for (const id of layer) {
+    const previous = blocks.get(id);
+
+    if (previous?.scope === scope) {
+      keyOf.set(id, previous.index * 2);
+
+      continue;
+    }
+
+    const declaredAt = declaration.get(id) ?? 0;
+
+    let anchor = -1;
+
+    for (const survivor of survivors) {
+      const survivorIndex = blocks.get(survivor)?.index ?? 0;
+
+      if ((declaration.get(survivor) ?? 0) < declaredAt) {
+        anchor = Math.max(anchor, survivorIndex);
+      }
+    }
+
+    keyOf.set(id, anchor * 2 + 1);
+  }
+
+  return layer.toSorted(
+    (first, second) =>
+      (keyOf.get(first) ?? 0) - (keyOf.get(second) ?? 0) ||
+      (declaration.get(first) ?? 0) - (declaration.get(second) ?? 0),
+  );
+}
+
+interface ReusedOffsetInput {
+  readonly layer: readonly Id[];
+  readonly blocks: ReadonlyMap<Id, BlockSnapshot>;
+  readonly scope: Id | null;
+}
+
+function reusedOffset(input: ReusedOffsetInput) {
+  const { layer, blocks, scope } = input;
+
+  const values = new Set<number>();
+
+  for (const id of layer) {
+    const previous = blocks.get(id);
+
+    if (previous?.scope === scope) values.add(previous.crossOffset);
+  }
+
+  if (values.size !== 1) return undefined;
+
+  for (const value of values) return value;
+
+  return undefined;
 }

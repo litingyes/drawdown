@@ -1,5 +1,6 @@
 import { type Id, type TypeRef } from "@drawdown/core";
 import { type Direction, type ViewProjection } from "@drawdown/view";
+import { type LayoutStability } from "./stability.ts";
 
 export interface Point {
   readonly x: number;
@@ -92,6 +93,12 @@ export interface LayoutOptions {
   readonly groupTitleHeight?: number;
   readonly minNodeWidth?: number;
   readonly nodeHeight?: number;
+  /**
+   * Opt into stable repositioning of a relayout. This is not a geometry token:
+   * it is absent from the geometry key and only decides whether a previous
+   * snapshot guides the next layout.
+   */
+  readonly stability?: LayoutStability;
 }
 
 export const DEFAULT_INTENT: Omit<LayoutIntent, "direction"> = {

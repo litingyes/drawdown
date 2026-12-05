@@ -9,6 +9,8 @@ export interface SessionSummary {
   readonly reusedScene: number;
   readonly rebuiltScene: number;
   readonly removedScene: number;
+  readonly movedLayout: number;
+  readonly keptLayout: number;
   readonly added: readonly string[];
   readonly updated: readonly string[];
   readonly removed: readonly string[];

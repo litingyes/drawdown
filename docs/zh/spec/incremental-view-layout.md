@@ -106,10 +106,12 @@ interface LayoutState {
   readonly view: ViewProjection;
   readonly layout: LayoutResult;
   readonly intent: LayoutIntent;
+  readonly snapshot?: LayoutSnapshot;
+  readonly stability?: "cold" | "stable";
 }
 ```
 
-状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight` 或 `direction` 也必须让几何失效。视图约束变化同样会让几何失效，因为约束是几何键的一部分。
+状态同时保存 View、Layout 与解析后的 intent。保存 intent 是必要的：即使 View 不变，修改 `fontSize`、`nodeGap`、`layerGap`、`padding`、`groupPadding`、`groupTitleHeight`、`minNodeWidth`、`nodeHeight` 或 `direction` 也必须让几何失效。视图约束变化同样会让几何失效，因为约束是几何键的一部分。`snapshot` 与 `stability` 是 V1.7 为[稳定布局](stable-layout.md)增加的会话状态，不进入几何键。
 
 ### 4.2 几何键
 
@@ -151,7 +153,7 @@ interface LayoutState {
 - 几何键不同；
 - 某个节点或边的缓存几何缺失（防御性判断）。
 
-回退是正常的，也是唯一可能移动既有节点的路径。
+回退是正常的，它可能移动既有节点。V1.7 起调用方可以选择[稳定布局](stable-layout.md)：几何键不同时，上一版放置会引导分层、层内顺序与层起点，存活块留在原位。冷回退仍是参考路径，稳定路径有独立契约。
 
 ## 5. 模式选择
 
@@ -164,6 +166,8 @@ interface LayoutState {
 | `relaid`    | 有上一版呈现；几何键变化                                  | 按需脏投影 + 全量确定性布局      |
 | `full`      | 没有可复用的上一版呈现（初始或恢复后）                    | 全量投影 + 冷布局                |
 | `invalid`   | 编译状态不是 `valid`                                      | 不返回 View/Layout；清空缓存状态 |
+
+`stats.layout` 仍然只有 `reused` 与 `recomputed`：稳定重排是重算的一种，不是第五种模式。它的位移计数见[稳定布局规范](stable-layout.md)。
 
 典型编辑：
 
@@ -196,12 +200,12 @@ V1.1 有意停在几何复用：
 
 - 词法仍是全文档，语法窗口仍是顶层语句（见 [incremental.md](incremental.md)）；
 - View 投影仍遍历所有元素与关系：它复用对象，但不跳过遍历；
-- 布局只做“复用或全量重算”，不做增量重排：没有上一版布局引导、没有位移上界，也没有 `ViewState`；
+- 布局只做“复用或重算”：V1.7 的可选[稳定路径](stable-layout.md)会用上一版放置引导重算，但几何从不增量打补丁，仍然没有位移上界，也没有 `ViewState`；
 - Scene Graph 保持增量，但 SVG 后端仍整体序列化 Scene；见 [incremental-rendering.md](incremental-rendering.md)；
 - View 选择与视图级分组由重投影处理（见 [view-selection.md](view-selection.md)）；复合作用域在每次全量布局时由投影组类型与成员关系重建；跨文件 import 仍不在范围内；
 - 会话是同步的，不对并发调用者安全。
 
-稳定重排是后续的布局里程碑（M2、L-012）。它需要单独的质量契约，因为它无法承诺与冷布局逐字段相等。
+稳定重排已在 V1.7 以可选模式落地（M2、L-012），并有独立的质量契约，因为它无法承诺与冷布局逐字段相等。`ViewState`、assisted 拖拽与位移上界仍推迟。
 
 ## 9. 测试与指标
 
@@ -213,4 +217,5 @@ V1.1 有意停在几何复用：
 - 选项变化（`fontSize`、`nodeGap`、`minNodeWidth`、`nodeHeight`、显式方向）绝不能被陈旧的 `LayoutState` 掩盖；
 - 一个扁平几何锁测试固定住没有容器组的文档的 V1.5 `LayoutResult` 指纹，防止复合布局悄悄移动它们；
 - 复合布局的重排断言（标签变化重算、属性变化复用、每次更新等于冷布局）沿用与扁平用例相同的全链路比较；
+- 稳定重排有独立测试（`test/layout/stability.test.ts`、`test/pipeline/stability.test.ts`）：断言冷路径不变、存活块保持层与顺序、位移被报告、稳定场景仍等于当前布局的冷 `buildScene`；
 - 现有 formatter、CST、编译器与 golden SVG 测试保持不变。

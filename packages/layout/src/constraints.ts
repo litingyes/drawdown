@@ -83,7 +83,7 @@ export function applyAlignLayers(
   return compactLayers(layerOf);
 }
 
-function compactLayers(layerOf: ReadonlyMap<string, number>) {
+export function compactLayers(layerOf: ReadonlyMap<string, number>) {
   const values = [...new Set(layerOf.values())].toSorted((a, b) => a - b);
 
   const indexes = new Map(

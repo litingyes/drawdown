@@ -1,10 +1,11 @@
 <script setup>
 import Demo from "../../.vitepress/theme/components/IncrementalDemo.vue";
+import StableDemo from "../../.vitepress/theme/components/StableLayoutDemo.vue";
 </script>
 
 # 增量会话
 
-`PipelineSession` 让解析、编译、View 投影、布局与 Scene 渲染跟随文本编辑保持同步。它是一层保守的复用，不是第二个渲染器：每次更新都必须等于冷启动的 compile → project → layout → render 链。
+`PipelineSession` 让解析、编译、View 投影、布局与 Scene 渲染跟随文本编辑保持同步。它是一层保守的复用，不是第二个渲染器：默认冷布局下，每次更新都必须等于冷启动的 compile → project → layout → render 链；可选的稳定布局在本页末尾说明。
 
 <Demo />
 
@@ -52,23 +53,48 @@ import Demo from "../../.vitepress/theme/components/IncrementalDemo.vue";
 
 Scene 从最终 Layout 确定性构建。未变化对象保留上一次的身份；patch 报告 `added`、`updated`、`removed`、最终 z-order 以及 header 是否变化。SVG 后端仍序列化整个 Scene，所以输出字节与冷构建一致。
 
+## 编辑之间的稳定布局
+
+几何复用在几何键不变时才有效。一旦标签、节点或边发生变化，冷布局就会从零重算，所有节点都可能移动。V1.7 增加可选的稳定重排：上一版放置引导分层、层内顺序与层起点，存活节点留在原位。
+
+```ts
+import { PipelineSession } from "@drawdown/pipeline";
+
+const session = new PipelineSession(text, { stability: "stable" });
+```
+
+<StableDemo />
+
+两个会话接收同一批编辑：左边是冷布局，右边开启稳定模式；表格统计移动的存活节点矩形数量。
+
+| 步骤 | 编辑             | 冷布局   | 稳定布局 |
+| ---- | ---------------- | -------- | -------- |
+| 1    | 往最后一层加节点 | 移动 3   | 移动 0   |
+| 2    | 加一个很宽的标签 | 移动 3   | 移动 0   |
+| 3    | 删掉一条边       | 移动 7   | 移动 0   |
+| 4    | 加一个属性       | 复用布局 | 复用布局 |
+
+稳定布局不会移动存活节点：往最后一层加节点、加一个很宽的标签、甚至删掉一条边，其它矩形都留在原位。冷布局会重新居中前面的层，并在删边后把图压缩。属性编辑不改变任何几何输入，两个会话都复用布局。
+
+稳定重排是可选项，因为它无法承诺与冷布局逐字段相等。它的契约——层单调、顺序保持、层起点与位移——见 [V1.7 稳定布局规范](../spec/stable-layout.md)。Playground 也有一个 **稳定布局** 开关。
+
 ## 等价性与限制
 
 会话保证：
 
 - 每次更新的 `state`、AST、CST、源位置映射与诊断都等于对最终文本做全量编译；
-- `view` 与 `layout` 等于对最终文档做全量 `project` + `layout`；
+- `view` 等于对最终文档做全量 `project`；默认冷模式下 `layout` 等于全量 `layout`，开启 `stability: "stable"` 时 Layout 遵循[稳定布局契约](../spec/stable-layout.md)，不与冷布局逐字段相等；
 - `scene` 等于对最终 Layout 做冷 `buildScene`；
 - invalid 文档不返回任何呈现。
 
 限制是刻意的：
 
 - 词法仍是整文档；解析窗口是顶层语句；
-- 布局要么复用、要么重算，不做增量重排；
+- 布局会复用、冷重算，或在会话选择稳定模式时做稳定重排；
 - 会话同步执行，不支持并发调用；
 - 还没有 worker、LSP、MCP server。
 
-`test/pipeline` 中的测试把每种模式与全量链对比；演示的序列也在 `test/docs/incremental` 中断言。
+`test/pipeline` 的测试把冷模式的每次更新与全量链对比；稳定模式由 `test/pipeline/stability.test.ts` 覆盖。演示的序列也在 `test/docs` 中断言。
 
 ## 可以试什么
 

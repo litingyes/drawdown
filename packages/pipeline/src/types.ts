@@ -2,7 +2,7 @@ import {
   type CompileResult,
   type CompileSessionStats,
 } from "@drawdown/compiler";
-import { type LayoutResult } from "@drawdown/layout";
+import { type LayoutMovement, type LayoutResult } from "@drawdown/layout";
 import { type SceneGraph, type ScenePatch } from "@drawdown/renderer";
 import { type Theme } from "@drawdown/theme";
 import { type ViewProjection } from "@drawdown/view";
@@ -48,9 +48,15 @@ export interface PipelineStats {
   readonly reusedSceneObjects: number;
   readonly rebuiltSceneObjects: number;
   readonly removedSceneObjects: number;
+  /** Surviving nodes whose rectangle changed in the last relayout. */
+  readonly movedLayoutObjects: number;
+  /** Surviving nodes whose rectangle stayed identical in the last relayout. */
+  readonly keptLayoutObjects: number;
 }
 
 export interface PipelineUpdate extends PipelineResult {
   readonly stats: PipelineStats;
   readonly scenePatch?: ScenePatch;
+  /** Present when a previous layout existed; node rectangles only. */
+  readonly movement?: LayoutMovement;
 }

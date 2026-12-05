@@ -41,12 +41,12 @@ features:
 
 ## 当前状态
 
-**v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行，结构文本投影已可用，词汇表属性 Schema 可以校验类型化数据，命名视图可以选择并重组模型，声明主题可以控制绘制，也可以用几何 token 控制字号、间距与节点尺寸，增量 session 已覆盖解析、编译、View 投影、布局与 Scene 渲染，语义容器也已作为布局块参与布局，嵌套容器不再重叠；稳定布局与交互运行时仍在设计中，详见[路线图](/zh/roadmap)。
+**v0.1 · 实验性。** 语言、IR、编译器与 SVG 纵切已经可运行，结构文本投影已可用，词汇表属性 Schema 可以校验类型化数据，命名视图可以选择并重组模型，声明主题可以控制绘制，也可以用几何 token 控制字号、间距与节点尺寸，增量 session 已覆盖解析、编译、View 投影、布局与 Scene 渲染，语义容器也已作为布局块参与布局，嵌套容器不再重叠；可选的稳定布局让存活块在编辑之间保持原来的层与顺序；交互运行时仍在设计中，详见[路线图](/zh/roadmap)。
 
 ## 从这里开始
 
 - 想先跑起来：[快速开始](/zh/guide/getting-started)
 - 想先看效果：[示例](/zh/examples/) 与 [Playground](/zh/playground)
 - 想理解设计：[RFC 0001 · 基础与架构](/zh/rfc/0001-foundations)
-- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1.1 文本投影规范](/zh/spec/text-projection)、[V1.1 增量规范](/zh/spec/incremental)、[V1.1 依赖图规范](/zh/spec/dependency-graph)、[V1.1 增量视图投影与布局规范](/zh/spec/incremental-view-layout)、[V1.1 增量场景渲染规范](/zh/spec/incremental-rendering)、[V1.1 属性 Schema 规范](/zh/spec/property-schema)、[V1.2 视图选择规范](/zh/spec/view-selection)、[V1.4 主题 DSL 规范](/zh/spec/theme-dsl)、[V1.5 布局约束规范](/zh/spec/layout-constraints)、[V1.6 Compound Layout 规范](/zh/spec/compound-layout)、[V1 IR 规范](/zh/spec/ir)
+- 想查语法与数据结构：[V1 语法规范](/zh/spec/grammar)、[V1.1 语法树规范](/zh/spec/syntax-tree)、[V1.1 文本投影规范](/zh/spec/text-projection)、[V1.1 增量规范](/zh/spec/incremental)、[V1.1 依赖图规范](/zh/spec/dependency-graph)、[V1.1 增量视图投影与布局规范](/zh/spec/incremental-view-layout)、[V1.1 增量场景渲染规范](/zh/spec/incremental-rendering)、[V1.1 属性 Schema 规范](/zh/spec/property-schema)、[V1.2 视图选择规范](/zh/spec/view-selection)、[V1.4 主题 DSL 规范](/zh/spec/theme-dsl)、[V1.5 布局约束规范](/zh/spec/layout-constraints)、[V1.6 Compound Layout 规范](/zh/spec/compound-layout)、[V1.7 稳定布局规范](/zh/spec/stable-layout)、[V1 IR 规范](/zh/spec/ir)
 - 想了解文档全貌：[文档导读](/zh/guide/)

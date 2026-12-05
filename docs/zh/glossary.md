@@ -59,6 +59,9 @@
 | 增量投影       | Incremental Projection     | 复用未变化的 View 投影条目，只重建变化的条目。                                                                             |
 | 几何键         | Geometry Key               | 所有布局输入的指纹；键相等即可安全复用几何。                                                                               |
 | 布局状态       | Layout State               | 上一版 View + Layout + 解析后的 intent，是增量重排所需的快照。                                                             |
+| 稳定布局       | Stable Layout              | 可选的布局模式：用上一版放置引导重排，存活块保持层与层内顺序，仍存活的层保持横轴起点。                                     |
+| 布局快照       | Layout Snapshot            | 会话内记录每个块的 scope、layer、index 与层起点；稳定重排消费它，它不进入 IR 或 Scene。                                    |
+| 位移           | Layout Movement            | 一次重排后报告的保持、移动、新增与删除的节点矩形数量。                                                                     |
 | 呈现会话       | Pipeline Session           | 编译器 session + View 投影 + Layout + Scene，随文本编辑更新。                                                              |
 | 场景补丁       | Scene Patch                | 两个 Scene Graph 之间的差异：新增、更新、删除的对象 id、最终 z-order 与复用计数。                                          |
 | 稳定场景 ID    | Stable Scene ID            | 由语义 id 与对象角色派生的 Scene 对象 id；语义 id 不变时跨编辑稳定。                                                       |

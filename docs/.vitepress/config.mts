@@ -173,6 +173,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.6 compound layout specification",
         zh: "V1.6 Compound Layout 规范",
       },
+      {
+        link: "/spec/stable-layout",
+        en: "V1.7 stable layout specification",
+        zh: "V1.7 稳定布局规范",
+      },
     ],
   },
   {

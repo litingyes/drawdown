@@ -58,6 +58,7 @@ export interface Labels {
     readonly draftMode: string;
     readonly strictMode: string;
     readonly preset: string;
+    readonly stable: string;
     readonly view: string;
   };
   readonly playground: {
@@ -76,6 +77,7 @@ export interface Labels {
     readonly layout: string;
     readonly scene: string;
     readonly initial: string;
+    readonly movedLayout: string;
     readonly noDiagram: string;
     readonly copySvg: string;
     readonly downloadSvg: string;
@@ -106,6 +108,11 @@ export interface Labels {
     readonly added: string;
     readonly updated: string;
     readonly removed: string;
+  };
+  readonly stability: {
+    readonly cold: string;
+    readonly stable: string;
+    readonly moved: string;
   };
   readonly compiler: {
     readonly document: string;
@@ -164,6 +171,11 @@ const EN: Labels = {
     noDiagnostics: "No diagnostics",
     open: "Open in playground",
   },
+  stability: {
+    cold: "Cold layout",
+    moved: "moved",
+    stable: "Stable layout",
+  },
   incremental: {
     added: "added",
     next: "Next edit",
@@ -198,6 +210,7 @@ const EN: Labels = {
   options: {
     auto: "Auto",
     blueprintTheme: "Blueprint",
+    stable: "Stable layout",
     defaultTheme: "Default",
     direction: "Direction",
     down: "Down",
@@ -234,6 +247,7 @@ const EN: Labels = {
     hint: "Edits are local to this page. Use an example preset to start again.",
     initial: "Initial build",
     layout: "Layout",
+    movedLayout: "Layout movement",
     loading: "Loading compiler...",
     noDiagram: "No diagram for this document",
     nodes: "nodes",
@@ -297,6 +311,11 @@ const ZH: Labels = {
     noDiagnostics: "没有诊断",
     open: "在 Playground 中打开",
   },
+  stability: {
+    cold: "冷布局",
+    moved: "移动",
+    stable: "稳定布局",
+  },
   incremental: {
     added: "新增",
     next: "下一步编辑",
@@ -331,6 +350,7 @@ const ZH: Labels = {
   options: {
     auto: "自动",
     blueprintTheme: "Blueprint",
+    stable: "稳定布局",
     defaultTheme: "默认",
     direction: "方向",
     down: "向下",
@@ -366,6 +386,7 @@ const ZH: Labels = {
     hint: "编辑只保留在当前页面。想重新开始，可以载入一个示例。",
     initial: "初始构建",
     layout: "布局",
+    movedLayout: "布局位移",
     loading: "正在加载编译器……",
     noDiagram: "当前文档没有可渲染的图",
     nodes: "个节点",

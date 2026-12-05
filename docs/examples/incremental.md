@@ -1,13 +1,15 @@
 <script setup>
 import Demo from "../.vitepress/theme/components/IncrementalDemo.vue";
+import StableDemo from "../.vitepress/theme/components/StableLayoutDemo.vue";
 </script>
 
 # Incremental sessions
 
 A `PipelineSession` keeps parsing, compilation, View projection, layout and
 Scene rendering in step with text edits. It is a conservative reuse layer, not
-a second renderer: every update must equal a cold compile → project → layout →
-render chain.
+a second renderer: with the default cold layout every update must equal a cold
+compile → project → layout → render chain. The opt-in stable layout is
+described at the end of this page.
 
 <Demo />
 
@@ -64,25 +66,66 @@ the final z-order and whether the header changed. The SVG backend still
 serializes the whole Scene, so the rendered bytes stay identical to a cold
 build.
 
+## Stable layout between edits
+
+Geometry reuse only helps while the geometry key is unchanged. As soon as a
+label, a node or an edge changes, the cold layout recomputes from scratch and
+every node can move. V1.7 adds opt-in stable repositioning: the previous
+placement guides layering, in-layer order and layer offsets, so surviving nodes
+stay where they were.
+
+```ts
+import { PipelineSession } from "@drawdown/pipeline";
+
+const session = new PipelineSession(text, { stability: "stable" });
+```
+
+<StableDemo />
+
+The two sessions receive the same edits. The left one uses the cold layout, the
+right one enables stability; the table counts how many surviving node rectangles
+moved.
+
+| Step | Edit                     | Cold layout | Stable layout |
+| ---- | ------------------------ | ----------- | ------------- |
+| 1    | add a node to last layer | 3 moved     | 0 moved       |
+| 2    | add a wide label         | 3 moved     | 0 moved       |
+| 3    | remove an edge           | 7 moved     | 0 moved       |
+| 4    | add a property           | reused      | reused        |
+
+The stable layout never moves a surviving node: adding a node to the last layer,
+adding a wide label and even removing an edge leave the other rectangles where
+they were. The cold layout recenters the earlier layers and, after the removal,
+condenses the graph. The property edit changes no geometry input, so both
+sessions reuse the layout.
+
+Stable repositioning is opt-in because it cannot promise equality with a cold
+layout. Its contract — layer monotonicity, order preservation, per-layer offsets
+and the reported movement — is in the [V1.7 stable layout specification](../spec/stable-layout.md).
+The Playground has a **Stable layout** toggle for the same mode.
+
 ## Equivalence and limits
 
 The session guarantees:
 
 - every update's `state`, AST, CST, source map and diagnostics equal a full
   compile of the final text;
-- `view` and `layout` equal a full `project` + `layout` of the final document;
+- `view` equals a full `project` of the final document; `layout` equals a full
+  `layout` when the session uses the default cold mode, and follows the
+  [stable contract](../spec/stable-layout.md) when `stability: "stable"` is set;
 - `scene` equals a cold `buildScene` of the final layout;
 - an invalid document returns no presentation at all.
 
 Limits are deliberate:
 
 - lexing is still whole-document; parse windows are top-level statements;
-- layout is reused or recomputed, never incrementally repositioned;
+- layout is reused, cold-recomputed, or stably repositioned when the session opts in;
 - the session is synchronous and not safe for concurrent callers;
 - no worker, no LSP, no MCP server yet.
 
-The tests in `test/pipeline` compare every mode against the full chain. The
-demo's sequence is also asserted in `test/docs/incremental`.
+The tests in `test/pipeline` compare every cold-mode update against the full
+chain; the stable mode is covered by `test/pipeline/stability.test.ts`. The
+demo's sequences are also asserted in `test/docs`.
 
 ## What to try
 

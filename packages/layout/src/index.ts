@@ -1,5 +1,7 @@
 export * from "./graph.ts";
 
+export * from "./stability.ts";
+
 export * from "./intent.ts";
 
 export * from "./measure.ts";

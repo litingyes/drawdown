@@ -14,6 +14,7 @@ import {
   type LayoutGroup,
   type LayoutIntent,
   type LayoutNode,
+  type LayoutResult,
   type Point,
   type Rect,
   type Size,
@@ -21,6 +22,12 @@ import {
 import { nodeSizes } from "./measure.ts";
 import { placeScope, type ScopePlacement } from "./placement.ts";
 import { buildScopeTree, type LayoutScope } from "./scope.ts";
+import { type BlockSnapshot, type LayoutSnapshot } from "./stability.ts";
+
+export interface ScopedLayout {
+  readonly layout: LayoutResult;
+  readonly snapshot: LayoutSnapshot;
+}
 
 /**
  * Deterministic layered layout with compound containment.
@@ -32,12 +39,38 @@ import { buildScopeTree, type LayoutScope } from "./scope.ts";
  * so nested interiors never escape their frames.
  */
 export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
+  return layoutScopes(view, intent).layout;
+}
+
+/**
+ * Lay out and record where every block landed. The snapshot is the only input
+ * stable repositioning consumes; the cold result is unchanged (V1.7).
+ */
+export function layoutScopes(
+  view: ViewProjection,
+  intent: LayoutIntent,
+  previous?: LayoutSnapshot,
+) {
   const tree = buildScopeTree(view);
   const sizes = nodeSizes(view.nodes, intent);
   const blockSizes = new Map<Id, Size>();
   const interiors = new Map<Id, ScopePlacement>();
   const computed = new Set<Id>();
   const computing = new Set<Id>();
+  const snapshotBlocks = new Map<Id, BlockSnapshot>();
+
+  const record = (scope: LayoutScope, placement: ScopePlacement) => {
+    placement.layers.forEach((layer, layerIndex) => {
+      layer.forEach((id, index) => {
+        snapshotBlocks.set(id, {
+          scope: scope.id,
+          layer: layerIndex,
+          index,
+          crossOffset: placement.offsets[layerIndex] ?? 0,
+        });
+      });
+    });
+  };
 
   const computeScope = (
     scope: LayoutScope,
@@ -88,23 +121,31 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
 
     if (!isRoot && blocks.length === 0) return null;
 
-    return placeScope({
+    const placement = placeScope({
       ids: blocks,
       sizes,
       edges: scope.edges,
       direction: intent.direction,
       nodeGap: intent.nodeGap,
       layerGap: intent.layerGap,
+      scope: scope.id,
       ...(scope.constraints === undefined
         ? {}
         : { constraints: scope.constraints }),
+      ...(previous === undefined ? {} : { snapshot: previous }),
     });
+
+    record(scope, placement);
+
+    return placement;
   };
 
   const rootPlacement = computeScope(tree.root, true) ?? {
     positions: new Map<Id, { x: number; y: number }>(),
     width: 0,
     height: 0,
+    layers: [],
+    offsets: [],
   };
 
   const nodeRects = new Map<Id, Rect>();
@@ -336,7 +377,7 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
     ? round(union.y + union.height + intent.padding)
     : round(intent.padding * 2);
 
-  return {
+  const layout: LayoutResult = {
     direction: intent.direction,
     width: Math.max(finalWidth, round(intent.padding * 2)),
     height: Math.max(finalHeight, round(intent.padding * 2)),
@@ -344,6 +385,11 @@ export function layoutLayered(view: ViewProjection, intent: LayoutIntent) {
     edges,
     groups,
   };
+
+  return {
+    layout,
+    snapshot: { blocks: snapshotBlocks },
+  } satisfies ScopedLayout;
 }
 
 function routeEdge(

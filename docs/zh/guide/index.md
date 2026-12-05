@@ -33,6 +33,7 @@ RFC 与规范解释「为什么这样设计」；[示例](/zh/examples/)一节�
 | —    | [V1.4 主题 DSL 规范](../spec/theme-dsl.md)                        | 文档如何声明绘制与几何，而不修改模型？                     |
 | —    | [V1.5 布局约束规范](../spec/layout-constraints.md)                | 视图如何在不修改模型的前提下控制对齐、顺序与钉边？         |
 | —    | [V1.6 Compound Layout 规范](../spec/compound-layout.md)           | 容器如何先排内部、再作为整体参与父级布局？                 |
+| —    | [V1.7 稳定布局规范](../spec/stable-layout.md)                     | 编辑如何避免整图重排？稳定路径承诺什么？                   |
 | —    | [V1 IR 规范](../spec/ir.md)                                       | 规范级数据结构、ID 规则与不变量                            |
 | —    | [决策日志](../decisions.md)                                       | 所有已定/暂缓决策及其实现状态                              |
 | —    | [术语表](../glossary.md)                                          | 中英术语对照                                               |

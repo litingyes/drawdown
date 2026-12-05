@@ -1,4 +1,4 @@
-import { canonicalJson } from "@drawdown/core";
+import { canonicalJson, type Id } from "@drawdown/core";
 import { type ViewProjection } from "@drawdown/view";
 import { pointAtHalf } from "./geometry.ts";
 import {
@@ -10,23 +10,35 @@ import {
   type LayoutResult,
 } from "./graph.ts";
 import { resolveIntent } from "./intent.ts";
-import { layoutLayered } from "./layered.ts";
+import { layoutScopes } from "./layered.ts";
+import {
+  type LayoutMovement,
+  type LayoutSnapshot,
+  type LayoutStability,
+} from "./stability.ts";
 
 export interface LayoutState {
   readonly view: ViewProjection;
   readonly layout: LayoutResult;
   readonly intent: LayoutIntent;
+  /** Previous placement for stable repositioning; session-only. */
+  readonly snapshot?: LayoutSnapshot;
+  /** The mode that produced this state; a cold request never reuses a stable one. */
+  readonly stability?: LayoutStability;
 }
 
 export interface LayoutUpdate {
   readonly state: LayoutState;
   readonly geometry: "reused" | "recomputed";
+  /** Present when a previous state existed. Measured on node rectangles. */
+  readonly movement?: LayoutMovement;
 }
 
 /**
- * Reuse the previous geometry when every layout input is unchanged, otherwise
- * recompute the full deterministic layout. This never guides layout with old
- * coordinates; stable repositioning belongs to a later milestone.
+ * Reuse the previous geometry when every layout input is unchanged. Otherwise
+ * recompute: the stable mode (opt-in) guides layering, in-layer order and layer
+ * offsets with the previous snapshot; the cold mode is the deterministic
+ * reference and never reads previous coordinates.
  */
 export function relayout(
   view: ViewProjection,
@@ -35,7 +47,10 @@ export function relayout(
 ) {
   const intent = resolveIntent(view, options);
 
-  if (previous !== undefined) {
+  const stability: LayoutStability =
+    options.stability === "stable" ? "stable" : "cold";
+
+  if (previous !== undefined && (previous.stability ?? "cold") === stability) {
     const unchanged =
       geometryKey(view, intent) === geometryKey(previous.view, previous.intent);
 
@@ -44,16 +59,44 @@ export function relayout(
 
       if (reused !== null) {
         return {
-          state: { view, layout: reused, intent },
+          state: {
+            view,
+            layout: reused,
+            intent,
+            stability,
+            ...(previous.snapshot === undefined
+              ? {}
+              : { snapshot: previous.snapshot }),
+          },
           geometry: "reused",
+          movement: measureMovement(previous.layout, reused),
         } satisfies LayoutUpdate;
       }
     }
   }
 
+  const snapshot =
+    stability === "stable" &&
+    previous !== undefined &&
+    previous.snapshot !== undefined &&
+    previous.intent.direction === intent.direction
+      ? previous.snapshot
+      : undefined;
+
+  const laid = layoutScopes(view, intent, snapshot);
+
   return {
-    state: { view, layout: layoutLayered(view, intent), intent },
+    state: {
+      view,
+      layout: laid.layout,
+      intent,
+      stability,
+      snapshot: laid.snapshot,
+    },
     geometry: "recomputed",
+    ...(previous === undefined
+      ? {}
+      : { movement: measureMovement(previous.layout, laid.layout) }),
   } satisfies LayoutUpdate;
 }
 
@@ -207,4 +250,51 @@ function resumeLayout(
     edges,
     groups,
   } satisfies LayoutResult;
+}
+
+function measureMovement(previous: LayoutResult, next: LayoutResult) {
+  const cached = new Map<Id, LayoutNode>(
+    previous.nodes.map((node) => [node.id, node] as const),
+  );
+
+  const movedIds: Id[] = [];
+  let kept = 0;
+  let added = 0;
+
+  for (const node of next.nodes) {
+    const before = cached.get(node.id);
+
+    if (before === undefined) {
+      added += 1;
+
+      continue;
+    }
+
+    if (
+      before.x === node.x &&
+      before.y === node.y &&
+      before.width === node.width &&
+      before.height === node.height
+    ) {
+      kept += 1;
+    } else {
+      movedIds.push(node.id);
+    }
+  }
+
+  const present = new Set<Id>(next.nodes.map((node) => node.id));
+
+  let removed = 0;
+
+  for (const previousNode of previous.nodes) {
+    if (!present.has(previousNode.id)) removed += 1;
+  }
+
+  return {
+    added,
+    kept,
+    moved: movedIds.length,
+    movedIds,
+    removed,
+  } satisfies LayoutMovement;
 }

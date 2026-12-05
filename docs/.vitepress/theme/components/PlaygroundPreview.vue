@@ -111,6 +111,12 @@ const tabs = computed(() => [
             <ModeChip :mode="props.session.layout" group="layout" />
           </div>
           <div class="dd-session__row">
+            <span>{{ labels.playground.movedLayout }}</span>
+            <span class="dd-log__number">
+              {{ props.session.keptLayout }} / {{ props.session.movedLayout }}
+            </span>
+          </div>
+          <div class="dd-session__row">
             <span>{{ labels.playground.scene }}</span>
             <ModeChip :mode="props.session.scene" group="scene" />
           </div>

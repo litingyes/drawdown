@@ -151,6 +151,7 @@ export function createSession(
   text: string,
   options: {
     readonly direction?: Direction;
+    readonly stability?: "cold" | "stable";
     readonly strict?: boolean;
     readonly theme?: string;
     readonly view?: string;
@@ -164,6 +165,9 @@ export function createSession(
       ? {}
       : { direction: options.direction }),
     ...(options.strict === undefined ? {} : { strict: options.strict }),
+    ...(options.stability === undefined
+      ? {}
+      : { stability: options.stability }),
     ...(options.view === undefined ? {} : { view: options.view }),
   };
 

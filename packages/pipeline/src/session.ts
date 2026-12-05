@@ -6,7 +6,11 @@ import {
 } from "@drawdown/compiler";
 import { canonicalJson } from "@drawdown/core";
 import { type TextChange } from "@drawdown/language";
-import { relayout, type LayoutState } from "@drawdown/layout";
+import {
+  relayout,
+  type LayoutStability,
+  type LayoutState,
+} from "@drawdown/layout";
 import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
 import {
   builtinVocabularies,
@@ -24,6 +28,8 @@ export interface PipelineSessionOptions extends CompileSessionOptions {
   readonly theme?: Theme | string;
   readonly title?: string;
   readonly view?: string;
+  /** Opt into stable repositioning between edits; default "cold". */
+  readonly stability?: LayoutStability;
 }
 
 /**
@@ -37,6 +43,7 @@ export class PipelineSession {
   private readonly viewSelector: string | undefined;
   private readonly themeOption: Theme | string | undefined;
   private readonly title: string | undefined;
+  private readonly stability: LayoutStability;
   private layoutState: LayoutState | undefined;
   private sceneState: SceneGraph | undefined;
   private current: PipelineResult;
@@ -49,6 +56,7 @@ export class PipelineSession {
     this.viewSelector = options.view;
     this.themeOption = options.theme;
     this.title = options.title;
+    this.stability = options.stability ?? "cold";
 
     this.layoutState = undefined;
     this.sceneState = undefined;
@@ -126,7 +134,7 @@ export class PipelineSession {
     const update = relayout(
       projection.view,
       undefined,
-      layoutOptionsOf(theme.theme),
+      this.layoutOptions(theme.theme),
     );
 
     const scene = buildScene(
@@ -162,6 +170,13 @@ export class PipelineSession {
     };
   }
 
+  private layoutOptions(theme: Theme) {
+    return {
+      ...layoutOptionsOf(theme),
+      stability: this.stability,
+    };
+  }
+
   private apply(compileUpdate: CompileSessionUpdate) {
     const { stats: compileStats, ...compileResult } = compileUpdate;
 
@@ -185,6 +200,8 @@ export class PipelineSession {
           reusedSceneObjects: 0,
           rebuiltSceneObjects: 0,
           removedSceneObjects: 0,
+          movedLayoutObjects: 0,
+          keptLayoutObjects: 0,
         },
       };
 
@@ -222,6 +239,8 @@ export class PipelineSession {
           reusedSceneObjects: 0,
           rebuiltSceneObjects: 0,
           removedSceneObjects: 0,
+          movedLayoutObjects: 0,
+          keptLayoutObjects: 0,
         },
       };
 
@@ -259,6 +278,8 @@ export class PipelineSession {
           reusedSceneObjects: 0,
           rebuiltSceneObjects: 0,
           removedSceneObjects: 0,
+          movedLayoutObjects: 0,
+          keptLayoutObjects: 0,
         },
       };
 
@@ -278,7 +299,7 @@ export class PipelineSession {
     const update = relayout(
       projection.view,
       previous,
-      layoutOptionsOf(theme.theme),
+      this.layoutOptions(theme.theme),
     );
 
     const scene = patchScene(update.state.layout, theme.theme, {
@@ -306,6 +327,7 @@ export class PipelineSession {
     const result: PipelineUpdate = {
       ...this.current,
       scenePatch: scene.patch,
+      ...(update.movement === undefined ? {} : { movement: update.movement }),
       stats: {
         mode: pipelineMode(previous, update.geometry, viewReused),
         compile: compileStats,
@@ -318,6 +340,8 @@ export class PipelineSession {
         rebuiltSceneObjects:
           scene.patch.added.length + scene.patch.updated.length,
         removedSceneObjects: scene.patch.removed.length,
+        movedLayoutObjects: update.movement?.moved ?? 0,
+        keptLayoutObjects: update.movement?.kept ?? 0,
       },
     };
 

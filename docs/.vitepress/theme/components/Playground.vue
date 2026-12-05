@@ -36,6 +36,7 @@ const direction = ref<"auto" | Direction>("auto");
 const theme = ref("auto");
 const themeNames = ref<readonly string[]>([]);
 const strict = ref(false);
+const stable = ref(false);
 const tab = ref("diagram");
 const loading = ref(true);
 const error = ref("");
@@ -99,6 +100,14 @@ onBeforeUnmount(() => {
   if (timer !== undefined) clearTimeout(timer);
 });
 
+function cancelPending() {
+  if (timer === undefined) return;
+
+  clearTimeout(timer);
+
+  timer = undefined;
+}
+
 function createSession(markRebuilt: boolean) {
   if (engine === undefined) return;
 
@@ -108,6 +117,7 @@ function createSession(markRebuilt: boolean) {
     ...(direction.value === "auto" ? {} : { direction: direction.value }),
     ...(viewName.value === "auto" ? {} : { view: viewName.value }),
     ...(theme.value === "auto" ? {} : { theme: theme.value }),
+    ...(stable.value ? { stability: "stable" } : {}),
     strict: strict.value,
   });
 
@@ -192,7 +202,9 @@ function summaryOf(update: PipelineUpdate) {
   return {
     added: patch?.added ?? [],
     compile: update.stats.compile.mode,
+    keptLayout: update.stats.keptLayoutObjects,
     layout: update.stats.layout,
+    movedLayout: update.stats.movedLayoutObjects,
     presentation: update.stats.mode,
     removed: patch?.removed ?? [],
     rebuiltView: update.stats.rebuiltViewItems,
@@ -210,7 +222,9 @@ function initialSummary() {
   return {
     added: [],
     compile: labels.value.playground.initial,
+    keptLayout: 0,
     layout: labels.value.modes.none,
+    movedLayout: 0,
     presentation: labels.value.playground.initial,
     removed: [],
     rebuiltView: 0,
@@ -327,6 +341,12 @@ function onStrictChange(event: Event) {
   createSession(true);
 }
 
+function onStableChange(event: Event) {
+  stable.value = (event.target as HTMLInputElement).checked;
+
+  createSession(true);
+}
+
 function updateUrl(id: string) {
   if (typeof window === "undefined") return;
 
@@ -424,6 +444,11 @@ function downloadSvg() {
         <label class="dd-toggle">
           <input type="checkbox" :checked="strict" @change="onStrictChange" />
           <span>{{ labels.options.strict }}</span>
+        </label>
+
+        <label class="dd-toggle">
+          <input type="checkbox" :checked="stable" @change="onStableChange" />
+          <span>{{ labels.options.stable }}</span>
         </label>
       </div>
 

@@ -1,6 +1,6 @@
 # RFC 0005 · View and layout
 
-- Status: Accepted (V1 implements a built-in layered engine; ELK Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults; V1.5 implements the L2 soft constraints `align` / `order` / `pin`; V1.6 implements compound layout)
+- Status: Accepted (V1 implements a built-in layered engine; ELK Deferred; V1.1 adds geometry-keyed reuse; V1.2 adds view selection and view-level grouping; V1.4 accepts theme geometry tokens as intent defaults; V1.5 implements the L2 soft constraints `align` / `order` / `pin`; V1.6 implements compound layout; V1.7 adds opt-in stable repositioning)
 - Stage: fifth stage of the design conversation
 - Corresponding decisions: L-001 … L-020
 - Implementation: `packages/view/src/*`, `packages/layout/src/*`, `packages/pipeline/src/*`
@@ -28,7 +28,7 @@ The semantic graph and the layout graph are two objects:
 
 The layout graph can be regenerated, cached, and recomputed by a replacement engine without changing the semantics.
 
-V1.1 adds a session-level `LayoutState` snapshot: the previous View, Layout and resolved Layout Intent. It is an adapter input for reuse, not part of the semantic IR.
+V1.1 adds a session-level `LayoutState` snapshot: the previous View, Layout and resolved Layout Intent. It is an adapter input for reuse, not part of the semantic IR. V1.7 adds a placement snapshot of every block (scope, layer, index and cross-axis offset) that stable repositioning consumes; it is session state too.
 
 ## 3. Layout Intent
 
@@ -109,7 +109,7 @@ Design:
 - Layout overrides belong to an **independent ViewState** and enter neither the DSL nor the Semantic IR.
 - Revision + Cache + Stale Result Rejection.
 
-V1.1 reuses the previous layout when a geometry key proves that every layout input is unchanged, and rematerializes metadata from the new View. When any geometry input changes it recomputes the full deterministic layout and never guides the engine with previous positions. Stable repositioning, ViewState and movement bounds remain deferred (L-012).
+V1.1 reuses the previous layout when a geometry key proves that every layout input is unchanged, and rematerializes metadata from the new View. When any geometry input changes it used to recompute the full deterministic layout with no guidance. V1.7 adds opt-in stable repositioning (L-021): with `stability: "stable"` a surviving block keeps its layer (never earlier), its in-layer order and its layer's cross-axis offset; only new blocks are merged and only affected layers move. A direction change, a missing snapshot or an invalid interval falls back to the cold layout, and the cold layout remains the reference. `ViewState`, assisted dragging and movement bounds remain deferred (L-012). The full contract is in the [stable layout specification](../spec/stable-layout.md).
 
 ## 8. Coordinates and geometry
 
@@ -130,7 +130,7 @@ Metrics:
 - layout stability (movement before and after edits)
 - cold-start time and incremental time
 
-V1.6 can verify automatically: determinism, sibling non-overlap, container containment, direction and text width; visual quality still needs human review.
+V1.6 can verify automatically: determinism, sibling non-overlap, container containment, direction and text width; visual quality still needs human review. V1.7 measures movement before and after an edit: how many node rectangles were kept, moved, added or removed.
 
 ## 10. V1.6 layout implementation
 
@@ -144,7 +144,7 @@ The built-in `layered` engine:
 6. Derive view-group frames from their member rectangles after placement.
 7. Edge routing: orthogonal polylines across layers, straight lines within a layer, self-loops routed via a side loop, always between real node rectangles.
 8. Normalize the root, shift everything to keep coordinates at or beyond the padding, and deduplicate adjacent points.
-9. Incremental path: compare geometry keys; reuse geometry and rematerialize metadata, or recompute the full layout. See the [incremental view and layout specification](../spec/incremental-view-layout.md).
+9. Incremental path: compare geometry keys; reuse geometry and rematerialize metadata, or recompute. A stable relayout passes the previous placement snapshot; a cold relayout does not. See the [incremental view and layout specification](../spec/incremental-view-layout.md) and the [stable layout specification](../spec/stable-layout.md).
 
 Parameters: `fontSize = 13`, `nodeGap = 56`, `layerGap = 120`, `padding = 40`, `groupPadding = 24`, `groupTitleHeight = 26`, `minNodeWidth = 120`, `nodeHeight = 48`. A resolved theme `geometry` object overrides these defaults; an explicit `LayoutOptions` field overrides the theme.
 
@@ -155,7 +155,7 @@ Text measurement: no font engine; a per-character heuristic (CJK full width, Lat
 - Containers are layout blocks, but a constraint that references nodes in different scopes is ignored; cross-layer row alignment and hard constraints stay deferred.
 - No layout diagnostics; the engine still reports geometry only.
 - Edges are routed between node rectangles and may cross container frames; container ports and boundary attachment are deferred.
-- No ELK adapter; no stable/incremental repositioning, only geometry-keyed reuse; no Web Worker layout execution.
+- No ELK adapter and no Web Worker. Stable repositioning is opt-in and layer-monotonic: it never pulls a surviving block to an earlier layer, so long edit sessions can drift outward and a cold relayout is the explicit reset.
 - Text measurement is approximate; different font rendering may vary.
 - View groups are flattened overlays around their members; members spread across layers can produce wide or overlapping frames. This is intentional and separate from compound containment.
 

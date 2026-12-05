@@ -1,6 +1,6 @@
 # RFC 0005 · View 与布局
 
-- 状态：Accepted（V1 实现内置 layered；ELK Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组；V1.4 接受主题几何 token 作为 intent 默认值；V1.5 实现 L2 软约束 `align` / `order` / `pin`；V1.6 实现 Compound Layout）
+- 状态：Accepted（V1 实现内置 layered；ELK Deferred；V1.1 增加几何键复用；V1.2 增加视图选择与视图级分组；V1.4 接受主题几何 token 作为 intent 默认值；V1.5 实现 L2 软约束 `align` / `order` / `pin`；V1.6 实现 Compound Layout；V1.7 增加可选的稳定重排）
 - 阶段：设计对话第五阶段
 - 对应决策：L-001 … L-020
 - 实现：`packages/view/src/*`、`packages/layout/src/*`、`packages/pipeline/src/*`
@@ -28,7 +28,7 @@ V1 的投影曾是「全部展示」。V1.2 增加命名视图、`include` / `ex
 
 布局图可以重新生成、可以被缓存、可以被替换引擎重算，而不改变语义。
 
-V1.1 增加 session 级的 `LayoutState` 快照：上一版 View、Layout 与解析后的 Layout Intent。它是复用的 adapter 输入，不属于 Semantic IR。
+V1.1 增加 session 级的 `LayoutState` 快照：上一版 View、Layout 与解析后的 Layout Intent。它是复用的 adapter 输入，不属于 Semantic IR。V1.7 再增加一份每个块的放置快照（scope、layer、index 与横轴起点），供稳定重排使用；它同样是会话状态。
 
 ## 3. Layout Intent
 
@@ -102,7 +102,7 @@ interface LayoutEngine {
 - 布局覆盖属于**独立的 ViewState**，不进 DSL、不进 Semantic IR。
 - Revision + Cache + Stale Result Rejection。
 
-V1.1 在几何键证明所有布局输入未变时复用上一版布局，并从新 View 重物化元数据；任一几何输入变化时做全量确定性重排，绝不用上一版坐标引导引擎。稳定重排、ViewState 与位移上界仍然推迟（L-012）。
+V1.1 在几何键证明所有布局输入未变时复用上一版布局，并从新 View 重物化元数据；任一几何输入变化时原本做全量确定性重排，不用上一版坐标引导引擎。V1.7 增加可选的稳定重排（L-021）：`stability: "stable"` 时，存活块保持原来的层（绝不提前）、层内顺序与该层横轴起点；只合并新块，只移动受影响的层。方向变化、缺少快照或 invalid 区间会回退冷布局，冷布局仍是参考路径。`ViewState`、assisted 拖拽与位移上界仍然推迟（L-012）。完整契约见[稳定布局规范](../spec/stable-layout.md)。
 
 ## 8. 坐标与几何
 
@@ -123,7 +123,7 @@ V1.1 在几何键证明所有布局输入未变时复用上一版布局，并从
 - 布局稳定性（编辑前后的位移）
 - 冷启动耗时与增量耗时
 
-V1.6 可自动验证：确定性、同级容器不重叠、容器包含、方向与文本宽度；视觉质量仍需人工检查。
+V1.6 可自动验证：确定性、同级容器不重叠、容器包含、方向与文本宽度；视觉质量仍需人工检查。V1.7 度量编辑前后的位移：多少节点矩形保持不变、移动、新增或删除。
 
 ## 10. V1.6 布局实现
 
@@ -137,7 +137,7 @@ V1.6 可自动验证：确定性、同级容器不重叠、容器包含、方向
 6. 放置完成后由成员矩形派生视图组框。
 7. 边路由：跨层正交折线，同层直线，自环走侧边回路，始终在真实节点矩形之间。
 8. 归一化根作用域，整体平移保证坐标不小于 padding，并去重相邻点。
-9. 增量路径：比较几何键；复用几何并重物化元数据，或全量重排。参见[增量视图投影与布局规范](../spec/incremental-view-layout.md)。
+9. 增量路径：比较几何键；复用几何并重物化元数据，或重算。稳定重排会传入上一版放置快照，冷重排不会。参见[增量视图投影与布局规范](../spec/incremental-view-layout.md)与[稳定布局规范](../spec/stable-layout.md)。
 
 参数：`fontSize = 13`、`nodeGap = 56`、`layerGap = 120`、`padding = 40`、`groupPadding = 24`、`groupTitleHeight = 26`、`minNodeWidth = 120`、`nodeHeight = 48`。解析后的主题 `geometry` 会覆盖这些默认值；显式 `LayoutOptions` 字段又覆盖主题。
 
@@ -148,7 +148,7 @@ V1.6 可自动验证：确定性、同级容器不重叠、容器包含、方向
 - 容器是布局块，但引用不同作用域节点的约束会被忽略；跨层行对齐与硬约束仍推迟。
 - 无布局诊断；引擎仍然只报告几何。
 - 边在节点矩形之间路由，可能穿过容器框；容器 Port 与边界附着推迟。
-- 无 ELK Adapter；无稳定/增量重排，只有几何键复用；布局不在 Web Worker 中执行。
+- 无 ELK Adapter，也无 Web Worker。稳定重排是可选项且层单调：它绝不把存活块拉到更早的层，因此长时间编辑会向外漂移，冷重排是显式复位。
 - 文本测量是近似值，不同字体渲染可能有差异。
 - 视图组是围绕成员的扁平覆盖层；成员分散在多个层时可能变宽或重叠。这与复合包含是两件事，也是有意的设计。
 

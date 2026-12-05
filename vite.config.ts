@@ -94,7 +94,7 @@ export default defineConfig({
             "packages/language/src/index.ts": 7,
             "packages/layout/src/geometry.ts": 10,
             "packages/layout/src/graph.ts": 11,
-            "packages/layout/src/index.ts": 7,
+            "packages/layout/src/index.ts": 8,
             "packages/operations/src/ops.ts": 9,
             "packages/pipeline/src/types.ts": 7,
             "packages/renderer/src/scene.ts": 7,

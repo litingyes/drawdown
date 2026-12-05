@@ -6,7 +6,7 @@ Drawdown is a semantic diagram description language for humans and AI. Describe 
 
 > Not another Mermaid. Text is only the entry point; the Typed IR is the core asset; a diagram is one projection of the semantic model.
 
-**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, view-level constraints (same-layer alignment, within-layer order, cross-axis pinning) steer the layered layout, declared themes control paint and can opt into geometry tokens for font size, spacing and node sizing, incremental sessions cover parsing, compilation, View projection, layout and Scene rendering; semantic containers lay out as compound blocks, so nested containers no longer overlap. Stable layout and the interactive runtime are still being designed.
+**Status: v0.1 · experimental.** The language, IR, compiler and SVG vertical slice already run; structural semantic operations can be projected back to text, vocabulary property schemas validate typed data, named views can select and regroup a model without changing the IR, view-level constraints (same-layer alignment, within-layer order, cross-axis pinning) steer the layered layout, declared themes control paint and can opt into geometry tokens for font size, spacing and node sizing, incremental sessions cover parsing, compilation, View projection, layout and Scene rendering; semantic containers lay out as compound blocks, so nested containers no longer overlap; an opt-in stable layout keeps surviving blocks in their layer and order between edits. The interactive runtime is still being designed.
 
 ![Order System](examples/expected/order-system.svg)
 
@@ -115,6 +115,7 @@ pnpm build        # static build; dead links fail the build
 - incremental sessions: `IncrementalParser` reuses statement windows; `CompilerSession` supports `cached` / `patched` / `assembled` / `full`, with a safe full-compile fallback
 - incremental presentation: `PipelineSession` reuses unchanged View items and layout geometry when the geometry key is unchanged (`cached` / `projected` / `relaid` / `full`), with a full-layout fallback
 - incremental rendering: `patchScene` reuses unchanged Scene objects by identity and reports added, updated and removed ids plus the final z-order; `PipelineSession` exposes the Scene and its patch, and the SVG output stays byte-identical
+- stable repositioning: an opt-in `stability: "stable"` relayout reads a session-only placement snapshot, so a surviving node keeps its layer, its in-layer order and (when its layer survives) its cross-axis offset; movement is reported as kept / moved / added / removed and the cold layout stays the reference
 - session-level resolution graph: structural edits reuse clean endpoint resolutions (lookup probes + implicit-creator closure), and `session.graph` answers `dependenciesOf` / `dependentsOf` / `scopeOf`
 - compiler source map from object id to declaring statement, and from every endpoint to the object it resolved to
 - nodes, groups, relationships, implicit nodes, scoped paths, named relationships
@@ -132,7 +133,8 @@ pnpm build        # static build; dead links fail the build
 
 ## What does not work yet
 
-- incremental lexing, stable layout repositioning, LSP, MCP server
+- incremental lexing, LSP, MCP server
+- ViewState, layout overrides, movement bounds and assisted dragging
 - component system, Canvas / HTML rendering
 - cross-axis row alignment, hard layout constraints, container ports, ELK adapter
 - cross-file import and multiple models
@@ -184,6 +186,7 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.2 View Selection and Grouping Specification](docs/spec/view-selection.md)
 - [V1.5 Layout Constraints Specification](docs/spec/layout-constraints.md)
 - [V1.6 Compound Layout Specification](docs/spec/compound-layout.md)
+- [V1.7 Stable Layout Specification](docs/spec/stable-layout.md)
 - [V1.4 Theme DSL Specification](docs/spec/theme-dsl.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)
