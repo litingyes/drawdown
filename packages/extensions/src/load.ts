@@ -1,4 +1,5 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from "@drawdown/core";
+import { parseIconPack, type IconPack } from "@drawdown/icons";
 import {
   builtinVocabularies,
   createRegistry,
@@ -27,6 +28,7 @@ interface AttemptContext {
   readonly typeIds: ReadonlySet<string>;
   readonly traitIds: ReadonlySet<string>;
   readonly prefixes: ReadonlySet<string>;
+  readonly iconPackNames: ReadonlySet<string>;
   readonly extensionIds: ReadonlySet<string>;
   readonly diagnostics: Diagnostic[];
 }
@@ -155,6 +157,55 @@ function loadThemes(
   }
 
   return entries;
+}
+
+function loadIconPacks(
+  context: AttemptContext,
+  root: string,
+  spec: readonly { readonly name: string; readonly path: string }[],
+) {
+  const packs: IconPack[] = [];
+
+  for (const entry of spec) {
+    const path = resolveProvide(context, root, entry.path, "icon pack");
+
+    if (path === undefined) return undefined;
+
+    const json = readJsonAt(context, root, entry.path, path);
+
+    if (json === undefined) return undefined;
+
+    const result = parseIconPack(entry.name, json);
+
+    if (result.status === "invalid") {
+      reportError(
+        context.diagnostics,
+        path,
+        DIAGNOSTIC_CODES.extensionInvalid,
+        `icon pack \`${entry.name}\` is invalid: ${result.reason}`,
+      );
+
+      return undefined;
+    }
+
+    if (
+      context.iconPackNames.has(entry.name) ||
+      packs.some((pack) => pack.name === entry.name)
+    ) {
+      reportError(
+        context.diagnostics,
+        path,
+        DIAGNOSTIC_CODES.extensionConflict,
+        `duplicate icon pack \`${entry.name}\``,
+      );
+
+      return undefined;
+    }
+
+    packs.push(result.pack);
+  }
+
+  return packs;
 }
 
 function tryExtension(context: AttemptContext) {
@@ -286,17 +337,23 @@ function tryExtension(context: AttemptContext) {
 
   if (themes === undefined) return undefined;
 
+  const iconPacks = loadIconPacks(context, source.root, manifest.iconPacks);
+
+  if (iconPacks === undefined) return undefined;
+
   return {
     registry,
     vocabularies: staged,
+    themes,
+    iconPacks,
     loaded: {
       specifier: context.specifier,
       id: manifest.id,
       root: source.root,
       vocabularies: manifest.vocabularies,
       themes: manifest.themes.map((theme) => theme.name),
+      iconPacks: manifest.iconPacks.map((pack) => pack.name),
     },
-    themes,
   };
 }
 
@@ -330,6 +387,8 @@ export function loadExtensions(
   const loaded: LoadedExtension[] = [];
   const themeEntries: ThemeEntry[] = [];
   const extensionIds = new Set<string>();
+  const iconPackNames = new Set<string>();
+  const iconPacks: IconPack[] = [];
 
   let registry = options.base ?? createRegistry(builtinVocabularies());
   const vocabularies: Vocabulary[] = [...registry.vocabularies()];
@@ -346,6 +405,7 @@ export function loadExtensions(
       typeIds: ids.typeIds,
       traitIds: ids.traitIds,
       prefixes: ids.prefixes,
+      iconPackNames,
       extensionIds,
       diagnostics,
     });
@@ -364,6 +424,12 @@ export function loadExtensions(
     loaded.push(attempt.loaded);
 
     for (const theme of attempt.themes) themeEntries.push(theme);
+
+    for (const pack of attempt.iconPacks) {
+      iconPacks.push(pack);
+
+      iconPackNames.add(pack.name);
+    }
   }
 
   const themes: ThemeSpec[] = collectExtensionThemes(
@@ -372,5 +438,5 @@ export function loadExtensions(
     diagnostics,
   );
 
-  return { registry, themes, loaded, diagnostics };
+  return { registry, themes, iconPacks, loaded, diagnostics };
 }

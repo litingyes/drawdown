@@ -4,14 +4,25 @@ import {
   type CompileSessionOptions,
   type CompileSessionUpdate,
 } from "@drawdown/compiler";
-import { canonicalJson } from "@drawdown/core";
+import {
+  canonicalJson,
+  warning,
+  type Diagnostic,
+  type DiagnosticCode,
+} from "@drawdown/core";
+import { type IconResolver } from "@drawdown/icons";
 import { type TextChange } from "@drawdown/language";
 import {
   relayout,
   type LayoutStability,
   type LayoutState,
 } from "@drawdown/layout";
-import { buildScene, patchScene, type SceneGraph } from "@drawdown/renderer";
+import {
+  buildScene,
+  patchScene,
+  type SceneGraph,
+  type SceneWarning,
+} from "@drawdown/renderer";
 import {
   builtinVocabularies,
   createRegistry,
@@ -19,6 +30,7 @@ import {
 } from "@drawdown/schema";
 import { resolveTheme, type Theme } from "@drawdown/theme";
 import { reproject, type Direction, type ViewProjection } from "@drawdown/view";
+import { resolveAssets, type AssetIssue } from "./assets.ts";
 import { layoutOptionsOf } from "./geometry.ts";
 import { selectView, type SelectedView } from "./selection.ts";
 import { type PipelineResult, type PipelineUpdate } from "./types.ts";
@@ -30,6 +42,10 @@ export interface PipelineSessionOptions extends CompileSessionOptions {
   readonly view?: string;
   /** Opt into stable repositioning between edits; default "cold". */
   readonly stability?: LayoutStability;
+  /** Icon packs available to every render of this session. */
+  readonly icons?: IconResolver;
+  /** Allow http(s) image URLs; default true. */
+  readonly externalImages?: boolean;
 }
 
 /**
@@ -44,6 +60,8 @@ export class PipelineSession {
   private readonly themeOption: Theme | string | undefined;
   private readonly title: string | undefined;
   private readonly stability: LayoutStability;
+  private readonly icons: IconResolver | undefined;
+  private readonly externalImages: boolean;
   private layoutState: LayoutState | undefined;
   private sceneState: SceneGraph | undefined;
   private current: PipelineResult;
@@ -57,6 +75,8 @@ export class PipelineSession {
     this.themeOption = options.theme;
     this.title = options.title;
     this.stability = options.stability ?? "cold";
+    this.icons = options.icons;
+    this.externalImages = options.externalImages ?? true;
 
     this.layoutState = undefined;
     this.sceneState = undefined;
@@ -131,16 +151,26 @@ export class PipelineSession {
       this.projectionOptions(resolution.view, direction),
     );
 
+    const assets = resolveAssets(
+      compileResult.state.document,
+      projection.view,
+      theme.theme,
+    );
+
+    const sink = this.warningSink(compileResult);
+
     const update = relayout(
       projection.view,
       undefined,
-      this.layoutOptions(theme.theme),
+      this.layoutOptions(theme.theme, assets.assets),
     );
+
+    this.reportIssues(sink.report, assets.issues);
 
     const scene = buildScene(
       update.state.layout,
       theme.theme,
-      this.sceneOptions(compileResult),
+      this.sceneOptions(compileResult, sink.report),
     );
 
     this.layoutState = update.state;
@@ -152,6 +182,7 @@ export class PipelineSession {
       view: projection.view,
       layout: update.state.layout,
       scene,
+      warnings: [...sink.warnings.values()],
     } satisfies PipelineResult;
   }
 
@@ -170,11 +201,55 @@ export class PipelineSession {
     };
   }
 
-  private layoutOptions(theme: Theme) {
+  private layoutOptions(
+    theme: Theme,
+    assets: Awaited<ReturnType<typeof resolveAssets>>["assets"],
+  ) {
     return {
       ...layoutOptionsOf(theme),
+      assets,
       stability: this.stability,
     };
+  }
+
+  private warningSink(compileResult: CompileResult) {
+    const warnings = new Map<string, Diagnostic>();
+
+    const report = (
+      code: DiagnosticCode,
+      message: string,
+      elementId?: string,
+    ) => {
+      const key = `${code}|${message}`;
+
+      if (warnings.has(key)) return;
+
+      const span =
+        elementId === undefined
+          ? undefined
+          : compileResult.locations.get(elementId)?.span;
+
+      warnings.set(
+        key,
+        warning({
+          code,
+          message,
+          ...(span === undefined ? {} : { span }),
+          path: compileResult.source.path,
+        }),
+      );
+    };
+
+    return { warnings, report };
+  }
+
+  private reportIssues(
+    report: (code: DiagnosticCode, message: string, elementId?: string) => void,
+    issues: readonly AssetIssue[],
+  ) {
+    for (const issue of issues) {
+      report(issue.code, issue.message, issue.elementId);
+    }
   }
 
   private apply(compileUpdate: CompileSessionUpdate) {
@@ -296,14 +371,24 @@ export class PipelineSession {
       previous?.view,
     );
 
+    const assets = resolveAssets(
+      compileUpdate.state.document,
+      projection.view,
+      theme.theme,
+    );
+
+    const sink = this.warningSink(compileResult);
+
     const update = relayout(
       projection.view,
       previous,
-      this.layoutOptions(theme.theme),
+      this.layoutOptions(theme.theme, assets.assets),
     );
 
+    this.reportIssues(sink.report, assets.issues);
+
     const scene = patchScene(update.state.layout, theme.theme, {
-      ...this.sceneOptions(compileResult),
+      ...this.sceneOptions(compileResult, sink.report),
       ...(previousScene === undefined ? {} : { previous: previousScene }),
     });
 
@@ -322,6 +407,7 @@ export class PipelineSession {
       view: projection.view,
       layout: update.state.layout,
       scene: scene.scene,
+      warnings: [...sink.warnings.values()],
     };
 
     const result: PipelineUpdate = {
@@ -348,10 +434,19 @@ export class PipelineSession {
     return result;
   }
 
-  private sceneOptions(compileResult: CompileResult) {
+  private sceneOptions(
+    compileResult: CompileResult,
+    report: (code: DiagnosticCode, message: string, elementId?: string) => void,
+  ) {
     const title = this.title ?? compileResult.ast.graph?.name;
 
-    return title === undefined ? {} : { title };
+    return {
+      ...(title === undefined ? {} : { title }),
+      ...(this.icons === undefined ? {} : { icons: this.icons }),
+      externalImages: this.externalImages,
+      onWarning: (item: SceneWarning) =>
+        report(item.code, item.message, item.elementId),
+    };
   }
 }
 

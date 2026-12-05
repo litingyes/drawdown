@@ -3,6 +3,27 @@ import {
   type TypeDefinition,
   type Vocabulary,
 } from "./registry.ts";
+import { type PropertySchema } from "./properties.ts";
+
+const ICON_REFERENCE = "^(?:none|[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)$";
+
+const ASSET_PROPERTIES: Readonly<Record<string, PropertySchema>> = {
+  icon: {
+    type: "string",
+    minLength: 1,
+    maxLength: 128,
+    pattern: ICON_REFERENCE,
+    description:
+      "Icon reference as `pack:name`, or `none` to suppress a type icon.",
+  },
+  image: {
+    type: "string",
+    minLength: 1,
+    maxLength: 100000,
+    description:
+      "Image URL embedded in the SVG; the renderer validates the scheme.",
+  },
+};
 
 const CORE_TYPES: TypeDefinition[] = [
   {
@@ -39,6 +60,7 @@ const GRAPH_TYPES: TypeDefinition[] = [
           uniqueItems: true,
           description: "Free-form labels attached to the element.",
         },
+        ...ASSET_PROPERTIES,
       },
     },
     description: "The default graph node.",
@@ -121,6 +143,11 @@ const GRAPH_TYPES: TypeDefinition[] = [
     vocabulary: "graph",
     capabilities: ["labelable", "annotation-target"],
     shape: "note",
+    schema: {
+      properties: {
+        ...ASSET_PROPERTIES,
+      },
+    },
     description: "A visible note rendered as a node.",
   },
   {

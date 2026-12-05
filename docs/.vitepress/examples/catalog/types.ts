@@ -13,6 +13,7 @@ export type ExamplePage =
   | "relationships"
   | "views"
   | "themes"
+  | "icons"
   | "compiler"
   | "operations"
   | "incremental"
@@ -133,6 +134,11 @@ export const EXAMPLE_PAGES: readonly ExamplePageInfo[] = [
     id: "themes",
     slug: "themes",
     title: { en: "Theme and rendering", zh: "主题与渲染" },
+  },
+  {
+    id: "icons",
+    slug: "icons",
+    title: { en: "Icons and images", zh: "图标与图片" },
   },
   {
     id: "compiler",

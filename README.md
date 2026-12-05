@@ -51,6 +51,10 @@ pnpm exec drawdown build examples/architecture.draw --view Architecture --out ex
 # render with a built-in or declared theme
 pnpm exec drawdown build examples/order-system.draw --theme blueprint --out examples/out/order-system.svg
 
+# icons: preload an Iconify JSON pack, or use the optional extension package
+pnpm exec drawdown build examples/order-system.draw --icon-pack logos=./packs/logos.json --out out.svg
+pnpm exec drawdown build examples/order-system.draw --extension @drawdown/plugin-icons --theme icons --out out.svg
+
 # validate only
 pnpm exec drawdown check examples/architecture.draw
 
@@ -127,6 +131,9 @@ pnpm build        # packages (ESM + .d.ts), then the docs site; dead links fail
 - view layout constraints: `align` (same layer), `order` (within-layer sequence) and `pin` (cross-axis edge), resolved at compile time, filtered at projection and folded into the geometry key
 - compound layout: a semantic container lays out its interior first and participates in its parent as one block; view-level groups stay flat overlays
 - built-in `default` / `blueprint` themes and shapes, Scene Graph, accessibility attributes
+- node `icon` / `image` content references: Iconify JSON packs, type-level icon
+  mapping, square/circle/rounded frames, label position, image fit, sanitized
+  SVG glyphs and deterministic unknown/placeholder fallbacks (V1.9)
 - declarative `theme` blocks: partial paint overlays, opt-in geometry tokens (font size, spacing, node sizing), inheritance and caller selection (`--theme`)
 - declarative extension manifests: `--extension <package>` loads a `drawdown` manifest, composes its vocabularies into the capability registry and its themes into selection, with `apiVersion` / `engines` checks and per-extension transactional loading
 - semantic operations + Revision conflict detection (in-memory)
@@ -139,6 +146,8 @@ pnpm build        # packages (ESM + .d.ts), then the docs site; dead links fail
 
 - incremental lexing, LSP, MCP server
 - extension auto-discovery, extension sandbox and code extensions (shapes / components / renderers / importers)
+- inline label icons (`fa:fa-user` text spans), group icons, per-node icon
+  form/position/size overrides, async icon pack loading, Mermaid import
 - ViewState, layout overrides, movement bounds and assisted dragging
 - component system, Canvas / HTML rendering
 - cross-axis row alignment, hard layout constraints, container ports, ELK adapter
@@ -153,6 +162,7 @@ See the [roadmap](docs/roadmap.md) for the complete list and the "V1 implementat
 ```
 packages/
   core/       Typed IR, diagnostics, values, source locations
+  icons/      Iconify JSON resolution, allow-list glyph conversion, URL policy, registry
   language/   lexer, parser, AST, CST, formatter, incremental parser session
   schema/     vocabulary, type/capability registry, manifest
   extensions/ manifest loading, vocabulary composition and extension themes
@@ -165,6 +175,7 @@ packages/
   patch/      text projection, local edits, recompile verification
   pipeline/   incremental presentation session: compile → view → layout → scene
   cli/        build / check / fmt / ir / schema
+  plugin-icons/ optional extension: basic `drawdown` icon pack and `icons` theme
 docs/         design corpus, examples and the VitePress site (English entry: docs/guide/index.md)
 examples/     .draw samples, benchmark, golden SVG
 test/         syntax, compiler, layout, renderer, operations, CLI tests
@@ -194,6 +205,8 @@ The documentation site is bilingual. English is the default locale and lives at 
 - [V1.6 Compound Layout Specification](docs/spec/compound-layout.md)
 - [V1.7 Stable Layout Specification](docs/spec/stable-layout.md)
 - [V1.8 Declarative Extension Manifest Specification](docs/spec/extension-manifest.md)
+- [RFC 0008 · Icons and Media Assets](docs/rfc/0008-icons.md)
+- [V1.9 Icon and Image Asset Specification](docs/spec/icon-assets.md)
 - [V1.4 Theme DSL Specification](docs/spec/theme-dsl.md)
 - [V1 IR Specification](docs/spec/ir.md)
 - [Decision Log](docs/decisions.md)

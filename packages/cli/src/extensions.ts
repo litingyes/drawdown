@@ -12,6 +12,7 @@ import {
   createRegistry,
   type CapabilityRegistry,
 } from "@drawdown/schema";
+import { type IconPack } from "@drawdown/icons";
 import { type ThemeSpec } from "@drawdown/theme";
 import { flagValues, type ParsedArgs } from "./args.ts";
 import { type CliIo } from "./io.ts";
@@ -20,6 +21,7 @@ import { VERSION } from "./version.ts";
 export interface ExtensionContext {
   readonly registry: CapabilityRegistry;
   readonly themes: readonly ThemeSpec[];
+  readonly iconPacks: readonly IconPack[];
 }
 
 function packageRootOf(specifier: string) {
@@ -99,6 +101,7 @@ export function loadExtensionContext(args: ParsedArgs, io: CliIo) {
     return {
       registry: createRegistry(builtinVocabularies()),
       themes: [],
+      iconPacks: [],
     } satisfies ExtensionContext;
   }
 
@@ -117,5 +120,9 @@ export function loadExtensionContext(args: ParsedArgs, io: CliIo) {
     return null;
   }
 
-  return { registry: result.registry, themes: result.themes };
+  return {
+    registry: result.registry,
+    themes: result.themes,
+    iconPacks: result.iconPacks,
+  };
 }

@@ -1,11 +1,16 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { createSourceFile } from "@drawdown/core";
 import { compile } from "@drawdown/compiler";
+import {
+  createIconRegistry,
+  parseIconPack,
+  type IconPack,
+} from "@drawdown/icons";
 import { present } from "@drawdown/pipeline";
 import { renderSvg } from "@drawdown/renderer";
 import { resolveTheme, type Theme } from "@drawdown/theme";
-import { flagValue, hasFlag, type ParsedArgs } from "../args.ts";
+import { flagValue, flagValues, hasFlag, type ParsedArgs } from "../args.ts";
 import { loadExtensionContext } from "../extensions.ts";
 import { type CliIo } from "../io.ts";
 import { printDiagnostics, readTextFile } from "./shared.ts";
@@ -28,6 +33,10 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   const context = loadExtensionContext(args, io);
 
   if (context === null) return 1;
+
+  const packs = loadIconPacks(args, context.iconPacks, io);
+
+  if (packs === null) return 1;
 
   const result = compile(source, {
     strict: hasFlag(args, "--strict"),
@@ -77,6 +86,8 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
     title,
     ...(view === undefined ? {} : { view }),
     ...(theme === undefined ? {} : { theme }),
+    icons: createIconRegistry(packs),
+    externalImages: !hasFlag(args, "--no-external-images"),
   });
 
   if (presented.status === "unknown-view") {
@@ -105,6 +116,8 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
     return 1;
   }
 
+  printDiagnostics(presented.warnings, source, io);
+
   const svg = renderSvg(presented.scene);
 
   const output = flagValue(args, "-o", "--out");
@@ -122,4 +135,58 @@ export function buildCommand(args: ParsedArgs, io: CliIo) {
   }
 
   return 0;
+}
+
+function loadIconPacks(
+  args: ParsedArgs,
+  extensionPacks: readonly IconPack[],
+  io: CliIo,
+) {
+  const packs = [...extensionPacks];
+
+  for (const spec of flagValues(args, "--icon-pack")) {
+    const equals = spec.indexOf("=");
+
+    if (equals <= 0 || equals === spec.length - 1) {
+      io.err(
+        `error: --icon-pack expects <name>=<path>, received \`${spec}\`\n`,
+      );
+
+      return null;
+    }
+
+    const name = spec.slice(0, equals);
+    const file = resolve(spec.slice(equals + 1));
+    let input: unknown;
+
+    try {
+      input = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    } catch (error) {
+      io.err(
+        `error: cannot read icon pack ${file}: ${
+          error instanceof Error ? error.message : String(error)
+        }\n`,
+      );
+
+      return null;
+    }
+
+    const parsed = parseIconPack(name, input);
+
+    if (parsed.status === "invalid") {
+      io.err(`error: icon pack \`${name}\` is invalid: ${parsed.reason}\n`);
+
+      return null;
+    }
+
+    if (packs.some((pack) => pack.name === name)) {
+      io.err(`error: icon pack \`${name}\` is already registered\n`);
+
+      return null;
+    }
+
+    packs.push(parsed.pack);
+  }
+
+  return packs;
 }

@@ -153,7 +153,8 @@ Accessibility enters the Scene Graph rather than being patched in at the end:
 | Scene Graph + semanticId + a11y                         | Implemented                                                        |
 | Incremental Scene Patch + stable Scene ID               | Implemented (`patchScene`, `PipelineSession.scene`)                |
 | SVG Renderer                                            | Implemented (including arrow markers, grouping, label backgrounds) |
-| Component / Slot / Asset Registry                       | Deferred                                                           |
+| Icon / image asset nodes (V1.9)                         | Implemented (node properties + type tokens; see RFC 0008)          |
+| Component / Slot / general Asset Registry               | Deferred (icons/images are the first asset slice)                  |
 | Canvas / HTML Renderer                                  | Deferred                                                           |
 | Export API                                              | Deferred                                                           |
 

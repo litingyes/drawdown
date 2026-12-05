@@ -14,7 +14,8 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 ## How to use this section
 
 - **Read one page per layer.** Model, relationships, View and layout, theme
-  and rendering, compiler diagnostics, operations, incremental sessions and
+  and rendering, icons and images, compiler diagnostics, operations, incremental
+  sessions and
   tooling each have a page.
 - **Open in Playground.** Every card links to `/playground?example=<id>`, where
   the source can be edited and the IR, Layout and Scene inspected.
@@ -39,6 +40,7 @@ serve the CLI, and the rendered SVG is generated during the docs build.
 | Theme           | Type-to-shape mapping and trait accents         | [Theme and rendering](/examples/themes)        |
 | Theme           | Declared themes, inheritance and selection      | [Theme and rendering](/examples/themes)        |
 | Theme           | Geometry tokens: font size, spacing, node size  | [Theme and rendering](/examples/themes)        |
+| Icons           | Node icon/image, forms, type icons and fallback | [Icons and images](/examples/icons)            |
 | Rendering       | Scene Graph, SVG and accessibility attributes   | [Theme and rendering](/examples/themes)        |
 | Compiler        | Valid / invalid / incomplete, Draft / Strict    | [Compiler and diagnostics](/examples/compiler) |
 | Compiler        | Error recovery, Typed IR and source map         | [Compiler and diagnostics](/examples/compiler) |

@@ -1,4 +1,5 @@
 import { COMPILER_EXAMPLES } from "./compiler.ts";
+import { ICON_EXAMPLES } from "./icons.ts";
 import { MODEL_EXAMPLES } from "./model.ts";
 import { OVERVIEW_EXAMPLES } from "./overview.ts";
 import { RELATIONSHIP_EXAMPLES } from "./relationships.ts";
@@ -15,6 +16,7 @@ export const EXAMPLES: readonly ExampleSpec[] = [
   ...RELATIONSHIP_EXAMPLES,
   ...VIEW_EXAMPLES,
   ...THEME_EXAMPLES,
+  ...ICON_EXAMPLES,
   ...COMPILER_EXAMPLES,
 ];
 

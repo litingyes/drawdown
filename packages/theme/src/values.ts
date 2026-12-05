@@ -5,6 +5,7 @@ import {
   type Value,
   type ValueObject,
 } from "@drawdown/core";
+import { isIconReference } from "@drawdown/icons";
 import { NODE_SHAPES } from "./shapes.ts";
 import {
   type EdgeStyleSpec,
@@ -120,6 +121,97 @@ export function parseTypeStyle(
           result,
           "fillOpacity",
           readOpacity(item, `${where} fillOpacity`, span, reporter),
+        );
+
+        break;
+      case "icon": {
+        if (item === null) {
+          result.icon = null;
+
+          break;
+        }
+
+        const icon = readString(item, `${where} icon`, span, reporter);
+
+        if (icon === undefined) break;
+
+        if (!isIconReference(icon)) {
+          themeInvalid(
+            reporter,
+            `${where} icon \`${icon}\` must be \`none\` or \`pack:name\``,
+            span,
+          );
+
+          break;
+        }
+
+        result.icon = icon;
+
+        break;
+      }
+      case "iconForm":
+        assign(
+          result,
+          "iconForm",
+          readEnum(
+            item,
+            ["none", "square", "circle", "rounded"],
+            `${where} iconForm`,
+            span,
+            reporter,
+          ),
+        );
+
+        break;
+      case "iconPosition":
+        assign(
+          result,
+          "iconPosition",
+          readEnum(
+            item,
+            ["top", "bottom"],
+            `${where} iconPosition`,
+            span,
+            reporter,
+          ),
+        );
+
+        break;
+      case "iconSize":
+        assign(
+          result,
+          "iconSize",
+          readPositive(item, `${where} iconSize`, span, reporter),
+        );
+
+        break;
+      case "imageWidth":
+        assign(
+          result,
+          "imageWidth",
+          readPositive(item, `${where} imageWidth`, span, reporter),
+        );
+
+        break;
+      case "imageHeight":
+        assign(
+          result,
+          "imageHeight",
+          readPositive(item, `${where} imageHeight`, span, reporter),
+        );
+
+        break;
+      case "imageFit":
+        assign(
+          result,
+          "imageFit",
+          readEnum(
+            item,
+            ["contain", "stretch"],
+            `${where} imageFit`,
+            span,
+            reporter,
+          ),
         );
 
         break;
@@ -344,6 +436,49 @@ function readLength(
   themeInvalid(
     reporter,
     `${label} must be a finite number greater than or equal to 0`,
+    span,
+  );
+
+  return undefined;
+}
+
+function readEnum<const Allowed extends readonly string[]>(
+  value: Value | undefined,
+  allowed: Allowed,
+  label: string,
+  span: SourceSpan,
+  reporter: ThemeReporter,
+) {
+  if (typeof value === "string") {
+    const found = allowed.find(
+      (entry): entry is Allowed[number] => entry === value,
+    );
+
+    if (found !== undefined) return found;
+  }
+
+  themeInvalid(
+    reporter,
+    `${label} must be one of: ${allowed.join(", ")}`,
+    span,
+  );
+
+  return undefined;
+}
+
+function readPositive(
+  value: Value | undefined,
+  label: string,
+  span: SourceSpan,
+  reporter: ThemeReporter,
+) {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+
+  themeInvalid(
+    reporter,
+    `${label} must be a finite number greater than 0`,
     span,
   );
 

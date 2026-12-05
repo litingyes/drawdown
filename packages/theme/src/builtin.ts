@@ -19,6 +19,11 @@ export const DEFAULT_GEOMETRY: ThemeGeometry = {
   groupTitleHeight: 26,
   minNodeWidth: 120,
   nodeHeight: 48,
+  iconSize: 48,
+  iconPadding: 6,
+  iconLabelGap: 6,
+  imageWidth: 80,
+  imageHeight: 80,
 };
 
 function style(

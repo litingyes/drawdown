@@ -325,6 +325,11 @@ const GEOMETRY_TOKENS: ReadonlySet<string> = new Set([
   "groupTitleHeight",
   "minNodeWidth",
   "nodeHeight",
+  "iconSize",
+  "iconPadding",
+  "iconLabelGap",
+  "imageWidth",
+  "imageHeight",
 ]);
 
 const POSITIVE_GEOMETRY: ReadonlySet<string> = new Set([
@@ -332,6 +337,9 @@ const POSITIVE_GEOMETRY: ReadonlySet<string> = new Set([
   "labelFontSize",
   "minNodeWidth",
   "nodeHeight",
+  "iconSize",
+  "imageWidth",
+  "imageHeight",
 ]);
 
 function isGeometryToken(key: string): key is GeometryToken {

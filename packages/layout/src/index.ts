@@ -1,3 +1,5 @@
+export * from "./asset.ts";
+
 export * from "./graph.ts";
 
 export * from "./stability.ts";

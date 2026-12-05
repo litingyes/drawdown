@@ -43,6 +43,10 @@ export const DIAGNOSTIC_CODES = {
   viewInvalid: "W_VIEW_INVALID",
   notConnectable: "W_NOT_CONNECTABLE",
   unknownLayoutOption: "W_UNKNOWN_LAYOUT_OPTION",
+  iconUnknown: "W_ICON_UNKNOWN",
+  iconSimplified: "W_ICON_SIMPLIFIED",
+  iconInvalid: "W_ICON_INVALID",
+  imageInvalid: "W_IMAGE_INVALID",
 } as const;
 
 export type DiagnosticCode =

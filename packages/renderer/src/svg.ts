@@ -1,4 +1,5 @@
-import { type SceneGraph, type SceneObject } from "./scene.ts";
+import { type GlyphElement } from "@drawdown/icons";
+import { round, type SceneGraph, type SceneObject } from "./scene.ts";
 
 export interface RenderOptions {
   readonly title?: string;
@@ -166,6 +167,62 @@ function renderObject(object: SceneObject, depth: number) {
 
       break;
     }
+    case "icon": {
+      if (object.glyph === undefined) break;
+
+      const viewBox = object.glyph.viewBox;
+      const viewWidth = viewBox[2];
+      const viewHeight = viewBox[3];
+
+      if (!(viewWidth > 0) || !(viewHeight > 0)) break;
+
+      const scale = Math.min(
+        bounds.width / viewWidth,
+        bounds.height / viewHeight,
+      );
+
+      if (!(scale > 0)) break;
+
+      const tx = round(
+        bounds.x + (bounds.width - viewWidth * scale) / 2 - viewBox[0] * scale,
+      );
+
+      const ty = round(
+        bounds.y +
+          (bounds.height - viewHeight * scale) / 2 -
+          viewBox[1] * scale,
+      );
+
+      const color =
+        object.color === undefined
+          ? ""
+          : ` color="${escapeAttribute(object.color)}"`;
+
+      lines.push(`${indent}<g${shared}${color}>`);
+
+      lines.push(
+        `${indent}  <g transform="translate(${number(tx)} ${number(ty)}) scale(${number(scale)})">`,
+      );
+
+      for (const glyph of object.glyph.nodes) {
+        lines.push(...renderGlyph(glyph, depth + 2));
+      }
+
+      lines.push(`${indent}  </g>`);
+
+      lines.push(`${indent}</g>`);
+
+      break;
+    }
+    case "image": {
+      if (object.href === undefined) break;
+
+      lines.push(
+        `${indent}<image${shared} x="${number(bounds.x)}" y="${number(bounds.y)}" width="${number(bounds.width)}" height="${number(bounds.height)}" href="${escapeAttribute(object.href)}" preserveAspectRatio="${object.preserveAspectRatio ?? "xMidYMid meet"}"/>`,
+      );
+
+      break;
+    }
     case "text": {
       if (object.text === undefined) break;
 
@@ -202,13 +259,57 @@ function commonAttributes(object: SceneObject) {
     attributes.push(`data-semantic-id="${escapeAttribute(object.semanticId)}"`);
   }
 
-  if (object.a11y !== undefined) {
+  if (object.decorative === true) {
+    attributes.push('aria-hidden="true"');
+  } else if (object.a11y !== undefined) {
     attributes.push(`role="${escapeAttribute(object.a11y.role)}"`);
 
     attributes.push(`aria-label="${escapeAttribute(object.a11y.label)}"`);
   }
 
   return attributes.length === 0 ? "" : ` ${attributes.join(" ")}`;
+}
+
+function renderGlyph(node: GlyphElement, depth: number) {
+  const lines: string[] = [];
+  const indent = "  ".repeat(depth);
+
+  const attrs = Object.entries(node.attrs)
+    .toSorted(([first], [second]) =>
+      first < second ? -1 : first > second ? 1 : 0,
+    )
+    .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
+    .join("");
+
+  if (node.children === undefined || node.children.length === 0) {
+    lines.push(`${indent}<${node.tag}${attrs}/>`);
+
+    return lines;
+  }
+
+  const text = node.children
+    .filter((child): child is string => typeof child === "string")
+    .join("");
+
+  const elements = node.children.filter(
+    (child): child is GlyphElement => typeof child !== "string",
+  );
+
+  if (elements.length === 0) {
+    lines.push(
+      `${indent}<${node.tag}${attrs}>${escapeText(text)}</${node.tag}>`,
+    );
+
+    return lines;
+  }
+
+  lines.push(`${indent}<${node.tag}${attrs}>`);
+
+  for (const child of elements) lines.push(...renderGlyph(child, depth + 1));
+
+  lines.push(`${indent}</${node.tag}>`);
+
+  return lines;
 }
 
 function fillStyle(object: SceneObject) {

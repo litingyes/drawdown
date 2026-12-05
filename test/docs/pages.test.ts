@@ -61,3 +61,15 @@ void test("the extension manifest specification exists in both locales", () => {
 
   assert.ok(existsSync(`${docs}zh/spec/extension-manifest.md`));
 });
+
+void test("the icon asset specification exists in both locales", () => {
+  assert.ok(existsSync(`${docs}spec/icon-assets.md`));
+
+  assert.ok(existsSync(`${docs}zh/spec/icon-assets.md`));
+});
+
+void test("the icons RFC exists in both locales", () => {
+  assert.ok(existsSync(`${docs}rfc/0008-icons.md`));
+
+  assert.ok(existsSync(`${docs}zh/rfc/0008-icons.md`));
+});

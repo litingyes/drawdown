@@ -2,6 +2,7 @@ import {
   type CompileResult,
   type CompileSessionStats,
 } from "@drawdown/compiler";
+import { type Diagnostic } from "@drawdown/core";
 import { type LayoutMovement, type LayoutResult } from "@drawdown/layout";
 import { type SceneGraph, type ScenePatch } from "@drawdown/renderer";
 import { type Theme } from "@drawdown/theme";
@@ -33,6 +34,8 @@ export interface PipelineResult extends CompileResult {
   readonly layout?: LayoutResult;
   readonly scene?: SceneGraph;
   readonly theme?: Theme;
+  /** Non-fatal icon/image problems met while presenting. */
+  readonly warnings?: readonly Diagnostic[];
   readonly viewError?: ViewSelectionError;
   readonly themeError?: ThemeSelectionError;
 }

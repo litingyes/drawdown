@@ -25,6 +25,7 @@ source and inspect the IR, Layout, Scene and incremental session stats.
 | 5     | [0005 View and layout](../rfc/0005-view-layout.md)                           | How does one Model become several diagrams? Where do coordinates come from?              |
 | 6     | [0006 Theme and rendering](../rfc/0006-theme-renderer.md)                    | How is semantics mapped to visuals? How are renderer backends decoupled?                 |
 | 7     | [0007 Extensions, AI protocol and interaction](../rfc/0007-extensions-ai.md) | How do third parties extend it? How does AI modify things locally and safely?            |
+| 8     | [0008 Icons and media assets](../rfc/0008-icons.md)                          | What icon capabilities does Mermaid offer, and what does drawdown keep?                  |
 | 8     | [Examples](../examples/index.md)                                             | What does each landed feature look like in practice?                                     |
 | 9     | [Playground](../playground.md)                                               | How do I edit a document and inspect what the engine made of it?                         |
 | —     | [V1 grammar spec](../spec/grammar.md)                                        | Specification-level grammar, semantics and error recovery                                |
@@ -41,6 +42,7 @@ source and inspect the IR, Layout, Scene and incremental session stats.
 | —     | [V1.6 compound layout spec](../spec/compound-layout.md)                      | How do containers lay out their interior and participate in their parent?                |
 | —     | [V1.7 stable layout spec](../spec/stable-layout.md)                          | How do edits avoid reshuffling a diagram, and what does the stable path promise?         |
 | —     | [V1.8 declarative extension manifest spec](../spec/extension-manifest.md)    | How does a package add types and themes without changing the compiler?                   |
+| —     | [V1.9 icon and image asset spec](../spec/icon-assets.md)                     | How do icon/image properties, packs, layout and safe rendering work?                     |
 | —     | [V1 IR spec](../spec/ir.md)                                                  | Specification-level data structures, ID rules and invariants                             |
 | —     | [Decision log](../decisions.md)                                              | Every decided/deferred decision and its implementation status                            |
 | —     | [Glossary](../glossary.md)                                                   | Chinese-English term mapping                                                             |

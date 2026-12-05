@@ -26,6 +26,7 @@
     "@drawdown/compiler": "workspace:*",
     "@drawdown/core": "workspace:*",
     "@drawdown/extensions": "workspace:*",
+    "@drawdown/icons": "workspace:*",
     "@drawdown/language": "workspace:*",
     "@drawdown/layout": "workspace:*",
     "@drawdown/operations": "workspace:*",

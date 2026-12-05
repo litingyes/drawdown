@@ -1,0 +1,43 @@
+{
+  "extends": "default",
+  "geometry": {
+    "iconSize": 40,
+    "iconPadding": 6,
+    "iconLabelGap": 6
+  },
+  "types": {
+    "graph:node": {
+      "icon": "drawdown:server",
+      "iconForm": "none",
+      "iconPosition": "bottom"
+    },
+    "graph:person": {
+      "icon": "drawdown:person",
+      "iconForm": "none"
+    },
+    "graph:application": {
+      "icon": "drawdown:window",
+      "iconForm": "rounded"
+    },
+    "graph:service": {
+      "icon": "drawdown:server",
+      "iconForm": "none"
+    },
+    "graph:database": {
+      "icon": "drawdown:database",
+      "iconForm": "none"
+    },
+    "graph:queue": {
+      "icon": "drawdown:queue",
+      "iconForm": "none"
+    },
+    "graph:external": {
+      "icon": "drawdown:cloud",
+      "iconForm": "none"
+    },
+    "graph:note": {
+      "icon": "drawdown:note",
+      "iconForm": "none"
+    }
+  }
+}

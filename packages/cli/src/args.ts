@@ -15,9 +15,10 @@ const VALUE_FLAGS = new Set([
   "--ops",
   "--base-revision",
   "--extension",
+  "--icon-pack",
 ]);
 
-const REPEATABLE_VALUE_FLAGS = new Set(["--extension"]);
+const REPEATABLE_VALUE_FLAGS = new Set(["--extension", "--icon-pack"]);
 
 export function parseArgs(argv: readonly string[]) {
   const positionals: string[] = [];

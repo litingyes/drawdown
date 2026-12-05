@@ -21,6 +21,7 @@ RFC 与规范解释「为什么这样设计」；[示例](/zh/examples/)一节�
 | 5    | [0005 View 与布局](../rfc/0005-view-layout.md)                    | 一个模型如何变成多张图？坐标从哪来？                       |
 | 6    | [0006 主题与渲染](../rfc/0006-theme-renderer.md)                  | 语义如何映射为视觉？渲染后端如何解耦？                     |
 | 7    | [0007 扩展、AI 协议与交互](../rfc/0007-extensions-ai.md)          | 第三方如何扩展？AI 如何安全地局部修改？                    |
+| 8    | [0008 图标与媒体资产](../rfc/0008-icons.md)                       | Mermaid 提供哪些图标能力，drawdown 保留哪些？              |
 | —    | [V1 语法规范](../spec/grammar.md)                                 | 规范级语法、语义与错误恢复                                 |
 | —    | [V1.1 语法树规范](../spec/syntax-tree.md)                         | 解析器如何保留每一个字节？CST 的契约是什么？               |
 | —    | [V1.1 文本投影规范](../spec/text-projection.md)                   | 语义操作如何变成局部文本编辑？                             |
@@ -35,6 +36,7 @@ RFC 与规范解释「为什么这样设计」；[示例](/zh/examples/)一节�
 | —    | [V1.6 Compound Layout 规范](../spec/compound-layout.md)           | 容器如何先排内部、再作为整体参与父级布局？                 |
 | —    | [V1.7 稳定布局规范](../spec/stable-layout.md)                     | 编辑如何避免整图重排？稳定路径承诺什么？                   |
 | —    | [V1.8 声明式扩展清单规范](../spec/extension-manifest.md)          | 包如何在不修改编译器的前提下添加类型与主题？               |
+| —    | [V1.9 图标与图片资产规范](../spec/icon-assets.md)                 | icon/image 属性、图标包、布局与安全渲染如何工作？          |
 | —    | [V1 IR 规范](../spec/ir.md)                                       | 规范级数据结构、ID 规则与不变量                            |
 | —    | [决策日志](../decisions.md)                                       | 所有已定/暂缓决策及其实现状态                              |
 | —    | [术语表](../glossary.md)                                          | 中英术语对照                                               |

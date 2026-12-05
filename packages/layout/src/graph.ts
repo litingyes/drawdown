@@ -1,5 +1,6 @@
 import { type Id, type TypeRef } from "@drawdown/core";
 import { type Direction, type ViewProjection } from "@drawdown/view";
+import { type LayoutNodeAsset, type NodeAssetPlan } from "./asset.ts";
 import { type LayoutStability } from "./stability.ts";
 
 export interface Point {
@@ -25,6 +26,7 @@ export interface LayoutNode {
   readonly type: TypeRef;
   readonly traits: readonly TypeRef[];
   readonly shape?: string;
+  readonly asset?: LayoutNodeAsset;
   readonly parentId?: Id;
   readonly order: number;
   readonly x: number;
@@ -76,6 +78,12 @@ export interface LayoutIntent {
   readonly groupTitleHeight: number;
   readonly minNodeWidth: number;
   readonly nodeHeight: number;
+  readonly iconSize: number;
+  readonly iconPadding: number;
+  readonly iconLabelGap: number;
+  readonly imageWidth: number;
+  readonly imageHeight: number;
+  readonly assets: Readonly<Record<Id, NodeAssetPlan>>;
 }
 
 export interface LayoutEngine {
@@ -93,6 +101,12 @@ export interface LayoutOptions {
   readonly groupTitleHeight?: number;
   readonly minNodeWidth?: number;
   readonly nodeHeight?: number;
+  readonly iconSize?: number;
+  readonly iconPadding?: number;
+  readonly iconLabelGap?: number;
+  readonly imageWidth?: number;
+  readonly imageHeight?: number;
+  readonly assets?: Readonly<Record<Id, NodeAssetPlan>>;
   /**
    * Opt into stable repositioning of a relayout. This is not a geometry token:
    * it is absent from the geometry key and only decides whether a previous
@@ -110,4 +124,10 @@ export const DEFAULT_INTENT: Omit<LayoutIntent, "direction"> = {
   groupTitleHeight: 26,
   minNodeWidth: 120,
   nodeHeight: 48,
+  iconSize: 48,
+  iconPadding: 6,
+  iconLabelGap: 6,
+  imageWidth: 80,
+  imageHeight: 80,
+  assets: {},
 };

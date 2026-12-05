@@ -153,7 +153,8 @@ Renderer 不拥有业务状态；`render(scene) → string` 是纯函数，保�
 | SVG Renderer                                         | 已实现（含箭头 marker、分组、标签背景）         |
 | 声明式 Theme DSL、继承与选择                         | 已实现（V1.3，[规范](../spec/theme-dsl.md)）    |
 | 主题几何 token（字号、间距、节点尺寸）               | 已实现（V1.4，[规范](../spec/theme-dsl.md)）    |
-| Component / Slot / Asset Registry                    | Deferred                                        |
+| 图标 / 图片资产节点（V1.9）                          | 已实现（节点属性 + 类型 token；见 RFC 0008）    |
+| Component / Slot / 通用 Asset Registry               | Deferred（图标/图片是第一种 asset 切片）        |
 | Canvas / HTML Renderer                               | Deferred                                        |
 | 导出 API                                             | Deferred                                        |
 

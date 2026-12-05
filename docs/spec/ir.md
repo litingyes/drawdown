@@ -6,6 +6,11 @@
 
 Typed IR is the semantic execution core of Drawdown. Text is the entry point; the graph is the projection; **the IR contains no coordinates, colors, shapes or layout parameters**.
 
+`icon` and `image` are the one content-reference exception: a node may carry a
+`icon: "pack:name"` or `image: "url"` property. They name an asset, not a
+drawing; frame shape, size, color and label position stay in the Theme. See the
+[icon asset specification](icon-assets.md).
+
 ## 1. Data structures
 
 ```ts
@@ -144,8 +149,9 @@ Normalization rules:
 
 ### 3.3 Property schemas and validation
 
-The IR stores raw JSON-like `Value`s. A Type or Trait in the vocabulary may
-declare a property schema; the compiler validates the record and reports
+The IR stores raw JSON-like `Value`s. `graph:node` (and `graph:note`)
+declare `icon` and `image` as content references; a Type or Trait in the
+vocabulary may declare a property schema; the compiler validates the record and reports
 `W_PROPERTY_INVALID`, `W_PROPERTY_REQUIRED` or `W_PROPERTY_UNKNOWN` (warning in
 Draft, error in Strict). Validation never rewrites the IR, and the schema is
 not part of it. See the

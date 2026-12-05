@@ -20,6 +20,7 @@ void test("example ids are unique and every generated page has an example", () =
     "relationships",
     "views",
     "themes",
+    "icons",
     "compiler",
   ]);
 

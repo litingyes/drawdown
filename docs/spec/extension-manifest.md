@@ -19,9 +19,9 @@ changing the core syntax or the compiler. RFC 0007 already defines the package
 manifest, the extension kinds, the version handshake and the trust boundary;
 the repository had the registry injection point but no host loader.
 
-This specification closes that gap for the declarative half: vocabularies and
-themes. Code extensions — renderers, layout engines, importers, exporters — and
-the sandbox remain deferred.
+This specification closes that gap for the declarative half: vocabularies,
+themes and icon packs. Code extensions — renderers, layout engines, importers,
+exporters — and the sandbox remain deferred.
 
 ## 2. Scope
 
@@ -29,10 +29,11 @@ Goals:
 
 - One extension unit is an npm package with a `drawdown` field in
   `package.json`.
-- A manifest can provide vocabulary JSON files and theme JSON files.
+- A manifest can provide vocabulary JSON files, theme JSON files and Iconify
+  JSON icon packs.
 - The host loads extensions explicitly, validates them, and composes a single
-  `CapabilityRegistry` plus a list of `ThemeSpec` values.
-- An extension is all-or-nothing for its vocabularies: a failed vocabulary never
+  `CapabilityRegistry` plus lists of `ThemeSpec` and `IconPack` values.
+- An extension is all-or-nothing: a failed vocabulary, theme or icon pack never
   leaves a partial registration behind.
 - Incompatible extensions are skipped with a warning; a requested extension that
   cannot be loaded is an error.
@@ -45,8 +46,9 @@ Non-goals:
 - Code extensions: renderer, layout engine, importer, exporter, component.
 - A sandbox, permissions enforcement or Worker execution.
 - Automatic discovery by scanning dependencies; only explicit specifiers load.
-- Extension-provided shapes, components, assets or renderers. A manifest may
-  declare other provide kinds, but they warn and are ignored.
+- Extension-provided shapes, components, renderers or layout engines. Icon
+  packs are the first asset kind; a general asset registry remains deferred. A
+  manifest may declare other provide kinds, but they warn and are ignored.
 - Document themes extending extension themes, or document theme keys naming a
   namespaced type. Both are future work.
 - Per-view themes, `ViewState` or the interactive runtime.
@@ -60,6 +62,7 @@ Non-goals:
 | Manifest        | The `drawdown` field: API version, id, engines and provide lists.                                    |
 | Vocabulary      | A JSON document with a prefix, types, traits and optional property schemas.                          |
 | Extension theme | A JSON theme option object, named by the manifest, parsed by the existing theme collector.           |
+| Icon pack       | An Iconify JSON icon set, named by the manifest, validated by `@drawdown/icons`.                     |
 | Host            | The environment that resolves specifiers and reads files. The CLI provides the Node host.            |
 | Transaction     | One extension's vocabularies commit only if every vocabulary in it validates and registers.          |
 | Incompatible    | `apiVersion` or `engines.drawdown` does not match the host; the extension is skipped with a warning. |
@@ -94,6 +97,7 @@ const result = loadExtensions(host, ["@acme/drawdown-aws"], {
 
 result.registry; // composed CapabilityRegistry
 result.themes; // extension ThemeSpec[]
+result.iconPacks; // extension IconPack[]
 result.loaded; // metadata for each accepted extension
 result.diagnostics; // core Diagnostic[]
 ```
@@ -117,7 +121,10 @@ it the loader starts from the built-in core and graph vocabularies.
     "engines": { "drawdown": ">=0.1.0 <0.2.0" },
     "provides": {
       "vocabularies": ["./vocabularies/aws.json"],
-      "themes": [{ "name": "aws-console", "path": "./themes/aws-console.json" }]
+      "themes": [
+        { "name": "aws-console", "path": "./themes/aws-console.json" }
+      ],
+      "iconPacks": [{ "name": "aws", "path": "./icons/aws.json" }]
     }
   }
 }
@@ -128,6 +135,9 @@ it the loader starts from the built-in core and graph vocabularies.
 - `engines.drawdown` is optional. When present it is matched against the host
   release (`0.1.0` for this repository).
 - `provides.vocabularies` is a list of package-relative JSON paths.
+- `provides.iconPacks` is a list of `{ name, path }` objects. `name` overrides
+  the pack's own prefix; the file must be valid Iconify JSON. Paths stay inside
+  the package, and a duplicate pack name is `E_EXTENSION_CONFLICT`.
 - `provides.themes` is a list of `{ name, path }` objects. The name is declared
   in the manifest, not inside the theme file.
 - `permissions` is accepted as a string array for forward compatibility but is
@@ -396,6 +406,7 @@ without `--extension` every command behaves as before.
 | Package manifest and validation   | Implemented (`packages/extensions`) |
 | Vocabulary composition            | Implemented                         |
 | Extension themes                  | Implemented                         |
+| Extension icon packs              | Implemented (V1.9)                  |
 | Node host and `--extension` CLI   | Implemented                         |
 | `apiVersion` and `engines` subset | Implemented                         |
 | Diagnostics and failure isolation | Implemented                         |

@@ -10,5 +10,10 @@ export function layoutOptionsOf(theme: Theme) {
     groupTitleHeight: theme.geometry.groupTitleHeight,
     minNodeWidth: theme.geometry.minNodeWidth,
     nodeHeight: theme.geometry.nodeHeight,
+    iconSize: theme.geometry.iconSize,
+    iconPadding: theme.geometry.iconPadding,
+    iconLabelGap: theme.geometry.iconLabelGap,
+    imageWidth: theme.geometry.imageWidth,
+    imageHeight: theme.geometry.imageHeight,
   };
 }

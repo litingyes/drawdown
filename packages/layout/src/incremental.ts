@@ -9,8 +9,10 @@ import {
   type LayoutOptions,
   type LayoutResult,
 } from "./graph.ts";
+import { type NodeAssetPlan } from "./asset.ts";
 import { resolveIntent } from "./intent.ts";
 import { layoutScopes } from "./layered.ts";
+import { layoutNodeAsset } from "./measure.ts";
 import {
   type LayoutMovement,
   type LayoutSnapshot,
@@ -111,6 +113,16 @@ function geometryKey(view: ViewProjection, intent: LayoutIntent) {
     groupTitleHeight: intent.groupTitleHeight,
     minNodeWidth: intent.minNodeWidth,
     nodeHeight: intent.nodeHeight,
+    iconSize: intent.iconSize,
+    iconPadding: intent.iconPadding,
+    iconLabelGap: intent.iconLabelGap,
+    imageWidth: intent.imageWidth,
+    imageHeight: intent.imageHeight,
+    assets: Object.entries(intent.assets)
+      .toSorted(([first], [second]) =>
+        first < second ? -1 : first > second ? 1 : 0,
+      )
+      .map(([id, plan]) => [id, assetGeometryKey(plan)]),
     constraints: view.constraints ?? null,
     nodes: view.nodes.map((node) => [
       node.id,
@@ -136,6 +148,12 @@ function geometryKey(view: ViewProjection, intent: LayoutIntent) {
   });
 }
 
+function assetGeometryKey(plan: NodeAssetPlan) {
+  return plan.kind === "icon"
+    ? ["icon", plan.form, plan.iconSize]
+    : ["image", plan.width, plan.height];
+}
+
 function resumeLayout(
   view: ViewProjection,
   intent: LayoutIntent,
@@ -155,12 +173,18 @@ function resumeLayout(
 
     if (cached === undefined) return null;
 
+    const plan = intent.assets[node.id];
+
+    const asset =
+      plan === undefined ? undefined : layoutNodeAsset(plan, intent);
+
     nodes.push({
       id: node.id,
       label: node.label,
       type: node.type,
       traits: node.traits,
       ...(node.shape === undefined ? {} : { shape: node.shape }),
+      ...(asset === undefined ? {} : { asset }),
       ...(node.parentId === undefined ? {} : { parentId: node.parentId }),
       order: node.order,
       x: cached.x,

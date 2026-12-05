@@ -12,6 +12,10 @@ export interface ParsedManifest {
     readonly name: string;
     readonly path: string;
   }[];
+  readonly iconPacks: readonly {
+    readonly name: string;
+    readonly path: string;
+  }[];
 }
 
 export interface ManifestOptions {
@@ -72,6 +76,39 @@ function readVocabularies(input: unknown, options: ManifestOptions) {
   }
 
   return paths;
+}
+
+function readIconPacks(input: unknown, options: ManifestOptions) {
+  if (input === undefined) return [];
+
+  if (!Array.isArray(input)) {
+    reportError(options, "`provides.iconPacks` must be an array");
+
+    return undefined;
+  }
+
+  const packs: { name: string; path: string }[] = [];
+
+  for (const entry of input) {
+    if (
+      !isRecord(entry) ||
+      typeof entry["name"] !== "string" ||
+      entry["name"].length === 0 ||
+      typeof entry["path"] !== "string" ||
+      entry["path"].length === 0
+    ) {
+      reportError(
+        options,
+        "`provides.iconPacks` entries must be `{ name, path }` strings",
+      );
+
+      return undefined;
+    }
+
+    packs.push({ name: entry["name"], path: entry["path"] });
+  }
+
+  return packs;
 }
 
 function readThemes(input: unknown, options: ManifestOptions) {
@@ -204,7 +241,8 @@ export function parseManifest(input: unknown, options: ManifestOptions) {
   const entries = isRecord(provides) ? provides : {};
 
   for (const key of Object.keys(entries)) {
-    if (key === "vocabularies" || key === "themes") continue;
+    if (key === "vocabularies" || key === "themes" || key === "iconPacks")
+      continue;
 
     reportWarning(
       options,
@@ -221,5 +259,9 @@ export function parseManifest(input: unknown, options: ManifestOptions) {
 
   if (themes === undefined) return undefined;
 
-  return { id, vocabularies, themes };
+  const iconPacks = readIconPacks(entries["iconPacks"], options);
+
+  if (iconPacks === undefined) return undefined;
+
+  return { id, vocabularies, themes, iconPacks };
 }

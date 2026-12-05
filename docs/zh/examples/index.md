@@ -31,6 +31,7 @@ import { data } from "../../.vitepress/examples/examples.data.ts";
 | 主题     | 类型到形状的映射、Trait 强调               | [主题与渲染](/zh/examples/themes)     |
 | 主题     | 声明主题、继承与选择                       | [主题与渲染](/zh/examples/themes)     |
 | 主题     | 几何 token：字号、间距、节点尺寸           | [主题与渲染](/zh/examples/themes)     |
+| 图标     | 节点 icon/image、形态、类型图标与缺失回退  | [图标与图片](/zh/examples/icons)      |
 | 渲染     | Scene Graph、SVG 与可访问性属性            | [主题与渲染](/zh/examples/themes)     |
 | 编译器   | valid / invalid / incomplete、Draft/Strict | [编译器与诊断](/zh/examples/compiler) |
 | 编译器   | 错误恢复、Typed IR 与源位置映射            | [编译器与诊断](/zh/examples/compiler) |

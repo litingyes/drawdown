@@ -5,22 +5,22 @@
 - 对应决策：E-001、E-002、E-006、E-012、E-018、V-019
 - 相关：[RFC 0007 · 扩展、AI 协议与交互](../rfc/0007-extensions-ai.md)、[V1.1 属性 Schema](property-schema.md)、[V1.4 主题 DSL](theme-dsl.md)、[V1 IR 规范](ir.md)
 
-本规范定义声明式扩展加载：宿主读取扩展包 `package.json` 中的清单，校验它提供的词表（vocabulary）与主题（theme）文件，并把它们合成到编译与渲染使用的 `CapabilityRegistry` 与主题集合里。扩展是数据。编译器仍然只依赖注入的 registry，绝不 import 扩展实现。
+本规范定义声明式扩展加载：宿主读取扩展包 `package.json` 中的清单，校验它提供的词表（vocabulary）、主题（theme）与图标包（icon pack）文件，并把它们合成到编译与渲染使用的 `CapabilityRegistry`、主题集合与图标包注册表里。扩展是数据。编译器仍然只依赖注入的 registry，绝不 import 扩展实现。
 
 ## 1. 目的
 
 单文档的五层内核已经完整。生态的下一步，是让第三方在不修改核心语法、不修改编译器的前提下添加类型、Trait、属性 Schema 与主题。RFC 0007 已经定义了包清单、扩展种类、版本握手与信任边界；仓库也有 registry 注入点，但缺少把包清单变成 registry 的宿主加载层。
 
-本规范补上声明式的一半：词表与主题。代码扩展——渲染器、布局引擎、导入器、导出器——以及沙箱仍然 deferred。
+本规范补上声明式的一半：词表、主题与图标包。代码扩展——渲染器、布局引擎、导入器、导出器——以及沙箱仍然 deferred。
 
 ## 2. 范围
 
 目标：
 
 - 一个扩展 = 一个 npm 包 + `package.json` 中的 `drawdown` 字段。
-- 清单可以提供词表 JSON 文件与主题 JSON 文件。
-- 宿主显式加载扩展、校验它们，并合成一个 `CapabilityRegistry` 与一组 `ThemeSpec`。
-- 词表按扩展事务化：某个词表失败不会留下部分注册。
+- 清单可以提供词表 JSON 文件、主题 JSON 文件与 Iconify JSON 图标包。
+- 宿主显式加载扩展、校验它们，并合成一个 `CapabilityRegistry`、一组 `ThemeSpec` 与一组 `IconPack`。
+- 扩展全有或全无：失败的词表、主题或图标包不会留下部分注册。
 - 不兼容扩展被跳过并警告；显式请求且无法加载的扩展是错误。
 - 加载确定、路径受限；扩展代码不执行。
 - 未请求扩展时，现有文档、诊断、golden 与字节输出不变。
@@ -30,7 +30,7 @@
 - 代码扩展：渲染器、布局引擎、导入器、导出器、组件。
 - 沙箱、权限执行或 Worker。
 - 扫描依赖自动发现；只加载显式 specifier。
-- 扩展提供 shapes、components、assets 或 renderers。清单可以声明其他 provide 种类，但只警告并忽略。
+- 扩展提供 shapes、components、renderers 或 layout engines。图标包是第一种 asset 类型；通用 asset registry 仍然 Deferred。清单可以声明其他 provide 种类，但只警告并忽略。
 - 文档主题 extends 扩展主题，或文档主题键写命名空间类型。两者都是后续工作。
 - 每视图主题、`ViewState` 或交互运行时。
 - 修改 DSL、CST、Typed IR、Layout 或 Scene Graph。
@@ -43,6 +43,7 @@
 | 清单     | `drawdown` 字段：API 版本、id、engines 与 provide 列表。            |
 | 词表     | 一个 JSON 文档，包含前缀、类型、Trait 与可选属性 Schema。           |
 | 扩展主题 | 一个 JSON 主题选项对象，名字由清单提供，交给现有主题收集器解析。    |
+| 图标包   | 一个由清单命名的 Iconify JSON 图标集，由 `@drawdown/icons` 校验。   |
 | 宿主     | 负责解析 specifier 与读取文件的环境。CLI 提供 Node 宿主。           |
 | 事务     | 一个扩展的全部词表都校验并注册成功后才提交。                        |
 | 不兼容   | `apiVersion` 或 `engines.drawdown` 与宿主不匹配；扩展被跳过并警告。 |
@@ -77,6 +78,7 @@ const result = loadExtensions(host, ["@acme/drawdown-aws"], {
 
 result.registry; // 合成后的 CapabilityRegistry
 result.themes; // 扩展 ThemeSpec[]
+result.iconPacks; // 扩展 IconPack[]
 result.loaded; // 每个接受扩展的元数据
 result.diagnostics; // core Diagnostic[]
 ```
@@ -97,7 +99,10 @@ result.diagnostics; // core Diagnostic[]
     "engines": { "drawdown": ">=0.1.0 <0.2.0" },
     "provides": {
       "vocabularies": ["./vocabularies/aws.json"],
-      "themes": [{ "name": "aws-console", "path": "./themes/aws-console.json" }]
+      "themes": [
+        { "name": "aws-console", "path": "./themes/aws-console.json" }
+      ],
+      "iconPacks": [{ "name": "aws", "path": "./icons/aws.json" }]
     }
   }
 }
@@ -107,6 +112,7 @@ result.diagnostics; // core Diagnostic[]
 - `id` 必填，在一次加载中唯一。
 - `engines.drawdown` 可选；存在时与宿主版本匹配（本仓库为 `0.1.0`）。
 - `provides.vocabularies` 是包内相对 JSON 路径列表。
+- `provides.iconPacks` 是 `{ name, path }` 列表。`name` 覆盖包自身的 prefix；文件必须是合法 Iconify JSON。路径必须留在包内，重复包名是 `E_EXTENSION_CONFLICT`。
 - `provides.themes` 是 `{ name, path }` 列表；名字在清单里声明，不写在主题文件里。
 - `permissions` 接受字符串数组以保持前向兼容，但本版本不执行；没有代码需要沙箱。
 - 未知 `provides` 键（`shapes`、`components`、`renderers`、`layouts`、`importers`、`exporters`）产生 `W_EXTENSION_UNSUPPORTED` 并忽略。
@@ -305,6 +311,7 @@ pnpm exec drawdown schema --extension examples/extensions/aws
 | 包清单与校验                    | 已实现（`packages/extensions`） |
 | 词表合成                        | 已实现                          |
 | 扩展主题                        | 已实现                          |
+| 扩展图标包                      | 已实现（V1.9）                  |
 | Node 宿主与 `--extension` CLI   | 已实现                          |
 | `apiVersion` 与 `engines` 子集  | 已实现                          |
 | 诊断与失败隔离                  | 已实现                          |

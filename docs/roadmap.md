@@ -52,6 +52,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 - [x] Incremental rendering: Scene Patch + stable Scene ID
 - [x] Custom Theme DSL takes effect (V1.3)
 - [x] Theme geometry tokens (font size, spacing, node size) (V1.4)
+- [x] Icon and image assets: node references, type tokens, packs, safe SVG (V1.9)
 - [ ] Shape Registry extensions
 - [ ] Component / Slot / Asset
 - [ ] Canvas and HTML Overlay backends
@@ -61,6 +62,7 @@ Acceptance: `pnpm check` fully green; `drawdown build` renders diagrams for the 
 ## M4 · Ecosystem and AI
 
 - [x] Extension manifest loading (declarative), vocabulary and theme provides (V1.8)
+- [x] Extension icon pack provides and the optional `@drawdown/plugin-icons` pack (V1.9)
 - [ ] Extension auto-discovery and dependency resolution
 - [ ] Extension sandbox and permissions
 - [ ] MCP server and LSP

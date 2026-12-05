@@ -197,6 +197,9 @@ importers:
       '@drawdown/extensions':
         specifier: workspace:*
         version: link:packages/extensions
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:packages/icons
       '@drawdown/language':
         specifier: workspace:*
         version: link:packages/language
@@ -212,6 +215,9 @@ importers:
       '@drawdown/pipeline':
         specifier: workspace:*
         version: link:packages/pipeline
+      '@drawdown/plugin-icons':
+        specifier: workspace:*
+        version: link:packages/plugin-icons
       '@drawdown/renderer':
         specifier: workspace:*
         version: link:packages/renderer
@@ -254,6 +260,9 @@ importers:
       '@drawdown/extensions':
         specifier: workspace:*
         version: link:../extensions
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/language':
         specifier: workspace:*
         version: link:../language
@@ -301,12 +310,17 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema
       '@drawdown/theme':
         specifier: workspace:*
         version: link:../theme
+
+  packages/icons: {}
 
   packages/language:
     dependencies:
@@ -319,6 +333,9 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/view':
         specifier: workspace:*
         version: link:../view
@@ -352,6 +369,9 @@ importers:
       '@drawdown/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/language':
         specifier: workspace:*
         version: link:../language
@@ -371,11 +391,16 @@ importers:
         specifier: workspace:*
         version: link:../view
 
+  packages/plugin-icons: {}
+
   packages/renderer:
     dependencies:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/layout':
         specifier: workspace:*
         version: link:../layout
@@ -394,6 +419,9 @@ importers:
       '@drawdown/core':
         specifier: workspace:*
         version: link:../core
+      '@drawdown/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@drawdown/schema':
         specifier: workspace:*
         version: link:../schema

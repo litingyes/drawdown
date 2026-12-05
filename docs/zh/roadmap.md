@@ -52,6 +52,7 @@
 - [x] 增量渲染：Scene Patch + 稳定 Scene ID
 - [x] 自定义 Theme DSL 生效（V1.3）
 - [x] 主题几何 token（字号、间距、节点尺寸）（V1.4）
+- [x] 图标与图片资产：节点引用、类型 token、图标包、安全 SVG（V1.9）
 - [ ] Shape Registry 扩展
 - [ ] Component / Slot / Asset
 - [ ] Canvas 与 HTML Overlay 后端

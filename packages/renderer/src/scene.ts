@@ -1,6 +1,14 @@
+import { DIAGNOSTIC_CODES } from "@drawdown/core";
+import {
+  defaultIconRegistry,
+  validateImageUrl,
+  type IconGlyph,
+  type IconResolver,
+} from "@drawdown/icons";
 import {
   measureText,
   type LayoutEdge,
+  type LayoutNode,
   type LayoutResult,
   type Point,
   type Rect,
@@ -11,6 +19,7 @@ import {
   type Theme,
   type TypeStyle,
 } from "@drawdown/theme";
+import { type SceneWarning } from "./warnings.ts";
 
 export type SceneObjectKind =
   | "group"
@@ -20,7 +29,9 @@ export type SceneObjectKind =
   | "diamond"
   | "note"
   | "path"
-  | "text";
+  | "text"
+  | "icon"
+  | "image";
 
 export interface SceneA11y {
   readonly role: string;
@@ -45,6 +56,11 @@ export interface SceneObject {
   readonly background?: string;
   readonly points?: readonly Point[];
   readonly marker?: "end" | "both" | "none";
+  readonly glyph?: IconGlyph;
+  readonly href?: string;
+  readonly preserveAspectRatio?: "xMidYMid meet" | "none";
+  readonly color?: string;
+  readonly decorative?: boolean;
   readonly semanticId?: string;
   readonly a11y?: SceneA11y;
 }
@@ -61,6 +77,11 @@ export interface SceneGraph {
 
 export interface SceneOptions {
   readonly title?: string;
+  /** Resolves icon references; the built-in unknown glyph is used otherwise. */
+  readonly icons?: IconResolver;
+  /** Allow http(s) image URLs; embedded data:image URLs stay allowed. */
+  readonly externalImages?: boolean;
+  readonly onWarning?: (warning: SceneWarning) => void;
 }
 
 export function buildScene(
@@ -69,6 +90,18 @@ export function buildScene(
   options: SceneOptions = {},
 ) {
   const objects: SceneObject[] = [];
+  const icons = options.icons ?? defaultIconRegistry();
+  const warned = new Set<string>();
+
+  const warn = (warning: SceneWarning) => {
+    const key = `${warning.code}|${warning.elementId ?? ""}|${warning.reference ?? ""}`;
+
+    if (warned.has(key)) return;
+
+    warned.add(key);
+
+    options.onWarning?.(warning);
+  };
 
   for (const group of layout.groups) {
     objects.push({
@@ -109,6 +142,12 @@ export function buildScene(
 
   for (const node of layout.nodes) {
     const style = resolveTypeStyle(theme, node.type, node.traits);
+
+    if (node.asset !== undefined) {
+      pushAsset(objects, node, style, theme, icons, options, warn);
+
+      continue;
+    }
 
     objects.push(
       shapeOf(node.id, node.label, nodeShape(node, style), style, {
@@ -195,6 +234,172 @@ export function buildScene(
     ...(options.title === undefined ? {} : { title: options.title }),
     objects,
   };
+}
+
+function pushAsset(
+  objects: SceneObject[],
+  node: LayoutNode,
+  style: TypeStyle,
+  theme: Theme,
+  icons: IconResolver,
+  options: SceneOptions,
+  warn: (warning: SceneWarning) => void,
+) {
+  const asset = node.asset;
+
+  if (asset === undefined) return;
+
+  const label = node.label;
+  const showLabel = label.length > 0;
+  const labelHeight = asset.labelHeight;
+  const gap = theme.geometry.iconLabelGap;
+  const bottom = asset.position === "bottom";
+  const boxX = round(node.x + (node.width - asset.boxWidth) / 2);
+  const boxY = bottom ? node.y : round(node.y + labelHeight + gap);
+  const labelY = bottom ? round(node.y + asset.boxHeight + gap) : node.y;
+  const accessibleLabel = showLabel ? label : node.id;
+  let hasFrame = false;
+
+  if (asset.kind === "icon" && asset.form !== "none") {
+    hasFrame = true;
+
+    const bounds = {
+      x: boxX,
+      y: boxY,
+      width: asset.boxWidth,
+      height: asset.boxHeight,
+    };
+
+    const frame = {
+      bounds,
+      fill: style.fill,
+      stroke: style.stroke,
+      strokeWidth: style.strokeWidth,
+      ...(style.fillOpacity === undefined
+        ? {}
+        : { fillOpacity: style.fillOpacity }),
+      ...(style.dash === undefined ? {} : { dash: style.dash }),
+      semanticId: node.id,
+      a11y: { role: "img", label: accessibleLabel },
+    };
+
+    objects.push(
+      asset.form === "circle"
+        ? { id: `node:${node.id}`, kind: "ellipse", ...frame }
+        : {
+            id: `node:${node.id}`,
+            kind: "rect",
+            ...(asset.form === "rounded" ? { radius: style.radius ?? 5 } : {}),
+            ...frame,
+          },
+    );
+  }
+
+  if (asset.kind === "icon") {
+    const resolution = icons.resolve(asset.reference);
+
+    let glyph = resolution.status === "ok" ? resolution.glyph : icons.unknown();
+
+    if (resolution.status === "ok") {
+      if (resolution.glyph.simplified) {
+        warn({
+          code: DIAGNOSTIC_CODES.iconSimplified,
+          message: `icon \`${asset.reference}\` on \`${node.id}\` was simplified while converting its body`,
+          elementId: node.id,
+          reference: asset.reference,
+        });
+      }
+    } else {
+      glyph = icons.unknown();
+
+      warn({
+        code: DIAGNOSTIC_CODES.iconUnknown,
+        message: `icon \`${asset.reference}\` on \`${node.id}\` is not rendered: ${resolution.reason}`,
+        elementId: node.id,
+        reference: asset.reference,
+      });
+    }
+
+    const glyphBox = hasFrame
+      ? {
+          x: round(boxX + (asset.boxWidth - asset.glyphSize) / 2),
+          y: round(boxY + (asset.boxHeight - asset.glyphSize) / 2),
+          width: asset.glyphSize,
+          height: asset.glyphSize,
+        }
+      : { x: boxX, y: boxY, width: asset.boxWidth, height: asset.boxHeight };
+
+    objects.push({
+      id: `icon:${node.id}`,
+      kind: "icon",
+      bounds: glyphBox,
+      glyph,
+      color: style.textColor,
+      decorative: hasFrame,
+      semanticId: node.id,
+      ...(hasFrame ? {} : { a11y: { role: "img", label: accessibleLabel } }),
+    });
+  } else {
+    const url = validateImageUrl(asset.href, {
+      external: options.externalImages ?? true,
+    });
+
+    const bounds = {
+      x: boxX,
+      y: boxY,
+      width: asset.boxWidth,
+      height: asset.boxHeight,
+    };
+
+    if (url.status === "ok") {
+      objects.push({
+        id: `image:${node.id}`,
+        kind: "image",
+        bounds,
+        href: url.href,
+        preserveAspectRatio: asset.fit === "contain" ? "xMidYMid meet" : "none",
+        semanticId: node.id,
+        a11y: { role: "img", label: accessibleLabel },
+      });
+    } else {
+      warn({
+        code: DIAGNOSTIC_CODES.imageInvalid,
+        message: `image on \`${node.id}\` is not rendered: ${url.reason}`,
+        elementId: node.id,
+      });
+
+      objects.push({
+        id: `image-placeholder:${node.id}`,
+        kind: "rect",
+        bounds,
+        fill: "none",
+        stroke: style.stroke,
+        strokeWidth: style.strokeWidth,
+        dash: [4, 3],
+        semanticId: node.id,
+        a11y: { role: "img", label: accessibleLabel },
+      });
+    }
+  }
+
+  if (!showLabel) return;
+
+  objects.push({
+    id: `label:${node.id}`,
+    kind: "text",
+    bounds: {
+      x: node.x,
+      y: labelY,
+      width: node.width,
+      height: labelHeight,
+    },
+    text: label,
+    textColor: style.textColor,
+    fontSize: theme.geometry.fontSize,
+    fontWeight: 500,
+    textAnchor: "middle",
+    semanticId: node.id,
+  });
 }
 
 function nodeShape(node: { shape?: string }, style: TypeStyle) {

@@ -1,0 +1,30 @@
+{
+  "name": "@drawdown/plugin-icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./icons/drawdown.json": "./icons/drawdown.json",
+    "./themes/icons.json": "./themes/icons.json",
+    "./package.json": "./package.json"
+  },
+  "drawdown": {
+    "apiVersion": "0.1",
+    "id": "drawdown-plugin-icons",
+    "provides": {
+      "iconPacks": [
+        {
+          "name": "drawdown",
+          "path": "icons/drawdown.json"
+        }
+      ],
+      "themes": [
+        {
+          "name": "icons",
+          "path": "themes/icons.json"
+        }
+      ]
+    }
+  }
+}

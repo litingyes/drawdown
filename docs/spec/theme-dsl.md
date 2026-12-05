@@ -104,6 +104,11 @@ values follow the object grammar and separate members with commas.
 | `types.<type>`   | `strokeWidth`, `radius`                   | finite number ≥ 0                                                                           |
 | `types.<type>`   | `dash`                                    | array of finite numbers ≥ 0                                                                 |
 | `types.<type>`   | `fillOpacity`                             | finite number between 0 and 1                                                               |
+| `types.<type>`   | `icon`                                    | `none`, a `pack:name` string, or `null` (clear an inherited icon)                           |
+| `types.<type>`   | `iconForm`                                | `none`, `square`, `circle` or `rounded`                                                     |
+| `types.<type>`   | `iconPosition`                            | `top` or `bottom`                                                                           |
+| `types.<type>`   | `iconSize`, `imageWidth`, `imageHeight`   | finite number > 0                                                                           |
+| `types.<type>`   | `imageFit`                                | `contain` or `stretch`                                                                      |
 | `traits.<trait>` | `stroke`, `strokeWidth`, `dash`           | as above                                                                                    |
 | `edge`           | `stroke`, `labelColor`, `labelBackground` | non-empty string                                                                            |
 | `edge`           | `strokeWidth`, `dash`                     | as above                                                                                    |
@@ -129,11 +134,20 @@ still applies.
 | `groupTitleHeight` | 26      | ≥ 0        | Title band reserved above group members                               |
 | `minNodeWidth`     | 120     | > 0        | Node width floor                                                      |
 | `nodeHeight`       | 48      | > 0        | Fixed single-line node height                                         |
+| `iconSize`         | 48      | > 0        | Icon glyph square side                                                |
+| `iconPadding`      | 6       | ≥ 0        | Room around a glyph inside its frame, per side                        |
+| `iconLabelGap`     | 6       | ≥ 0        | Gap between an asset box and its label band                           |
+| `imageWidth`       | 80      | > 0        | Default image box width                                               |
+| `imageHeight`      | 80      | > 0        | Default image box height                                              |
 
 Node width is
 `max(minNodeWidth, round(measureText(label, fontSize) + 36))`; node height is
 `nodeHeight`. Label boxes scale by `labelFontSize / 12`, so the default values
 reproduce the V1.3 geometry exactly.
+
+A node with an icon or image property, or a type icon, is an **asset node**: it
+bypasses `minNodeWidth` and `nodeHeight`, and uses the asset box plus the label
+band. The exact formula is in the [icon asset specification](icon-assets.md).
 
 `nodeHeight` is fixed because labels do not wrap. A large `fontSize` should be
 paired with a larger `nodeHeight` and `groupTitleHeight`; the theme is
@@ -232,6 +246,9 @@ A theme has two independent token sets:
 - **Paint**: `background`, `fontFamily`, type colors, `strokeWidth`, `radius`,
   `dash`, `fillOpacity`, edge/group paint and `shape`.
 - **Geometry**: every token under `geometry` (section 2.2).
+- **Asset**: `icon`, `iconForm`, `iconPosition`, `iconSize`, `imageWidth`,
+  `imageHeight` and `imageFit`. These tokens can change node sizes and are
+  therefore layout-affecting; a theme that sets them is not paint-only.
 
 Rules:
 
@@ -311,7 +328,10 @@ Numbers are rounded to two decimals by the Layout, Scene and SVG layers.
 
 - No per-view theme or geometry selection, and no `ViewState` persistence.
 - Node labels do not wrap. `nodeHeight` is fixed, so a large `fontSize` needs a
-  manually larger `nodeHeight` and `groupTitleHeight`.
+  manually larger `nodeHeight` and `groupTitleHeight`. Asset nodes use the label
+  band instead of `nodeHeight`.
+- Icon/image presentation is per type, not per node; group icons, inline label
+  icons and element overrides are deferred.
 - No node padding, per-type sizing or per-edge label size tokens.
 - Extension themes are available through declarative manifests (V1.8). A document theme cannot extend an extension theme, and document theme keys are identifiers, so a namespaced type such as `aws:lambda` is only writable in an extension theme JSON.
 - Colors are not validated as CSS; theming accepts any non-empty string and

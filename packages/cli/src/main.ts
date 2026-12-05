@@ -17,6 +17,7 @@ usage: drawdown <command> [options]
 
 commands:
   build <file> [--out <file>] [--strict] [--view <name>] [--theme <name>]
+              [--icon-pack <name>=<path>] [--no-external-images]
                                            Compile a .draw file to SVG
   apply <file> --ops <file|json>           Project semantic operations back to text
   check <file> [--strict]                  Parse and validate without rendering
@@ -35,6 +36,8 @@ options:
   --ops <file|json>  Operations to apply (apply)
   --base-revision <hash>  Expected document revision (apply)
   --extension <path>  Load a declarative extension package (repeatable; build/apply/check/ir/schema)
+  --icon-pack <name>=<path>  Load an Iconify JSON icon pack (repeatable; build)
+  --no-external-images       Reject http(s) image URLs in the output (build)
   --json             Print the structured apply result (apply)
   -h, --help         Show this message
   -v, --version      Print the version

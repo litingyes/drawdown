@@ -1,4 +1,5 @@
 import { type Diagnostic } from "@drawdown/core";
+import { type IconPack } from "@drawdown/icons";
 import { type CapabilityRegistry } from "@drawdown/schema";
 import { type ThemeSpec } from "@drawdown/theme";
 
@@ -15,6 +16,10 @@ export interface ExtensionManifest {
   readonly provides?: {
     readonly vocabularies?: readonly string[];
     readonly themes?: readonly {
+      readonly name: string;
+      readonly path: string;
+    }[];
+    readonly iconPacks?: readonly {
       readonly name: string;
       readonly path: string;
     }[];
@@ -54,11 +59,13 @@ export interface LoadedExtension {
   readonly root: string;
   readonly vocabularies: readonly string[];
   readonly themes: readonly string[];
+  readonly iconPacks: readonly string[];
 }
 
 export interface ExtensionLoadResult {
   readonly registry: CapabilityRegistry;
   readonly themes: readonly ThemeSpec[];
+  readonly iconPacks: readonly IconPack[];
   readonly loaded: readonly LoadedExtension[];
   readonly diagnostics: readonly Diagnostic[];
 }

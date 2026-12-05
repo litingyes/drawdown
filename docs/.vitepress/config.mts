@@ -104,6 +104,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "0007 · Extensions, AI protocol and interaction",
         zh: "0007 · 扩展、AI 协议与交互",
       },
+      {
+        link: "/rfc/0008-icons",
+        en: "0008 · Icons and media assets",
+        zh: "0008 · 图标与媒体资产",
+      },
     ],
   },
   {
@@ -183,6 +188,11 @@ const SECTIONS: readonly DocSection[] = [
         en: "V1.8 declarative extension manifest specification",
         zh: "V1.8 声明式扩展清单规范",
       },
+      {
+        link: "/spec/icon-assets",
+        en: "V1.9 icon and image asset specification",
+        zh: "V1.9 图标与图片资产规范",
+      },
     ],
   },
   {
@@ -207,6 +217,11 @@ const SECTIONS: readonly DocSection[] = [
         link: "/examples/themes",
         en: "Theme and rendering",
         zh: "主题与渲染",
+      },
+      {
+        link: "/examples/icons",
+        en: "Icons and images",
+        zh: "图标与图片",
       },
       {
         link: "/examples/compiler",

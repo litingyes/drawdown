@@ -94,6 +94,11 @@ theme "Paper" {
 | `types.<type>`   | `strokeWidth` / `radius`                    | 有限数 ≥ 0                                                                                       |
 | `types.<type>`   | `dash`                                      | 有限数 ≥ 0 的数组                                                                                |
 | `types.<type>`   | `fillOpacity`                               | 0 到 1 的有限数                                                                                  |
+| `types.<type>`   | `icon`                                      | `none`、`pack:name` 字符串，或 `null`（清除继承的图标）                                          |
+| `types.<type>`   | `iconForm`                                  | `none`、`square`、`circle` 或 `rounded`                                                          |
+| `types.<type>`   | `iconPosition`                              | `top` 或 `bottom`                                                                                |
+| `types.<type>`   | `iconSize`、`imageWidth`、`imageHeight`     | 大于 0 的有限数                                                                                  |
+| `types.<type>`   | `imageFit`                                  | `contain` 或 `stretch`                                                                           |
 | `traits.<trait>` | `stroke` / `strokeWidth` / `dash`           | 同上                                                                                             |
 | `edge`           | `stroke` / `labelColor` / `labelBackground` | 非空字符串                                                                                       |
 | `edge`           | `strokeWidth` / `dash`                      | 同上                                                                                             |
@@ -117,8 +122,17 @@ theme "Paper" {
 | `groupTitleHeight` | 26     | ≥ 0  | 分组框内容上方预留的标题带高度       |
 | `minNodeWidth`     | 120    | > 0  | 节点宽度下限                         |
 | `nodeHeight`       | 48     | > 0  | 固定的单行节点高度                   |
+| `iconSize`         | 48     | > 0  | 图标字形方形边长                     |
+| `iconPadding`      | 6      | ≥ 0  | 底框内每侧留给字形的空间             |
+| `iconLabelGap`     | 6      | ≥ 0  | 资产盒与标签带之间的间距             |
+| `imageWidth`       | 80     | > 0  | 默认图片盒宽度                       |
+| `imageHeight`      | 80     | > 0  | 默认图片盒高度                       |
 
 节点宽度为 `max(minNodeWidth, round(measureText(label, fontSize) + 36))`，高度为 `nodeHeight`。标签框按 `labelFontSize / 12` 缩放，因此默认值会逐字节复现 V1.3 的几何。
+
+带 icon/image 属性或类型图标的节点是**资产节点**：绕过 `minNodeWidth` 与
+`nodeHeight`，使用资产盒加标签带。精确公式见
+[图标资产规范](icon-assets.md)。
 
 标签不换行，所以 `nodeHeight` 是固定值。较大的 `fontSize` 应该配合更大的 `nodeHeight` 与 `groupTitleHeight`；可读组合由主题负责，数值不会被截断。
 
@@ -227,7 +241,8 @@ Draft 下忽略非法值，主题其余部分生效；Strict 下同一个码升�
 ## 9. 限制
 
 - 没有视图级主题或几何选择，也没有 `ViewState` 持久化。
-- 节点标签不换行。`nodeHeight` 是固定值，较大的 `fontSize` 需要手动配合更大的 `nodeHeight` 与 `groupTitleHeight`。
+- 节点标签不换行。`nodeHeight` 是固定值，较大的 `fontSize` 需要手动配合更大的 `nodeHeight` 与 `groupTitleHeight`。资产节点改用标签带，不用 `nodeHeight`。
+- 图标/图片呈现按类型，不按节点；group 图标、内联标签图标与元素覆盖仍 Deferred。
 - 没有节点内边距、按类型尺寸或按边标签尺寸的 token。
 - 扩展主题通过声明式清单可用（V1.8）。文档主题不能 extends 扩展主题；文档主题键是标识符，因此 `aws:lambda` 这类命名空间类型只能写在扩展主题 JSON 里。
 - 颜色不按 CSS 语法校验；任何非空字符串都可接受，安全由 SVG 属性转义保证。

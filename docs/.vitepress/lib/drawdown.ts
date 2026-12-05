@@ -7,6 +7,7 @@ import {
   type SemanticDocument,
   type SourceFile,
 } from "@drawdown/core";
+import { createIconRegistry } from "@drawdown/icons";
 import { formatDocument, parse } from "@drawdown/language";
 import { type LayoutResult } from "@drawdown/layout";
 import {
@@ -15,6 +16,7 @@ import {
   type PipelineSessionOptions,
 } from "@drawdown/pipeline";
 import { renderSvg, type SceneGraph } from "@drawdown/renderer";
+import { drawdownIconPack } from "@drawdown/plugin-icons";
 import { builtinVocabularies, createRegistry } from "@drawdown/schema";
 import { type ViewProjection } from "@drawdown/view";
 import {
@@ -24,6 +26,8 @@ import {
 } from "./types.ts";
 
 const registry = createRegistry(builtinVocabularies());
+
+const icons = createIconRegistry([drawdownIconPack]);
 
 export interface RenderOptions {
   readonly direction?: Direction;
@@ -88,6 +92,7 @@ export function renderSource(source: string, options: RenderOptions = {}) {
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(options.title === undefined ? {} : { title: options.title }),
     ...(options.view === undefined ? {} : { view: options.view }),
+    icons,
   });
 
   if (presented.status === "unknown-view") {
@@ -131,7 +136,10 @@ export function renderSource(source: string, options: RenderOptions = {}) {
   const scene = presented.scene;
 
   const result: RenderResult = {
-    diagnostics,
+    diagnostics: toDiagnostics(
+      [...compiled.state.diagnostics, ...presented.warnings],
+      compiled.source,
+    ),
     document,
     draft,
     height: scene.height,
@@ -160,6 +168,7 @@ export function createSession(
   const sessionOptions: PipelineSessionOptions = {
     path: "playground.draw",
     registry,
+    icons,
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(options.direction === undefined
       ? {}

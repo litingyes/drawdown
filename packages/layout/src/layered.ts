@@ -19,7 +19,7 @@ import {
   type Rect,
   type Size,
 } from "./graph.ts";
-import { nodeSizes } from "./measure.ts";
+import { layoutNodeAsset, nodeSizes } from "./measure.ts";
 import { placeScope, type ScopePlacement } from "./placement.ts";
 import { buildScopeTree, type LayoutScope } from "./scope.ts";
 import { type BlockSnapshot, type LayoutSnapshot } from "./stability.ts";
@@ -291,12 +291,18 @@ export function layoutScopes(
       height: 0,
     };
 
+    const plan = intent.assets[node.id];
+
+    const asset =
+      plan === undefined ? undefined : layoutNodeAsset(plan, intent);
+
     return {
       id: node.id,
       label: node.label,
       type: node.type,
       traits: node.traits,
       ...(node.shape === undefined ? {} : { shape: node.shape }),
+      ...(asset === undefined ? {} : { asset }),
       ...(node.parentId === undefined ? {} : { parentId: node.parentId }),
       order: node.order,
       x: rect.x,

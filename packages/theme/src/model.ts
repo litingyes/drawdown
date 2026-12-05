@@ -1,4 +1,9 @@
 import { type TypeRef } from "@drawdown/core";
+import {
+  type IconForm,
+  type IconPosition,
+  type ImageFit,
+} from "@drawdown/icons";
 
 export interface ThemeGeometry {
   readonly fontSize: number;
@@ -10,6 +15,11 @@ export interface ThemeGeometry {
   readonly groupTitleHeight: number;
   readonly minNodeWidth: number;
   readonly nodeHeight: number;
+  readonly iconSize: number;
+  readonly iconPadding: number;
+  readonly iconLabelGap: number;
+  readonly imageWidth: number;
+  readonly imageHeight: number;
 }
 
 export interface TypeStyle {
@@ -21,6 +31,13 @@ export interface TypeStyle {
   readonly radius?: number;
   readonly dash?: readonly number[];
   readonly fillOpacity?: number;
+  readonly icon?: string | null;
+  readonly iconForm?: IconForm;
+  readonly iconPosition?: IconPosition;
+  readonly iconSize?: number;
+  readonly imageWidth?: number;
+  readonly imageHeight?: number;
+  readonly imageFit?: ImageFit;
 }
 
 export interface EdgeStyle {

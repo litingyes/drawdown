@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@drawdown/compiler": "workspace:*",
+    "@drawdown/icons": "workspace:*",
     "@drawdown/language": "workspace:*",
     "@drawdown/layout": "workspace:*",
     "@drawdown/renderer": "workspace:*",

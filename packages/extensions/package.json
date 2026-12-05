@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@drawdown/core": "workspace:*",
+    "@drawdown/icons": "workspace:*",
     "@drawdown/schema": "workspace:*",
     "@drawdown/theme": "workspace:*"
   }

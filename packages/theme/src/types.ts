@@ -1,4 +1,9 @@
 import { type SourceSpan, type TypeRef, type Value } from "@drawdown/core";
+import {
+  type IconForm,
+  type IconPosition,
+  type ImageFit,
+} from "@drawdown/icons";
 import { type ThemeGeometry } from "./model.ts";
 
 export interface TypeStyleSpec {
@@ -10,6 +15,13 @@ export interface TypeStyleSpec {
   readonly radius?: number;
   readonly dash?: readonly number[];
   readonly fillOpacity?: number;
+  readonly icon?: string | null;
+  readonly iconForm?: IconForm;
+  readonly iconPosition?: IconPosition;
+  readonly iconSize?: number;
+  readonly imageWidth?: number;
+  readonly imageHeight?: number;
+  readonly imageFit?: ImageFit;
 }
 
 export interface TraitAccentSpec {

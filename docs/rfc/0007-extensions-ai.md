@@ -49,6 +49,7 @@ One extension = one npm package + a `drawdown` manifest field in `package.json`.
 | vocabulary          | Types, Traits, Property Schema | No (JSON)     | Built-in core/graph; V1.8 declarative manifests                        |
 | theme               | Tokens and semantic mapping    | No            | Built-in + declared paint and geometry (V1.4); extension themes (V1.8) |
 | shape               | Geometric primitives           | No            | Built-in; extension shapes deferred                                    |
+| iconPack            | Iconify JSON icon data         | No            | Implemented (V1.9, `provides.iconPacks`)                               |
 | component           | Visual components + slots      | No            | Deferred                                                               |
 | renderer            | Rendering backend              | Yes           | SVG only                                                               |
 | layout              | Layout engine                  | Yes           | Built-in layered only                                                  |
@@ -235,22 +236,22 @@ interface ViewState {
 
 ## 5. Decision record
 
-| ID    | Decision                                                                                                                            | Status                                                       |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Accepted (V1.8 loader Implemented)                           |
-| E-002 | Extension kinds: vocabulary / theme / shape / component / renderer / layout / importer / exporter                                   | Partial (vocabulary/theme Implemented; other kinds Deferred) |
-| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)                        |
-| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                                     |
-| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                                       |
-| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Accepted (Implemented)                                       |
-| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (Implemented, including chain rewriting)            |
-| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                                       |
-| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)                          |
-| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                                     |
-| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                                     |
-| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Partial (declarative data only; code extensions Deferred)    |
-| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                                     |
-| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                                     |
+| ID    | Decision                                                                                                                            | Status                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| E-001 | Extension unit = npm package + `drawdown` manifest, without modifying Core syntax                                                   | Accepted (V1.8 loader Implemented)                                    |
+| E-002 | Extension kinds: vocabulary / theme / iconPack / shape / component / renderer / layout / importer / exporter                        | Partial (vocabulary/theme/iconPack Implemented; other kinds Deferred) |
+| E-003 | Type namespace `prefix:name`, built-in `core` / `graph`, conflicts are registration errors                                          | Accepted (built-in parts Implemented)                                 |
+| E-004 | The capability registry is injected by the host; the compiler core stays a pure function and does not dynamically import extensions | Accepted                                                              |
+| E-005 | Unknown type / Trait: Draft warns, Strict errors                                                                                    | Accepted (Implemented)                                                |
+| E-006 | Manifest version `apiVersion` + `engines`; incompatible extensions are skipped and diagnosed                                        | Accepted (Implemented)                                                |
+| E-007 | Semantic operations are the single change entry point for AI / canvas; text is a projection                                         | Accepted (Implemented, including chain rewriting)                     |
+| E-008 | Revision content hash + baseRevision; conflicts are returned structurally and never half-written                                    | Accepted (Implemented)                                                |
+| E-009 | AI discovery through `drawdown schema --json` and MCP tools                                                                         | Accepted (CLI manifest Implemented)                                   |
+| E-010 | Layout overrides belong to ViewState and do not enter the DSL / IR                                                                  | Proposed                                                              |
+| E-011 | Interactive editing maps to operations; dragging does not modify semantics                                                          | Proposed                                                              |
+| E-012 | Trust boundary: declarative extensions are safe, code extensions are explicitly trusted, SVG output is sanitized                    | Partial (declarative data only; code extensions Deferred)             |
+| E-013 | Undo/Redo = the operation transaction log, shared by text and canvas                                                                | Proposed                                                              |
+| E-014 | No CRDT in V1; conflicts are exposed as diagnostics                                                                                 | Accepted                                                              |
 
 ## 6. Open questions
 
